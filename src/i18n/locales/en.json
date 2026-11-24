@@ -1301,9 +1301,12 @@
     "cover": {
       "title": "Create your Vuvio profile",
       "subtitle": "A few quick steps to personalise your experience.",
-      "displayNameLabel": "Display name",
-      "displayNamePlaceholder": "Your name",
+      "welcomeTitle": "Hey! Welcome to Vuvio 👋",
+      "welcomeSubtitle": "Let's build your world together.",
+      "displayNameLabel": "Your first name",
+      "displayNamePlaceholder": "Alex",
       "addPhoto": "Add a profile photo",
+      "greetingName": "Great, nice to meet you {{firstName}}! ✓",
       "previewSteps": {
         "interests": {
           "title": "Interests",
@@ -1323,15 +1326,33 @@
         }
       }
     },
+    "companion": {
+      "welcome": "To start, what's your name?",
+      "welcomeSub": "We'll build your profile step by step: your passions, activities, gear... let's go!",
+      "meetName": "Nice to meet you, {{firstName}}!",
+      "interests0": "What are you into?",
+      "interests1": "{{cat}} — nice.",
+      "interests2": "{{cat1}} and {{cat2}}. Good mix.",
+      "activities0": "What do you actually do?",
+      "activities1": "{{act}} — good choice.",
+      "activities2": "{{act1}} and {{act2}}. That's a profile.",
+      "activitiesMany": "Now that's a lineup.",
+      "gear0": "What's your setup?",
+      "gear1": "First piece of gear added.",
+      "gearMany": "Nice loadout taking shape.",
+      "bio": "Tell others who you are.",
+      "recap": "Your Vuvio world is ready.",
+      "recapSub": "Now go explore someone else's."
+    },
     "interests": {
-      "title": "Your interests",
+      "title": "What are you into?",
       "subtitle": "Pick what you love to explore on Vuvio.",
       "selectedCount_one": "{{count}} selected",
       "selectedCount_other": "{{count}} selected"
     },
     "activities": {
-      "title": "Your activities",
-      "subtitle": "Select what you practise, follow or want to share.",
+      "title": "What do you love doing?",
+      "subtitle": "Pick the activities that are part of your world.",
       "searchPlaceholder": "Search an activity…",
       "addFree": "Add \"{{name}}\"",
       "noResults": "No match. Type your own and tap \"Add\".",
@@ -1357,6 +1378,7 @@
       "myEquipmentHeader_one": "My Gear ({{count}})",
       "myEquipmentHeader_other": "My Gear ({{count}})",
       "addManually": "Add a custom item",
+      "addedToGear": "Added to your Gear!",
       "tabAll": "All",
       "universalTabs": {
         "all": "All",
@@ -1384,8 +1406,8 @@
       }
     },
     "bio": {
-      "title": "Tell us about yourself",
-      "subtitle": "A short bio so others can get to know you.",
+      "title": "How would you describe yourself?",
+      "subtitle": "Tell others a bit about who you are.",
       "placeholder": "Introduce yourself…",
       "suggestionsHeader": "A few ideas",
       "suggestions": {
@@ -1405,8 +1427,8 @@
       }
     },
     "recap": {
-      "title": "Your profile is ready!",
-      "subtitle": "Here's a quick overview of your selections.",
+      "title": "Your Vuvio world is ready!",
+      "subtitle": "Here's your universe at a glance.",
       "interestsHeader": "Interests",
       "activitiesHeader": "Activities",
       "equipmentHeader_one": "Equipment ({{count}})",

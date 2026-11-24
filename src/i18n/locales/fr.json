@@ -1301,9 +1301,12 @@
     "cover": {
       "title": "Crée ton profil Vuvio",
       "subtitle": "Quelques étapes pour personnaliser ton expérience.",
-      "displayNameLabel": "Nom affiché",
-      "displayNamePlaceholder": "Ton prénom",
+      "welcomeTitle": "Hey ! Bienvenue sur Vuvio 👋",
+      "welcomeSubtitle": "Construisons ensemble ton univers.",
+      "displayNameLabel": "Ton prénom",
+      "displayNamePlaceholder": "Alexandre",
       "addPhoto": "Ajouter une photo de profil",
+      "greetingName": "Super, ravi de te rencontrer {{firstName}} ! ✓",
       "previewSteps": {
         "interests": {
           "title": "Centres d'intérêt",
@@ -1323,15 +1326,33 @@
         }
       }
     },
+    "companion": {
+      "welcome": "Pour commencer, comment on t'appelle ?",
+      "welcomeSub": "On va créer ton profil pas à pas : tes passions, tes activités, ton équipement... et c'est parti !",
+      "meetName": "Ravi de te rencontrer, {{firstName}} !",
+      "interests0": "Qu'est-ce qui t'anime ?",
+      "interests1": "{{cat}} — intéressant.",
+      "interests2": "{{cat1}} et {{cat2}}. Belle combinaison.",
+      "activities0": "Dis-moi ce que tu pratiques.",
+      "activities1": "{{act}} — bon choix.",
+      "activities2": "{{act1}} et {{act2}}. Ça fait un profil.",
+      "activitiesMany": "Sacré programme !",
+      "gear0": "C'est quoi ton setup ?",
+      "gear1": "Premier équipement ajouté.",
+      "gearMany": "Beau loadout en construction.",
+      "bio": "Dis aux autres qui tu es.",
+      "recap": "Ton univers Vuvio est prêt.",
+      "recapSub": "Va maintenant explorer celui des autres."
+    },
     "interests": {
-      "title": "Tes centres d'intérêt",
+      "title": "Qu'est-ce qui t'intéresse ?",
       "subtitle": "Choisis ce que tu aimes explorer sur Vuvio.",
       "selectedCount_one": "{{count}} sélectionné",
       "selectedCount_other": "{{count}} sélectionnés"
     },
     "activities": {
-      "title": "Tes activités",
-      "subtitle": "Sélectionne ce que tu pratiques, suis ou veux partager.",
+      "title": "Qu'est-ce que tu aimes faire ?",
+      "subtitle": "Choisis les activités qui font partie de ton monde.",
       "searchPlaceholder": "Rechercher une activité…",
       "addFree": "Ajouter « {{name}} »",
       "noResults": "Aucun résultat. Tape ton activité puis « Ajouter ».",
@@ -1357,6 +1378,7 @@
       "myEquipmentHeader_one": "Mon équipement ({{count}})",
       "myEquipmentHeader_other": "Mon équipement ({{count}})",
       "addManually": "Ajouter un équipement personnalisé",
+      "addedToGear": "Ajouté à ton Gear !",
       "tabAll": "Tout",
       "universalTabs": {
         "all": "Tout",
@@ -1384,8 +1406,8 @@
       }
     },
     "bio": {
-      "title": "Parle de toi",
-      "subtitle": "Une courte bio pour que les autres te connaissent.",
+      "title": "Comment te présenterais-tu ?",
+      "subtitle": "Dis aux autres un peu qui tu es.",
       "placeholder": "Présente-toi…",
       "suggestionsHeader": "Quelques idées",
       "suggestions": {
@@ -1405,8 +1427,8 @@
       }
     },
     "recap": {
-      "title": "Ton profil est prêt !",
-      "subtitle": "Voici un aperçu de ce que tu as sélectionné.",
+      "title": "Ton univers Vuvio est prêt !",
+      "subtitle": "Voici ton univers en un coup d'œil.",
       "interestsHeader": "Centres d'intérêt",
       "activitiesHeader": "Activités",
       "equipmentHeader_one": "Équipement ({{count}})",
