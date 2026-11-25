@@ -106,7 +106,8 @@ service cloud.firestore {
         'replayCleanupPending', 'highlightStatus',
         'highlightUrl', 'highlightThumbnailUrl', 'highlightDurationSeconds',
         'endReason', 'currentViewerCount',
-        'liveStatus', 'pauseStartedAt', 'pauseExpectedEndAt'
+        'liveStatus', 'pauseStartedAt', 'pauseExpectedEndAt',
+        'broadcastDurationSeconds', 'totalPausedSeconds', 'pauseCount', 'pauseSegments'
       ];
     }
 
