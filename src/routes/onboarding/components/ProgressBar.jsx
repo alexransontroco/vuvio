@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { TOTAL_CONTENT_STEPS } from '../useOnboardingDraft.js';
 
+// Labels for steps 1–5 (index 0 = step 1, index 4 = step 5)
 const STEP_LABELS = {
-  fr: ['Identité', 'Centres d\'intérêt', 'Activités', 'Équipement', 'Ton univers'],
-  en: ['Identity', 'Interests', 'Activities', 'Equipment', 'Your world'],
+  fr: ['Centres d\'intérêt', 'Activités', 'Équipement', 'Bio', 'Ton univers'],
+  en: ['Interests', 'Activities', 'Equipment', 'Bio', 'Your world'],
 };
 
 function getStepLabel(step, lang) {

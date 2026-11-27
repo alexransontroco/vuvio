@@ -76,7 +76,6 @@ export default function StepActivities({ draft, toggleActivity, addCustomActivit
   return (
     <div className="ob-step">
       <header className="ob-step__header">
-        <p className="ob-step__eyebrow">{t('onboarding.stepLabel', { n: 2 })}</p>
         <h2 className="ob-step__title">{t('onboarding.activities.title')}</h2>
         <p className="ob-step__sub">{t('onboarding.activities.subtitle')}</p>
       </header>
@@ -105,22 +104,32 @@ export default function StepActivities({ draft, toggleActivity, addCustomActivit
       {selectedActivities.length > 0 && (
         <section className="ob-act-selected-section">
           <h3 className="ob-act-section__title">
-            {t('onboarding.activities.selectedCount', { count: selectedActivities.length })}
+            {t('onboarding.activities.myActivities', 'Mes activités')} ({selectedActivities.length})
           </h3>
           <div className="ob-act-selected-pills">
-            {selectedActivities.map((a) => (
-              <button
-                key={a.name}
-                type="button"
-                className="ob-act-selected-pill"
-                style={{ '--cat-color': a.color || 'var(--vuvio-cyan)' }}
-                onClick={() => toggleActivity(a.name)}
-                aria-pressed={true}
-              >
-                <span>{a.name}</span>
-                <X size={13} strokeWidth={2.5} />
-              </button>
-            ))}
+            {selectedActivities.map((a) => {
+              const Icon = a.icon;
+              return (
+                <button
+                  key={a.name}
+                  type="button"
+                  className="ob-act-selected-pill"
+                  style={{ '--cat-color': a.color || 'var(--vuvio-cyan)' }}
+                  onClick={() => toggleActivity(a.name)}
+                  aria-pressed={true}
+                >
+                  {Icon && (
+                    <span className="ob-act-selected-pill__icon" aria-hidden="true">
+                      <Icon size={11} strokeWidth={2} />
+                    </span>
+                  )}
+                  <span>{t(`onboarding.activityNames.${a.name}`, a.name)}</span>
+                  <span className="ob-act-selected-pill__remove" aria-hidden="true">
+                    <X size={12} strokeWidth={2.5} />
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -131,7 +140,7 @@ export default function StepActivities({ draft, toggleActivity, addCustomActivit
           <h3 className="ob-act-section__title">
             {query.trim()
               ? t('onboarding.activities.searchResults', 'Résultats')
-              : t('onboarding.activities.suggestionsHeader', 'Suggestions pour toi')}
+              : t('onboarding.activities.suggestions', 'Suggestions pour toi')}
           </h3>
           <div className="ob-act-sugg-grid">
             {suggestions.map((a) => (
@@ -152,8 +161,10 @@ export default function StepActivities({ draft, toggleActivity, addCustomActivit
 
 // Mini card pour chaque suggestion d'activité
 function ActivitySuggestionCard({ activity, onToggle }) {
+  const { t } = useTranslation();
   const imgSrc = ACTIVITY_IMAGES[activity.name];
   const Icon = activity.icon;
+  const displayName = t(`onboarding.activityNames.${activity.name}`, activity.name);
 
   return (
     <button
@@ -172,7 +183,7 @@ function ActivitySuggestionCard({ activity, onToggle }) {
         )}
         <span className="ob-act-sugg-card__overlay" />
       </div>
-      <span className="ob-act-sugg-card__label">{activity.name}</span>
+      <span className="ob-act-sugg-card__label">{displayName}</span>
     </button>
   );
 }

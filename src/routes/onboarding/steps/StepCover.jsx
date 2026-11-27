@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -40,8 +40,24 @@ function MountainSilhouette() {
 export default function StepCover({ draft, patch }) {
   const { t } = useTranslation();
   const fileRef = useRef(null);
-  const firstName = (draft.displayName || '').trim().split(/\s+/)[0] || '';
-  const showGreeting = firstName.length >= 2;
+
+  // Debounced firstName for the greeting bubble
+  const rawFirstName = (draft.displayName || '').trim().split(/\s+/)[0] || '';
+  const [debouncedFirstName, setDebouncedFirstName] = useState(rawFirstName);
+
+  useEffect(() => {
+    // If pre-filled on mount (rawFirstName already has length >= 2), show immediately
+    if (rawFirstName === debouncedFirstName) return;
+    const timer = setTimeout(() => {
+      setDebouncedFirstName(rawFirstName);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [rawFirstName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showGreeting = debouncedFirstName.length >= 2;
+
+  // Avatar initials fallback
+  const initials = rawFirstName ? rawFirstName[0].toUpperCase() : '?';
 
   const handleSelectAvatar = async (e) => {
     const file = e.target.files?.[0];
@@ -55,10 +71,6 @@ export default function StepCover({ draft, patch }) {
 
   return (
     <div className="ob-step ob-step--cover">
-      {/* Logo centré en haut */}
-      <div className="ob-cover__logo">
-        <BrandMark size={28} showName />
-      </div>
 
       {/* Zone titre + sous-titre */}
       <div className="ob-cover__hero">
@@ -66,15 +78,15 @@ export default function StepCover({ draft, patch }) {
           className="ob-cover__title"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: 'easeOut', delay: 0.1 }}
+          transition={{ duration: 0.35, ease: 'easeOut', delay: 0.05 }}
         >
           {t('onboarding.cover.welcomeTitle')}
         </motion.h1>
         <motion.p
           className="ob-cover__subtitle"
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: 'easeOut', delay: 0.2 }}
+          transition={{ duration: 0.35, ease: 'easeOut', delay: 0.15 }}
         >
           {t('onboarding.cover.welcomeSubtitle')}
         </motion.p>
@@ -83,27 +95,39 @@ export default function StepCover({ draft, patch }) {
       {/* Champ identité */}
       <motion.div
         className="ob-cover__profile"
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: 'easeOut', delay: 0.3 }}
+        transition={{ duration: 0.28, ease: 'easeOut', delay: 0.4 }}
       >
-        <button
-          type="button"
-          className="ob-cover__avatar"
-          onClick={() => fileRef.current?.click()}
-          aria-label={t('onboarding.cover.addPhoto')}
-        >
-          {draft.avatarPreview ? (
-            <>
-              <img src={draft.avatarPreview} alt="" />
-              <span className="ob-cover__avatar-edit" aria-hidden="true">
-                <Camera size={14} strokeWidth={2} />
-              </span>
-            </>
-          ) : (
-            <Camera size={22} strokeWidth={1.6} />
+        <div className="ob-cover__avatar-wrap">
+          <div className="ob-cover__avatar-container">
+            <button
+              type="button"
+              className="ob-cover__avatar"
+              onClick={() => fileRef.current?.click()}
+              aria-label={t('onboarding.cover.addPhoto')}
+            >
+              {draft.avatarPreview ? (
+                <>
+                  <img src={draft.avatarPreview} alt="" />
+                  <span className="ob-cover__avatar-edit" aria-hidden="true">
+                    <Camera size={14} strokeWidth={2} />
+                  </span>
+                </>
+              ) : (
+                <Camera size={20} strokeWidth={1.8} className="ob-cover__avatar-cam" aria-hidden="true" />
+              )}
+            </button>
+            {!draft.avatarPreview && (
+              <span className="ob-cover__avatar-cam-badge" aria-hidden="true">+</span>
+            )}
+          </div>
+          {!draft.avatarPreview && (
+            <span className="ob-cover__avatar-hint" aria-hidden="true">
+              {t('onboarding.cover.addPhoto')}
+            </span>
           )}
-        </button>
+        </div>
         <input
           ref={fileRef}
           type="file"
@@ -127,18 +151,22 @@ export default function StepCover({ draft, patch }) {
         </div>
       </motion.div>
 
-      {/* Réaction animée quand prénom saisi */}
+      {/* Animated greeting reply bubble */}
       <AnimatePresence>
         {showGreeting && (
           <motion.div
-            className="ob-cover__greeting"
-            initial={{ opacity: 0, y: -8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            className="ob-cover__greeting-bubble"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.28, ease: 'easeOut' }}
           >
-            <span className="ob-cover__greeting-check" aria-hidden="true">✓</span>
-            <span>{t('onboarding.cover.greetingName', { firstName })}</span>
+            <span className="ob-cover__companion-icon" aria-hidden="true">
+              <BrandMark size={20} />
+            </span>
+            <span className="ob-cover__companion-text">
+              {t('onboarding.cover.companionGreeting', { firstName: debouncedFirstName })}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>

@@ -24,7 +24,7 @@ export function getCompanionState(draft) {
     }
     case 1: {
       const count = selectedCategories.length;
-      if (count === 0) return { key: 'int-0', messageKey: 'onboarding.companion.interests0' };
+      if (count === 0) return { key: 'int-0', messageKey: 'onboarding.interests.companionMsg' };
       if (count === 1) {
         return { key: `int-${selectedCategories[0]}`, messageKey: 'onboarding.companion.interests1', params: { cat: getCatLabel(selectedCategories[0]) } };
       }
@@ -32,7 +32,7 @@ export function getCompanionState(draft) {
     }
     case 2: {
       const count = activities.length;
-      if (count === 0) return { key: 'act-0', messageKey: 'onboarding.companion.activities0' };
+      if (count === 0) return { key: 'act-0', messageKey: 'onboarding.activities.companionMsg' };
       if (count === 1) {
         return { key: `act-first`, messageKey: 'onboarding.companion.activities1', params: { act: activities[0] } };
       }
@@ -43,15 +43,15 @@ export function getCompanionState(draft) {
     }
     case 3: {
       const count = selectedEquipment.length;
-      if (count === 0) return { key: 'gear-0', messageKey: 'onboarding.companion.gear0' };
+      if (count === 0) return { key: 'gear-0', messageKey: 'onboarding.equipment.companionMsg' };
       if (count === 1) return { key: 'gear-1', messageKey: 'onboarding.companion.gear1' };
       return { key: 'gear-many', messageKey: 'onboarding.companion.gearMany' };
     }
     case 4: {
-      return { key: 'bio', messageKey: 'onboarding.companion.bio' };
+      return { key: 'bio', messageKey: 'onboarding.bio.companionMsg' };
     }
     case 5: {
-      return { key: 'recap', messageKey: 'onboarding.companion.recap', subKey: 'onboarding.companion.recapSub' };
+      return { key: 'recap', messageKey: 'onboarding.recap.companionMsg', subKey: 'onboarding.companion.recapSub' };
     }
     default:
       return null;

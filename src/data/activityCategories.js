@@ -13,7 +13,7 @@ export const ACTIVITY_CATEGORIES = [
     label: 'Crafts',
     icon: Hammer,
     color: '#ff824a',
-    subcategories: ['Work', 'Construction'],
+    subcategories: ['Drawing', 'Construction'],
   },
   {
     id: 'transport',

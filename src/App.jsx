@@ -80,6 +80,14 @@ const IntroPreviewPage    = lazy(() => import('./routes/IntroPreviewPage.jsx'));
 const IntroPreviewV1Page  = lazy(() => import('./routes/IntroPreviewV1Page.jsx'));
 const StudioPage          = lazy(() => import('./routes/StudioPage.jsx'));
 
+// ── Discovery V2 experimental prototype ──────────────────────────────────────
+const DiscoveryDemoV2Page       = lazy(() => import('./routes/DiscoveryDemoV2Page.jsx'));
+const DiscoveryCollectionV2Page = lazy(() => import('./routes/DiscoveryCollectionV2Page.jsx'));
+const DiscoveryDetailV2Page     = lazy(() => import('./routes/DiscoveryDetailV2Page.jsx'));
+
+// ── Onboarding experimental (RPG companion) ───────────────────────────────────
+const OnboardingShell = lazy(() => import('./routes/onboarding/OnboardingShell.jsx'));
+
 function RouteFallback() {
   const { t } = useTranslation();
   return (
@@ -205,6 +213,13 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+
+      {/* Workshop UX Playground — rendered OUTSIDE AppShell so that neither
+          the phone-stage width constraint nor the BottomNav overlay the demo. */}
+      <Route path="/workshop-demo" element={<Lazy component={WorkshopDemoPage} />} />
+
+      {/* ── Onboarding experimental — OUTSIDE AppShell (no BottomNav/phone-stage) ── */}
+      <Route path="/experimental/onboarding" element={<Lazy component={OnboardingShell} />} />
 
       {/* ── App shell with bottom nav ── */}
       <Route element={<AppShell />}>
@@ -361,6 +376,11 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* ── Discovery V2 experimental prototype ── */}
+        <Route path="/discovery-demo-v2"              element={<Lazy component={DiscoveryDemoV2Page} />} />
+        <Route path="/discovery-collection-v2/:id"    element={<Lazy component={DiscoveryCollectionV2Page} />} />
+        <Route path="/discovery-detail-v2/:id"        element={<Lazy component={DiscoveryDetailV2Page} />} />
 
         <Route path="*" element={<Lazy component={NotFoundPage} />} />
       </Route>

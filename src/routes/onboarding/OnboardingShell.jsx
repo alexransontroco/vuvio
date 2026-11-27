@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { addEquipmentItem, initEquipmentService } from '../../services/equipmentService.js';
 import ProgressBar from './components/ProgressBar.jsx';
 import VuvioCompanionMessage from './components/VuvioCompanionMessage.jsx';
+import BrandMark from '../../components/BrandMark.jsx';
 import { getCompanionState } from './companionMessages.js';
 import StepCover from './steps/StepCover.jsx';
 import StepInterests from './steps/StepInterests.jsx';
@@ -23,6 +24,8 @@ const stepVariants = {
   center: { opacity: 1, x: 0 },
   exit: (dir) => ({ opacity: 0, x: dir > 0 ? -32 : 32 }),
 };
+
+const IS_LOCAL_DEV = import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
 
 export default function OnboardingShell() {
   const { t } = useTranslation();
@@ -73,6 +76,10 @@ export default function OnboardingShell() {
   }, [draft.step, setStep]);
 
   const persistAndExit = useCallback(async ({ full }) => {
+    if (IS_LOCAL_DEV) {
+      navigate(returnTo, { replace: true });
+      return;
+    }
     if (!user?.uid) {
       setError(t('onboarding.errors.sessionLoading'));
       return;
@@ -156,14 +163,21 @@ export default function OnboardingShell() {
   let ctaHandler = goNext;
   let ctaIcon = <ArrowRight size={16} strokeWidth={2.4} />;
   let ctaDisabled = busy;
+  let ctaSecondaryLabel = null;
+  let ctaSecondaryHandler = null;
   switch (draft.step) {
     case 0:
       ctaLabel = t('onboarding.ctaStart');
-      ctaDisabled = busy || (draft.displayName || '').trim().length < 1;
+      break;
+    case 2:
+      ctaLabel = t('onboarding.ctaContinue');
+      ctaSecondaryLabel = t('onboarding.activities.skipCta', 'Je préfère découvrir');
+      ctaSecondaryHandler = goNext;
       break;
     case 3: {
-      const count = draft.selectedEquipment.length;
-      ctaLabel = count > 0 ? t('onboarding.ctaContinueWithCount', { count }) : t('onboarding.ctaContinue');
+      ctaLabel = t('onboarding.ctaContinue');
+      ctaSecondaryLabel = t('onboarding.equipment.skipCta');
+      ctaSecondaryHandler = goNext;
       break;
     }
     case 5:
@@ -219,11 +233,18 @@ export default function OnboardingShell() {
             <span />
           )}
         </div>
-        <ProgressBar step={draft.step} />
+        <div className="ob-header__brand">
+          <BrandMark size={62} showName gap={2} nameSize={28} />
+        </div>
         <button type="button" className="ob-header__skip" onClick={onSkip} disabled={busy}>
           {t('onboarding.skip')}
         </button>
       </header>
+      {draft.step > 0 && (
+        <div className="ob-subheader">
+          <ProgressBar step={draft.step} />
+        </div>
+      )}
 
       <main className="ob-body">
         <div className="ob-companion-host">
@@ -261,6 +282,13 @@ export default function OnboardingShell() {
             </>
           )}
         </button>
+        {ctaSecondaryLabel && ctaSecondaryHandler && !busy && (
+          <div className="ob-cta__secondary">
+            <button type="button" className="ob-cta__secondary-btn" onClick={ctaSecondaryHandler}>
+              {ctaSecondaryLabel}
+            </button>
+          </div>
+        )}
       </footer>
     </div>
   );

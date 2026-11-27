@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Pencil } from 'lucide-react';
+import { Pencil, User } from 'lucide-react';
 import { ACTIVITY_CATEGORIES } from '../../../data/activityCategories.js';
-import { CATEGORY_IMAGES } from '../data/categoryImages.js';
 import EquipmentVisual from '../../../components/equipment/EquipmentVisual.jsx';
 
 const container = {
@@ -23,9 +22,24 @@ export default function StepRecap({ draft, onGoto }) {
     [draft.selectedCategories],
   );
 
+  const activityMeta = useMemo(() => {
+    const map = {};
+    for (const cat of ACTIVITY_CATEGORIES) {
+      for (const sub of cat.subcategories) {
+        map[sub] = { icon: cat.icon, color: cat.color };
+      }
+    }
+    return map;
+  }, []);
+
   // Sous-titre du profil : cat1 · cat2 · ...
-  const catLine = catsSelected.map((c) => c.label).join(' · ');
-  const firstName = (draft.displayName || '').trim().split(/\s+/)[0] || draft.displayName || '';
+  const catLine = catsSelected.map((c) => t(`onboarding.categories.${c.id}`, c.label)).join(' · ');
+  const displayName = draft.displayName.trim() || null;
+  const initials = displayName
+    ? displayName.split(/\s+/).map((w) => w[0]).join('').toUpperCase().slice(0, 2)
+    : null;
+
+  const emptyText = t('onboarding.recap.empty', 'Non renseigné');
 
   return (
     <motion.div className="ob-step ob-step--recap" variants={container} initial="hidden" animate="show">
@@ -35,66 +49,89 @@ export default function StepRecap({ draft, onGoto }) {
           {draft.avatarPreview ? (
             <img src={draft.avatarPreview} className="ob-recap-profile-card__avatar" alt="" />
           ) : (
-            <div className="ob-recap-profile-card__avatar ob-recap-profile-card__avatar--empty" aria-hidden="true" />
+            <div className="ob-recap-profile-card__avatar ob-recap-profile-card__avatar--empty" aria-hidden="true">
+              {initials
+                ? <span className="ob-recap-profile-card__initials">{initials}</span>
+                : <User size={22} strokeWidth={1.6} />}
+            </div>
           )}
           <div className="ob-recap-profile-card__meta">
-            <p className="ob-recap-profile-card__name">{draft.displayName || firstName || '—'}</p>
+            <p className="ob-recap-profile-card__name">
+              {displayName || t('onboarding.recap.nameFallback', 'Profil Vuvio')}
+            </p>
             {catLine && <p className="ob-recap-profile-card__cats">{catLine}</p>}
           </div>
         </div>
       </motion.div>
 
       <motion.header className="ob-step__header" variants={item}>
-        <h2 className="ob-step__title">{t('onboarding.recap.title')}</h2>
-        <p className="ob-step__sub">{t('onboarding.recap.subtitle')}</p>
+        <h2 className="ob-step__title">{t('onboarding.recap.title', 'C\'est parti !')}</h2>
+        <p className="ob-step__sub">{t('onboarding.recap.subtitle', 'Voici ton profil en un coup d\'œil.')}</p>
       </motion.header>
 
-      {catsSelected.length > 0 && (
-        <motion.section className="ob-recap-section" variants={item}>
-          <div className="ob-recap-section__head">
-            <h3 className="ob-recap-section__title">{t('onboarding.recap.interestsHeader')}</h3>
-            <button type="button" className="ob-recap-edit" onClick={() => onGoto(1)}>
-              <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editSection')}
-            </button>
-          </div>
-          <div className="ob-recap-cats">
-            {catsSelected.map((c) => (
-              <div key={c.id} className="ob-recap-cat" style={{ '--cat-color': c.color }}>
-                <img className="ob-recap-cat__bg" src={CATEGORY_IMAGES[c.id] || ''} alt="" aria-hidden="true" />
-                <span className="ob-recap-cat__shade" aria-hidden="true" />
-                <span className="ob-recap-cat__label">{c.label}</span>
-              </div>
-            ))}
-          </div>
-        </motion.section>
-      )}
-
-      {draft.activities.length > 0 && (
-        <motion.section className="ob-recap-section" variants={item}>
-          <div className="ob-recap-section__head">
-            <h3 className="ob-recap-section__title">{t('onboarding.recap.activitiesHeader')}</h3>
-            <button type="button" className="ob-recap-edit" onClick={() => onGoto(2)}>
-              <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editSection')}
-            </button>
-          </div>
+      {/* Centres d'intérêt — toujours affiché */}
+      <motion.section className="ob-recap-section" variants={item}>
+        <div className="ob-recap-section__head">
+          <h3 className="ob-recap-section__title">{t('onboarding.recap.interests', 'Centres d\'intérêt')}</h3>
+          <button type="button" className="ob-recap-edit" onClick={() => onGoto(1)}>
+            <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editBtn', 'Modifier')}
+          </button>
+        </div>
+        {catsSelected.length > 0 ? (
           <div className="ob-recap-chips">
-            {draft.activities.map((a) => (
-              <span key={a} className="ob-recap-chip">{a}</span>
-            ))}
+            {catsSelected.map((c) => {
+              const Icon = c.icon;
+              return (
+                <span key={c.id} className="ob-recap-chip ob-recap-chip--cat" style={{ '--cat-color': c.color }}>
+                  {Icon && <Icon size={13} strokeWidth={2} aria-hidden="true" />}
+                  {t(`onboarding.categories.${c.id}`, c.label)}
+                </span>
+              );
+            })}
           </div>
-        </motion.section>
-      )}
+        ) : (
+          <p className="ob-recap-empty">{emptyText}</p>
+        )}
+      </motion.section>
 
-      {draft.selectedEquipment.length > 0 && (
-        <motion.section className="ob-recap-section" variants={item}>
-          <div className="ob-recap-section__head">
-            <h3 className="ob-recap-section__title">
-              {t('onboarding.recap.equipmentHeader', { count: draft.selectedEquipment.length })}
-            </h3>
-            <button type="button" className="ob-recap-edit" onClick={() => onGoto(3)}>
-              <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editSection')}
-            </button>
+      {/* Activités — toujours affiché */}
+      <motion.section className="ob-recap-section" variants={item}>
+        <div className="ob-recap-section__head">
+          <h3 className="ob-recap-section__title">{t('onboarding.recap.activities', 'Activités')}</h3>
+          <button type="button" className="ob-recap-edit" onClick={() => onGoto(2)}>
+            <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editBtn', 'Modifier')}
+          </button>
+        </div>
+        {draft.activities.length > 0 ? (
+          <div className="ob-recap-chips">
+            {draft.activities.map((a) => {
+              const meta = activityMeta[a] || {};
+              const Icon = meta.icon;
+              return (
+                <span key={a} className="ob-recap-chip ob-recap-chip--cat" style={{ '--cat-color': meta.color || 'var(--vuvio-cyan)' }}>
+                  {Icon && <Icon size={13} strokeWidth={2} aria-hidden="true" />}
+                  {t(`onboarding.activityNames.${a}`, a)}
+                </span>
+              );
+            })}
           </div>
+        ) : (
+          <p className="ob-recap-empty">{emptyText}</p>
+        )}
+      </motion.section>
+
+      {/* Équipement — toujours affiché */}
+      <motion.section className="ob-recap-section" variants={item}>
+        <div className="ob-recap-section__head">
+          <h3 className="ob-recap-section__title">
+            {t('onboarding.recap.equipment', 'Équipement')}
+            {draft.selectedEquipment.length > 0 && ` (${draft.selectedEquipment.length})`}
+          </h3>
+          <button type="button" className="ob-recap-edit" onClick={() => onGoto(3)}>
+            <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editBtn', 'Modifier')}
+          </button>
+        </div>
+        {draft.selectedEquipment.length > 0 ? (
           <div className="ob-recap-eq">
             {draft.selectedEquipment.map((e) => {
               const name = e.brand && e.displayName?.toLowerCase().startsWith(`${e.brand.toLowerCase()} `)
@@ -113,20 +150,25 @@ export default function StepRecap({ draft, onGoto }) {
               );
             })}
           </div>
-        </motion.section>
-      )}
+        ) : (
+          <p className="ob-recap-empty">{emptyText}</p>
+        )}
+      </motion.section>
 
-      {draft.bio.trim() && (
-        <motion.section className="ob-recap-section" variants={item}>
-          <div className="ob-recap-section__head">
-            <h3 className="ob-recap-section__title">{t('onboarding.recap.bioHeader')}</h3>
-            <button type="button" className="ob-recap-edit" onClick={() => onGoto(4)}>
-              <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editSection')}
-            </button>
-          </div>
+      {/* Bio — toujours affiché */}
+      <motion.section className="ob-recap-section" variants={item}>
+        <div className="ob-recap-section__head">
+          <h3 className="ob-recap-section__title">{t('onboarding.recap.bio', 'Bio')}</h3>
+          <button type="button" className="ob-recap-edit" onClick={() => onGoto(4)}>
+            <Pencil size={13} strokeWidth={2} /> {t('onboarding.recap.editBtn', 'Modifier')}
+          </button>
+        </div>
+        {draft.bio.trim() ? (
           <p className="ob-recap-bio">"{draft.bio}"</p>
-        </motion.section>
-      )}
+        ) : (
+          <p className="ob-recap-empty">{emptyText}</p>
+        )}
+      </motion.section>
     </motion.div>
   );
 }

@@ -7,7 +7,7 @@ import EquipmentSuggestionCard from '../components/EquipmentSuggestionCard.jsx';
 import MyEquipmentStrip from '../components/MyEquipmentStrip.jsx';
 import InlineManualGearForm from '../components/InlineManualGearForm.jsx';
 import { UNIVERSAL_TABS, matchesUniversalTab } from '../data/universalEquipmentTabs.js';
-import { getSuggestions } from '../data/gearSuggestions.js';
+import { getSuggestions, LIVE_STREAMING_GEAR } from '../data/gearSuggestions.js';
 import { inferEquipmentVisualCategory } from '../data/equipmentIcons.js';
 import { searchLocalProducts, searchProducts } from '../../../services/productSearchService.js';
 import EquipmentVisual from '../../../components/equipment/EquipmentVisual.jsx';
@@ -16,6 +16,17 @@ import { persistentEquipmentImage } from '../../../data/equipmentVisual.js';
 function normalize(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
+
+const CATEGORY_LABEL_FR = {
+  Cooking: 'Cuisine',
+  Clothing: 'Vêtements',
+  Furniture: 'Mobilier',
+  Construction: 'Construction',
+  Instruments: 'Instruments',
+  Audio: 'Audio',
+  Sports: 'Sports',
+  Outdoor: 'Outdoor',
+};
 
 export default function StepEquipment({ draft, addEquipment, removeEquipment, hasEquipment }) {
   const { t } = useTranslation();
@@ -42,17 +53,40 @@ export default function StepEquipment({ draft, addEquipment, removeEquipment, ha
     return [activityTab];
   }, [activityTab, draft.activities]);
 
-  // Priority 1: activity-matched suggestions. No match → no fake fallback.
-  const suggestions = useMemo(() => {
+  // Priority 1: activity-matched suggestions from static list.
+  const gearSuggestions = useMemo(() => {
     const raw = getSuggestions(activeActivities);
     if (universalTab === 'all') return raw;
     return raw.filter((s) => matchesUniversalTab(s, universalTab));
   }, [activeActivities, universalTab]);
 
-  const inventoryCategories = useMemo(() => [...new Set([
-    ...draft.selectedEquipment.map(inferEquipmentVisualCategory),
-    ...draft.selectedEquipment.map((item) => item.associatedActivity).filter(Boolean),
-  ])], [draft.selectedEquipment]);
+  // Fallback: catalog results for activities with no static suggestions.
+  const catalogFallback = useMemo(() => {
+    if (gearSuggestions.length > 0 || query.trim()) return [];
+    const seen = new Set();
+    const results = [];
+    for (const activity of activeActivities) {
+      for (const p of searchLocalProducts(activity, { limit: 6 })) {
+        const key = `${p.brand}::${p.name}`;
+        if (!seen.has(key)) { seen.add(key); results.push(p); }
+      }
+    }
+    return results.slice(0, 12);
+  }, [gearSuggestions.length, query, activeActivities]);
+
+  const suggestions = gearSuggestions;
+
+  const inventoryCategories = useMemo(() => {
+    const seen = new Set();
+    const result = [];
+    for (const item of draft.selectedEquipment) {
+      const vc = inferEquipmentVisualCategory(item);
+      if (vc && !seen.has(vc)) { seen.add(vc); result.push(vc); }
+      const aa = item.associatedActivity;
+      if (aa && !seen.has(aa)) { seen.add(aa); result.push(aa); }
+    }
+    return result;
+  }, [draft.selectedEquipment]);
   const visibleInventory = useMemo(() => draft.selectedEquipment.filter((item) =>
     inventoryFilter === 'all' || inferEquipmentVisualCategory(item) === inventoryFilter || item.associatedActivity === inventoryFilter
   ), [draft.selectedEquipment, inventoryFilter]);
@@ -152,7 +186,9 @@ export default function StepEquipment({ draft, addEquipment, removeEquipment, ha
     setManualOpen(false);
   };
 
-  const showEmptySuggestions = suggestions.length === 0 && !query.trim();
+  const showEmptySuggestions = suggestions.length === 0 && catalogFallback.length === 0 && !query.trim();
+  const hasSuggestions = suggestions.length > 0;
+  const hasCatalogFallback = catalogFallback.length > 0;
 
   return (
     <div className="ob-step">
@@ -198,7 +234,7 @@ export default function StepEquipment({ draft, addEquipment, removeEquipment, ha
               className={`ob-eq-tab${activityTab === name ? ' is-active' : ''}`}
               onClick={() => { setActivityTab(name); setUniversalTab('all'); }}
             >
-              {name}
+              {t(`onboarding.activityNames.${name}`, name)}
             </button>
           ))}
         </div>
@@ -246,43 +282,72 @@ export default function StepEquipment({ draft, addEquipment, removeEquipment, ha
         </div>
       )}
 
-      <div className="ob-eq-univ-tabs" role="tablist" aria-label={t('onboarding.equipment.categoriesTabsLabel')}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={universalTab === 'all'}
-          className={`ob-eq-univ-tab${universalTab === 'all' ? ' is-active' : ''}`}
-          onClick={() => setUniversalTab('all')}
-        >
-          {t('onboarding.equipment.universalTabs.all')}
-        </button>
-        {UNIVERSAL_TABS.filter((tab) => getSuggestions(activeActivities).some((item) => matchesUniversalTab(item, tab.id))).map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={universalTab === tab.id}
-              className={`ob-eq-univ-tab${universalTab === tab.id ? ' is-active' : ''}`}
-              onClick={() => setUniversalTab(tab.id)}
-            >
-              <Icon size={14} strokeWidth={2} />
-              {t(tab.labelKey)}
-            </button>
-          );
-        })}
-      </div>
+      {hasSuggestions && (
+        <div className="ob-eq-univ-tabs" role="tablist" aria-label={t('onboarding.equipment.categoriesTabsLabel')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={universalTab === 'all'}
+            className={`ob-eq-univ-tab${universalTab === 'all' ? ' is-active' : ''}`}
+            onClick={() => setUniversalTab('all')}
+          >
+            {t('onboarding.equipment.universalTabs.all')}
+          </button>
+          {UNIVERSAL_TABS.filter((tab) => getSuggestions(activeActivities).some((item) => matchesUniversalTab(item, tab.id))).map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={universalTab === tab.id}
+                className={`ob-eq-univ-tab${universalTab === tab.id ? ' is-active' : ''}`}
+                onClick={() => setUniversalTab(tab.id)}
+              >
+                <Icon size={14} strokeWidth={2} />
+                {t(tab.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      {suggestions.length > 0 && (
+      {hasSuggestions && (
         <section className="ob-eq-section">
           <h3 className="ob-eq-section__title">
             {activeActivities.length > 0 && activeActivities.length <= 3
-              ? t('onboarding.equipment.suggestionsFor', { activities: activeActivities.join(', ') })
+              ? t('onboarding.equipment.suggestionsFor', { activities: activeActivities.map((a) => t(`onboarding.activityNames.${a}`, a)).join(', ') })
               : t('onboarding.equipment.suggestionsHeader')}
           </h3>
           <div className="ob-eq-grid">
-            {suggestions.map((s) => (
+            <AnimatePresence>
+              {suggestions.map((s) => (
+                <motion.div
+                  key={s.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <EquipmentSuggestionCard
+                    item={s}
+                    added={hasEquipment(s.brand, s.model)}
+                    onToggle={() => toggleFromSuggestion(s)}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </section>
+      )}
+
+      {!query.trim() && (
+        <section className="ob-eq-section">
+          <h3 className="ob-eq-section__title">
+            {t('onboarding.equipment.streamingGearHeader', 'Pour streamer en live')}
+          </h3>
+          <div className="ob-eq-grid">
+            {LIVE_STREAMING_GEAR.map((s) => (
               <EquipmentSuggestionCard
                 key={s.id}
                 item={s}
@@ -294,11 +359,42 @@ export default function StepEquipment({ draft, addEquipment, removeEquipment, ha
         </section>
       )}
 
-      {showEmptySuggestions && (
-        <section className="ob-eq-empty">
-          <p className="ob-eq-empty__title">{t('onboarding.equipment.emptyTitle')}</p>
-          <p className="ob-eq-empty__sub">{t('onboarding.equipment.emptySub')}</p>
+      {hasCatalogFallback && (
+        <section className="ob-eq-section">
+          <h3 className="ob-eq-section__title">
+            {t('onboarding.equipment.suggestionsFromCatalog', 'Depuis notre catalogue')}
+          </h3>
+          <div className="ob-eq-search-results" role="listbox">
+            {catalogFallback.map((p) => {
+              const added = hasEquipment(p.brand, p.name);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`ob-eq-result${added ? ' is-added' : ''}`}
+                  onClick={() => addFromProduct(p)}
+                  role="option"
+                  aria-selected={added}
+                >
+                  <div className="ob-eq-result__icon" aria-hidden="true">
+                    <EquipmentVisual equipment={p} size={20} usage="search-preview" />
+                  </div>
+                  <div className="ob-eq-result__body">
+                    {p.brand ? <p className="ob-eq-result__brand">{p.brand}</p> : null}
+                    <p className="ob-eq-result__name">{p.name}</p>
+                  </div>
+                  <span className="ob-eq-result__add" aria-hidden="true">
+                    <Plus size={16} strokeWidth={2.5} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </section>
+      )}
+
+      {showEmptySuggestions && (
+        <p className="ob-step__empty">{t('onboarding.equipment.noSuggestions')}</p>
       )}
 
       <section className="ob-eq-section ob-eq-section--mine">
@@ -309,7 +405,7 @@ export default function StepEquipment({ draft, addEquipment, removeEquipment, ha
           <div className="ob-eq-inventory-filters" role="group" aria-label={t('onboarding.equipment.categoriesTabsLabel')}>
             {['all', ...inventoryCategories].map((id) => (
               <button key={id} type="button" className={inventoryFilter === id ? 'is-active' : ''} onClick={() => setInventoryFilter(id)}>
-                {id === 'all' ? t('onboarding.equipment.tabAll') : id.charAt(0).toUpperCase() + id.slice(1)}
+                {id === 'all' ? t('onboarding.equipment.tabAll') : (CATEGORY_LABEL_FR[id] || id.charAt(0).toUpperCase() + id.slice(1))}
               </button>
             ))}
           </div>
