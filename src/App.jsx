@@ -77,6 +77,7 @@ const AdminInvestorCrmPage = lazy(() => import('./routes/AdminInvestorCrmPage.js
 const AdminMarketingPage   = lazy(() => import('./routes/AdminMarketingPage.jsx'));
 const AdminBusinessPage    = lazy(() => import('./routes/AdminBusinessPage.jsx'));
 const AdminRealtimeTestPage = lazy(() => import('./routes/AdminRealtimeTestPage.jsx'));
+const AdminV2Page = lazy(() => import('./routes/AdminV2Page.jsx'));
 const CreatorStatsPage     = lazy(() => import('./routes/CreatorStatsPage.jsx'));
 const PrivacySettingsPage  = lazy(() => import('./routes/PrivacySettingsPage.jsx'));
 const DesktopLayout       = lazy(() => import('./components/desktop/DesktopLayout.jsx'));
@@ -162,6 +163,7 @@ export default function App() {
       <Route path="/admin/marketing" element={<AdminRoute><Lazy component={AdminMarketingPage} /></AdminRoute>} />
       <Route path="/admin/analytics" element={<AdminRoute><Lazy component={AnalyticsPage} /></AdminRoute>} />
       <Route path="/admin/realtime-test" element={<AdminRoute><Lazy component={AdminRealtimeTestPage} /></AdminRoute>} />
+      <Route path="/admin-v2/*" element={<AdminRoute><Lazy component={AdminV2Page} /></AdminRoute>} />
 
       {/* ── Auth pages (redirect if already logged in) ── */}
       <Route

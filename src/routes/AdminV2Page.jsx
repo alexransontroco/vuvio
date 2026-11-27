@@ -1,0 +1,50 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Activity, BarChart3, Bell, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Database, FileText, FlaskConical, FolderOpen, HeartPulse, Home, Layers3, Menu, Mic2, MonitorPlay, Plus, Radio, Search, Server, ShieldCheck, Target, Users, Video, Wallet, X } from 'lucide-react';
+import '../styles/pages/admin-v2.css';
+
+const groups = [
+  ['Pilotage', [['overview', 'Vue d’ensemble', Home]]],
+  ['Produit & opérations', [['product', 'Produit', Layers3], ['users', 'Utilisateurs', Users], ['creators', 'Créateurs', Users], ['lives', 'Lives', Radio], ['moderation', 'Modération', ShieldCheck], ['roadmap', 'Roadmap', ClipboardList], ['experiments', 'Expérimentations', FlaskConical]]],
+  ['Analytics & Growth', [['analytics', 'Analytics', BarChart3], ['marketing', 'Marketing', Target], ['acquisition', 'Acquisition', Activity]]],
+  ['Business & stratégie', [['strategy', 'Stratégie', BriefcaseBusiness], ['market', 'Étude de marché', Search], ['business', 'Business Plan', Wallet], ['pitch', 'Pitch Factory', MonitorPlay], ['investors', 'Investisseurs', Users], ['funding', 'Financement', Database]]],
+  ['Connaissance', [['documents', 'Documents', FolderOpen], ['audits', 'Audits', FileText], ['decisions', 'Décisions', ClipboardList], ['hypotheses', 'Hypothèses', FlaskConical]]],
+  ['Technique', [['infrastructure', 'Infrastructure', Server], ['streams', 'Internal Streams', Video], ['realtime', 'Realtime Test', Radio], ['health', 'System Health', HeartPulse], ['diagnostics', 'Diagnostics', Activity]]],
+];
+
+const existing = {
+  analytics: ['/admin/analytics', 'Ouvrir Analytics actuel'], marketing: ['/admin/marketing', 'Ouvrir Marketing actuel'], business: ['/admin/business', 'Ouvrir le prévisionnel actuel'], investors: ['/admin/investor-crm', 'Ouvrir le plan Investor CRM'], documents: ['/admin/docs', 'Ouvrir la visionneuse Docs'], streams: ['/internal/streams', 'Ouvrir Internal Streams'], realtime: ['/admin/realtime-test', 'Ouvrir Realtime Test'],
+};
+
+function useLocalList(key) {
+  const [items, setItems] = useState(() => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } });
+  useEffect(() => localStorage.setItem(key, JSON.stringify(items)), [key, items]);
+  return [items, setItems];
+}
+
+function Kpi({ icon: Icon, title, source }) { return <div className="av2-card av2-kpi"><div className="av2-kpi-label"><Icon size={18} /><span>{title}</span></div><strong>—</strong><small>Donnée indisponible · {source}</small><svg viewBox="0 0 120 34" aria-hidden="true"><path d="M1 31H119" /></svg></div>; }
+
+function EditableList({ title, icon: Icon, items, onChange, kind }) {
+  const [editing, setEditing] = useState(null);
+  const [draft, setDraft] = useState('');
+  const [date, setDate] = useState('');
+  const save = () => { if (!draft.trim()) return; const entry = { id: editing ?? crypto.randomUUID(), text: draft.trim(), date: kind === 'deadline' ? date : undefined, done: false }; onChange(editing ? items.map(i => i.id === editing ? { ...i, ...entry } : i) : [...items, entry]); setEditing(null); setDraft(''); setDate(''); };
+  return <section className="av2-card av2-list"><div className="av2-card-head"><h2><Icon size={19} />{title}</h2><button onClick={() => { setEditing(''); setDraft(''); setDate(''); }} aria-label={`Ajouter à ${title}`}><Plus size={17} /></button></div>{items.length ? items.map(item => <div className="av2-list-row" key={item.id}><button className="av2-check" onClick={() => onChange(items.map(i => i.id === item.id ? { ...i, done: !i.done } : i))} aria-label={item.done ? 'Marquer à faire' : 'Terminer'}>{item.done ? '✓' : ''}</button><span className={item.done ? 'done' : ''}>{item.text}</span>{item.date && <time>{item.date}</time>}<button onClick={() => { setEditing(item.id); setDraft(item.text); setDate(item.date || ''); }} aria-label="Modifier">Modifier</button><button onClick={() => onChange(items.filter(i => i.id !== item.id))} aria-label="Supprimer"><X size={14} /></button></div>) : <p className="av2-empty">Aucun élément enregistré sur cet appareil.</p>}<div className="av2-form"><input value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && save()} placeholder={kind === 'deadline' ? 'Ajouter une échéance' : 'Ajouter une action'} aria-label={kind === 'deadline' ? 'Échéance' : 'Action'} />{kind === 'deadline' && <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Date de l’échéance" />}<button onClick={save} disabled={!draft.trim()}>Enregistrer</button></div><small>Stockage local du navigateur · non partagé</small></section>;
+}
+
+function Overview() {
+  const [period, setPeriod] = useState(30);
+  const [deadlines, setDeadlines] = useLocalList('vuvio-admin-v2-deadlines');
+  const [actions, setActions] = useLocalList('vuvio-admin-v2-actions');
+  return <><div className="av2-heading"><div><h1>Vue d’ensemble</h1><p>Pilotage, activité et priorités Vuvio</p></div><div className="av2-period" aria-label="Période">{[7, 30, 90].map(n => <button key={n} className={period === n ? 'active' : ''} onClick={() => setPeriod(n)}>{n} jours</button>)}</div></div><div className="av2-grid av2-kpis"><Kpi icon={Users} title="Utilisateurs" source="Firebase, agrégat à définir" /><Kpi icon={Video} title="Créateurs" source="activité à définir" /><Kpi icon={Radio} title="Lives" source="requête dédiée à valider" /><Kpi icon={Activity} title="Engagement" source="cohorte à définir" /></div><div className="av2-grid av2-overview-middle"><section className="av2-card av2-activity"><div className="av2-card-head"><h2>Activité ({period} jours)</h2><span className="av2-state">Indisponible</span></div><div className="av2-chart-empty"><BarChart3 size={32} /><p>Aucune série comparable disponible pour cette période.</p><small>Les comptes de test et les données de démonstration doivent être exclus.</small></div></section><EditableList title="Prochaines échéances" icon={CalendarDays} items={deadlines} onChange={setDeadlines} kind="deadline" /><EditableList title="Actions prioritaires" icon={ClipboardList} items={actions} onChange={setActions} kind="action" /><section className="av2-card av2-work"><div className="av2-card-head"><h2><Layers3 size={19} />État des chantiers</h2></div>{[['Audit Admin','Audit documenté · A01–A14'],['Pitch Factory','Documents phases 1 et 2'],['Business Plan','Google Sheets existant'],['Étude de marché','Branche séparée à revoir'],['Acquisition','Métriques à définir'],['Développement produit','Roadmap à connecter']].map(([name,status]) => <div className="av2-work-row" key={name}><span>{name}</span><small>{status}</small></div>)}</section><section className="av2-card av2-recent"><div className="av2-card-head"><h2><Activity size={19} />Activité récente</h2></div><p className="av2-empty">Aucun flux d’événements vérifié n’est connecté.</p></section></div></>;
+}
+
+function Section({ id }) { const entry = groups.flatMap(g => g[1]).find(x => x[0] === id); const title = entry?.[1] || 'Section'; const old = existing[id]; return <><div className="av2-heading"><div><h1>{title}</h1><p>Intégration progressive dans Admin V2</p></div><span className="av2-state">En préparation</span></div><div className="av2-card av2-section"><h2>État actuel</h2><p>Cette section de l’interface V2 n’est pas encore connectée. Les fonctionnalités et données existantes restent disponibles dans l’Admin actuel.</p>{old ? <Link className="av2-primary" to={old[0]}>{old[1]} <ChevronRight size={16} /></Link> : <p className="av2-empty">Aucune page opérationnelle correspondante dans cette branche.</p>}</div></>; }
+
+export default function AdminV2Page() {
+  const location = useLocation(); const navigate = useNavigate();
+  const id = location.pathname.replace(/^\/admin-v2\/?/, '').split('/')[0] || 'overview';
+  const [collapsed, setCollapsed] = useState({}); const [mobileOpen, setMobileOpen] = useState(false);
+  const activeGroup = useMemo(() => groups.find(g => g[1].some(item => item[0] === id))?.[0] || 'Pilotage', [id]);
+  return <div className="av2"><aside className={`av2-sidebar ${mobileOpen ? 'open' : ''}`}><div className="av2-brand"><img src="/assets/logo/vuvio-logo.png" alt="" /><span><strong>VUVIO</strong><small>ADMIN V2</small></span><button className="av2-close-mobile" onClick={() => setMobileOpen(false)} aria-label="Fermer le menu"><X size={20} /></button></div><nav aria-label="Navigation Admin V2">{groups.map(([name, items]) => <div className="av2-nav-group" key={name}><button className="av2-group-toggle" onClick={() => setCollapsed(s => ({ ...s, [name]: !s[name] }))} aria-expanded={!collapsed[name]}>{name}<ChevronDown size={14} className={collapsed[name] ? 'rotated' : ''} /></button>{!collapsed[name] && items.map(([key, label, Icon]) => <button key={key} className={`av2-nav-item ${key === id ? 'active' : ''}`} onClick={() => { navigate(`/admin-v2/${key}`); setMobileOpen(false); }}><Icon size={17} strokeWidth={1.8} />{label}</button>)}</div>)}</nav><div className="av2-sidebar-foot"><Link to="/admin/docs">Admin actuel <ChevronRight size={14} /></Link></div></aside><div className="av2-main"><header className="av2-top"><button className="av2-menu" onClick={() => setMobileOpen(true)} aria-label="Ouvrir le menu"><Menu size={20} /></button><div className="av2-breadcrumb"><Link to="/admin-v2/overview"><ChevronLeft size={17} /></Link><span>/</span><span>{activeGroup}</span></div><div className="av2-top-actions"><span className="av2-experimental">EXPÉRIMENTAL</span><Bell size={18} /><span className="av2-avatar">V</span></div></header><main className="av2-content">{id === 'overview' ? <Overview /> : <Section id={id} />}</main></div>{mobileOpen && <button className="av2-backdrop" onClick={() => setMobileOpen(false)} aria-label="Fermer la navigation" />}</div>;
+}
