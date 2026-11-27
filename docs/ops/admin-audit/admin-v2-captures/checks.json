@@ -1,0 +1,178 @@
+[
+  {
+    "name": "route locale",
+    "pass": true
+  },
+  {
+    "name": "sidebar",
+    "pass": true
+  },
+  {
+    "name": "sidebar overview",
+    "pass": true
+  },
+  {
+    "name": "sidebar product",
+    "pass": true
+  },
+  {
+    "name": "sidebar users",
+    "pass": true
+  },
+  {
+    "name": "sidebar lives",
+    "pass": true
+  },
+  {
+    "name": "sidebar growth",
+    "pass": true
+  },
+  {
+    "name": "sidebar marketing",
+    "pass": true
+  },
+  {
+    "name": "sidebar strategy",
+    "pass": true
+  },
+  {
+    "name": "sidebar plan",
+    "pass": true
+  },
+  {
+    "name": "sidebar pitch",
+    "pass": true
+  },
+  {
+    "name": "sidebar prepare",
+    "pass": true
+  },
+  {
+    "name": "sidebar rehearsal",
+    "pass": true
+  },
+  {
+    "name": "sidebar knowledge",
+    "pass": true
+  },
+  {
+    "name": "sidebar technical",
+    "pass": true
+  },
+  {
+    "name": "navigation Pitch Factory",
+    "pass": true
+  },
+  {
+    "name": "onglet Présentations",
+    "pass": true
+  },
+  {
+    "name": "onglet Master Deck",
+    "pass": true
+  },
+  {
+    "name": "onglet Validations",
+    "pass": true
+  },
+  {
+    "name": "onglet Sources",
+    "pass": true
+  },
+  {
+    "name": "filtre Growth",
+    "pass": true
+  },
+  {
+    "name": "filtre Développement",
+    "pass": true
+  },
+  {
+    "name": "filtre Toutes",
+    "pass": true
+  },
+  {
+    "name": "slide suivante",
+    "pass": true
+  },
+  {
+    "name": "slide précédente",
+    "pass": true
+  },
+  {
+    "name": "mode présentation",
+    "pass": true
+  },
+  {
+    "name": "clavier slides",
+    "pass": true
+  },
+  {
+    "name": "fermeture présentation",
+    "pass": true
+  },
+  {
+    "name": "chrono répétition",
+    "pass": true
+  },
+  {
+    "name": "pause répétition",
+    "pass": true
+  },
+  {
+    "name": "reset répétition",
+    "pass": true
+  },
+  {
+    "name": "capture overview",
+    "pass": true
+  },
+  {
+    "name": "capture product",
+    "pass": true
+  },
+  {
+    "name": "capture users",
+    "pass": true
+  },
+  {
+    "name": "capture lives",
+    "pass": true
+  },
+  {
+    "name": "capture growth",
+    "pass": true
+  },
+  {
+    "name": "capture marketing",
+    "pass": true
+  },
+  {
+    "name": "capture strategy",
+    "pass": true
+  },
+  {
+    "name": "capture plan",
+    "pass": true
+  },
+  {
+    "name": "capture pitch",
+    "pass": true
+  },
+  {
+    "name": "capture prepare",
+    "pass": true
+  },
+  {
+    "name": "capture rehearsal",
+    "pass": true
+  },
+  {
+    "name": "capture knowledge",
+    "pass": true
+  },
+  {
+    "name": "capture technical",
+    "pass": true
+  }
+]
