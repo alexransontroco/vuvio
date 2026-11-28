@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Clock3, Maximize2, Mic2, Plus, Trash2, X } from 'lucide-react';
+import { collection, getCountFromServer, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { db } from '../firebase.js';
 import pitchSource from '../data/adminV2Pitch.json';
+import { fetchWaitlistMetrics } from './AdminV2Waitlist.jsx';
 
 const decks = [
   { id: 'v3', title: 'Pitch Deck V3 original', audience: 'Référence', status: 'Archive à vérifier', duration: null, slides: null, source: 'Actif original à rapprocher' },
@@ -18,6 +21,47 @@ const historyKey = 'vuvio-admin-v2-inco-rehearsals';
 const seconds = value => { const [m, s] = String(value || '0:00').split(':').map(Number); return (m || 0) * 60 + (s || 0); };
 const format = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 
+async function loadTractionSnapshot() {
+  const [visitorSnap, eventSnap, usersCount, waitlistResult] = await Promise.all([
+    getDocs(query(collection(db, 'visitorActivity'), orderBy('lastSeenAt', 'desc'), limit(2000))),
+    getDocs(query(collection(db, 'analyticsEvents'), orderBy('timestamp', 'desc'), limit(10000))),
+    getCountFromServer(collection(db, 'users')),
+    fetchWaitlistMetrics('all').then(data => ({ data })).catch(error => ({ error: error.message })),
+  ]);
+  const events = eventSnap.docs.map(doc => doc.data());
+  const productionIds = new Set(events.filter(event => event.environment === 'production').map(event => event.anonymousId).filter(Boolean));
+  const visitors = visitorSnap.docs.map(doc => doc.data()).filter(visitor => productionIds.has(visitor.anonymousId));
+  const cutoff = Date.now() - 30 * 86400000;
+  const activeUserIds = new Set(events.filter(event => event.environment === 'production' && event.timestamp?.toDate?.()?.getTime() >= cutoff).map(event => event.userId).filter(Boolean));
+  return {
+    asOf: new Date().toISOString(),
+    visitors: visitors.length,
+    accounts: usersCount.data().count,
+    activeUsers30d: activeUserIds.size,
+    creators: null,
+    waitlist: waitlistResult.data?.total ?? null,
+    waitlistError: waitlistResult.error,
+    eventsProduction: events.filter(event => event.environment === 'production').length,
+    eventsDevelopment: events.filter(event => event.environment === 'development').length,
+    environment: 'production',
+    visitorSource: 'visitorActivity anonymized by anonymousId, attributed to production through analyticsEvents',
+    accountNote: 'users document count; test account classification unavailable',
+    activeUserNote: 'distinct userId with a tracked production event in trailing 30 days',
+  };
+}
+
+function tractionCopy(snapshot) {
+  return [
+    `Traction snapshot — ${new Date(snapshot.asOf).toLocaleDateString('fr-FR')}`,
+    `Visiteurs uniques anonymes (production, All Time) : ${snapshot.visitors}`,
+    `Profils comptes (users) : ${snapshot.accounts} — classification des comptes de test indisponible`,
+    `Utilisateurs actifs (30 jours, production) : ${snapshot.activeUsers30d} — distinct userId avec événement suivi`,
+    `Créateurs actifs : ${snapshot.creators ?? 'indisponible — source/critère à valider'}`,
+    `Adresses email inscrites à la waitlist landing : ${snapshot.waitlist ?? `indisponible — ${snapshot.waitlistError || 'API Admin indisponible'}`}`,
+    `Événements Analytics : ${snapshot.eventsProduction} production et ${snapshot.eventsDevelopment} développement — événements, pas des personnes`,
+  ].join('\n');
+}
+
 function useWorkingSlides() {
   const [slides, setSlides] = useState(() => { try { return JSON.parse(localStorage.getItem(storeKey)) || pitchSource.inco; } catch { return pitchSource.inco; } });
   useEffect(() => localStorage.setItem(storeKey, JSON.stringify(slides)), [slides]);
@@ -26,15 +70,26 @@ function useWorkingSlides() {
 
 function Slide({ slide, index, total }) { return <div className="av2-slide"><span>VUVIO / INCO · BROUILLON À VALIDER</span><div><strong>{slide.title}</strong><p>{slide.script?.split(/[.!?]/)[0] || 'Contenu à compléter'}.</p></div><small>{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</small></div>; }
 
-function Library({ open }) { return <><div className="av2-heading"><div><h1>Pitch Factory</h1><p>Présentations, scripts et contenus stratégiques partagés</p></div><span className="av2-state">Sources · {pitchSource.sourceCommit}</span></div><div className="av2-pitch-note">Les scripts INCO et les plans French Tech proviennent de la branche Pitch Factory. Les présentations non produites restent explicitement signalées.</div><div className="av2-decks">{decks.map((deck, i) => <article className="av2-deck" key={deck.id}><div className={`av2-deck-cover av2-cover-${i % 3}`}><span>VUVIO</span><strong>{deck.title}</strong><small>{deck.audience}</small></div><div className="av2-deck-body"><div className="av2-deck-title"><h2>{deck.title}</h2><span>{deck.status}</span></div><p>{deck.slides ? `${deck.slides} slides` : 'Slides à confirmer'} · {deck.duration || 'Durée à confirmer'}</p><small>Source : {deck.source}</small><small>Version et validation finale : à confirmer</small><div className="av2-deck-actions">{deck.ready ? <><button onClick={() => open('edit')}>Ouvrir / modifier</button><button onClick={() => open('present')}>Présenter</button><button onClick={() => open('rehearse')}>Répéter</button></> : <span>Présentation non prête · consulter le document source</span>}</div></div></article>)}</div></>; }
+function TractionReference() {
+  const [state, setState] = useState(null);
+  useEffect(() => { let active = true; loadTractionSnapshot().then(data => { if (active) setState({ data }); }).catch(error => { if (active) setState({ error: error.message }); }); return () => { active = false; }; }, []);
+  const copy = () => { if (state?.data) navigator.clipboard?.writeText(tractionCopy(state.data)); };
+  const data = state?.data;
+  return <section className="av2-pitch-traction"><div><strong>Snapshot de traction · référence datée</strong><span>{data ? `${data.visitors} profils visiteurs prod · ${data.accounts} profils comptes · ${data.activeUsers30d} actifs/30j · ${data.waitlist ?? 'waitlist indisponible'} emails waitlist · au ${new Date(data.asOf).toLocaleDateString('fr-FR')}` : state?.error || 'Chargement des sources Analytics et Waitlist'}</span><small>La waitlist est composée des emails inscrits sur la landing. Événements séparés des personnes. Comptes de test non classifiés ; créateurs actifs non calculables.</small></div><button onClick={copy} disabled={!data}>Copier le snapshot</button></section>;
+}
+
+function Library({ open }) { return <><div className="av2-heading"><div><h1>Pitch Factory</h1><p>Présentations, scripts et contenus stratégiques partagés</p></div><span className="av2-state">Sources · {pitchSource.sourceCommit}</span></div><div className="av2-pitch-note">Les scripts INCO et les plans French Tech proviennent de la branche Pitch Factory. Les présentations non produites restent explicitement signalées.</div><TractionReference /><div className="av2-decks">{decks.map((deck, i) => <article className="av2-deck" key={deck.id}><div className={`av2-deck-cover av2-cover-${i % 3}`}><span>VUVIO</span><strong>{deck.title}</strong><small>{deck.audience}</small></div><div className="av2-deck-body"><div className="av2-deck-title"><h2>{deck.title}</h2><span>{deck.status}</span></div><p>{deck.slides ? `${deck.slides} slides` : 'Slides à confirmer'} · {deck.duration || 'Durée à confirmer'}</p><small>Source : {deck.source}</small><small>Version et validation finale : à confirmer</small><div className="av2-deck-actions">{deck.ready ? <><button onClick={() => open('edit')}>Ouvrir / modifier</button><button onClick={() => open('present')}>Présenter</button><button onClick={() => open('rehearse')}>Répéter</button></> : <span>Présentation non prête · consulter le document source</span>}</div></div></article>)}</div></>; }
 
 function Editor({ slides, setSlides, open }) {
   const [index, setIndex] = useState(0); const [tab, setTab] = useState('Script oral'); const slide = slides[Math.min(index, slides.length - 1)] || slides[0];
+  const [traction, setTraction] = useState(null);
+  useEffect(() => { let active = true; loadTractionSnapshot().then(data => { if (active) setTraction({ status: 'ready', data }); }).catch(error => { if (active) setTraction({ status: 'error', message: error.message }); }); return () => { active = false; }; }, []);
   const update = (field, value) => setSlides(s => s.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  const insertWaitlistTraction = () => { if (!traction?.data) return; const section = tractionCopy(traction.data); update('script', `${slide.script || ''}${slide.script ? '\n\n' : ''}${section}`); };
   const move = delta => { const next = index + delta; if (next < 0 || next >= slides.length) return; const copy = [...slides]; [copy[index], copy[next]] = [copy[next], copy[index]]; setSlides(copy); setIndex(next); };
   const add = () => { setSlides(s => [...s, { number: s.length + 1, title: 'Nouvelle slide', duration: '0:30', script: '', source: 'Copie locale' }]); setIndex(slides.length); };
   const remove = () => { if (slides.length <= 1) return; setSlides(s => s.filter((_, i) => i !== index)); setIndex(Math.max(0, index - 1)); };
-  return <><div className="av2-heading"><div><button className="av2-text-button" onClick={() => open('library')}><ArrowLeft size={16} /> Bibliothèque</button><h1>INCO · Préparation</h1><p>Copie de travail locale · source : PITCH-INCO-5MIN.md · brouillon fondateurs</p></div><div className="av2-pitch-top-actions"><button onClick={() => open('present')}><Maximize2 size={15} /> Présenter</button><button onClick={() => open('rehearse')}><Mic2 size={15} /> Répéter</button></div></div><div className="av2-editor"><div className="av2-thumbs"><div className="av2-card-head"><h2>Slides</h2><button onClick={add} aria-label="Ajouter une slide"><Plus size={16} /></button></div>{slides.map((s, i) => <button key={`${s.title}-${i}`} className={`av2-thumb ${i === index ? 'active' : ''}`} onClick={() => setIndex(i)}><span>{String(i + 1).padStart(2, '0')}</span><strong>{s.title}</strong></button>)}</div><div className="av2-editor-main"><Slide slide={slide} index={index} total={slides.length} /><div className="av2-editor-tabs">{['Script oral', 'Sources', 'Commentaires'].map(t => <button className={tab === t ? 'active' : ''} onClick={() => setTab(t)} key={t}>{t}</button>)}</div>{tab === 'Script oral' ? <textarea aria-label="Script oral" value={slide.script || ''} onChange={e => update('script', e.target.value)} /> : tab === 'Sources' ? <div className="av2-editor-info">{slide.source || 'Source à préciser'} · commit {pitchSource.sourceCommit}</div> : <div className="av2-editor-info">Commentaires et validation partagée : non connectés. Utiliser le questionnaire fondateurs avant diffusion.</div>}</div><div className="av2-properties"><h2>Propriétés</h2><label>Titre<input value={slide.title} onChange={e => update('title', e.target.value)} /></label><label>Durée cible<input value={slide.duration || ''} onChange={e => update('duration', e.target.value)} /></label><div className="av2-property-actions"><button onClick={() => move(-1)} disabled={index === 0}><ArrowUp size={14} /> Monter</button><button onClick={() => move(1)} disabled={index === slides.length - 1}><ArrowDown size={14} /> Descendre</button><button onClick={remove} disabled={slides.length <= 1}><Trash2 size={14} /> Supprimer</button></div><div className="av2-pitch-note">Les modifications sont enregistrées uniquement dans ce navigateur. Aucun document de référence n’est modifié.</div><p>Statut : <strong>à valider</strong></p><p>Exports PDF / PowerPoint : indisponibles.</p></div></div></>;
+  return <><div className="av2-heading"><div><button className="av2-text-button" onClick={() => open('library')}><ArrowLeft size={16} /> Bibliothèque</button><h1>INCO · Préparation</h1><p>Copie de travail locale · source : PITCH-INCO-5MIN.md · brouillon fondateurs</p></div><div className="av2-pitch-top-actions"><button onClick={() => open('present')}><Maximize2 size={15} /> Présenter</button><button onClick={() => open('rehearse')}><Mic2 size={15} /> Répéter</button></div></div><div className="av2-pitch-traction"><div><strong>Snapshot de traction · préparation</strong><span>{traction?.status === 'ready' ? `${traction.data.visitors} visiteurs prod · ${traction.data.accounts} profils comptes · ${traction.data.activeUsers30d} actifs/30j · ${traction.data.waitlist ?? 'waitlist indisponible'} emails landing · au ${new Date(traction.data.asOf).toLocaleDateString('fr-FR')}` : traction?.message || 'Chargement des sources Analytics'}</span><small>La waitlist compte uniquement les adresses email inscrites sur la landing. Le snapshot sépare comptes, actifs, visiteurs, créateurs et événements. Validation fondateur requise.</small></div><button onClick={insertWaitlistTraction} disabled={!traction?.data}>Ajouter le snapshot daté au script</button></div><div className="av2-editor"><div className="av2-thumbs"><div className="av2-card-head"><h2>Slides</h2><button onClick={add} aria-label="Ajouter une slide"><Plus size={16} /></button></div>{slides.map((s, i) => <button key={`${s.title}-${i}`} className={`av2-thumb ${i === index ? 'active' : ''}`} onClick={() => setIndex(i)}><span>{String(i + 1).padStart(2, '0')}</span><strong>{s.title}</strong></button>)}</div><div className="av2-editor-main"><Slide slide={slide} index={index} total={slides.length} /><div className="av2-editor-tabs">{['Script oral', 'Sources', 'Commentaires'].map(t => <button className={tab === t ? 'active' : ''} onClick={() => setTab(t)} key={t}>{t}</button>)}</div>{tab === 'Script oral' ? <textarea aria-label="Script oral" value={slide.script || ''} onChange={e => update('script', e.target.value)} /> : tab === 'Sources' ? <div className="av2-editor-info">{slide.source || 'Source à préciser'} · commit {pitchSource.sourceCommit}</div> : <div className="av2-editor-info">Commentaires et validation partagée : non connectés. Utiliser le questionnaire fondateurs avant diffusion.</div>}</div><div className="av2-properties"><h2>Propriétés</h2><label>Titre<input value={slide.title} onChange={e => update('title', e.target.value)} /></label><label>Durée cible<input value={slide.duration || ''} onChange={e => update('duration', e.target.value)} /></label><div className="av2-property-actions"><button onClick={() => move(-1)} disabled={index === 0}><ArrowUp size={14} /> Monter</button><button onClick={() => move(1)} disabled={index === slides.length - 1}><ArrowDown size={14} /> Descendre</button><button onClick={remove} disabled={slides.length <= 1}><Trash2 size={14} /> Supprimer</button></div><div className="av2-pitch-note">Les modifications sont enregistrées uniquement dans ce navigateur. Aucun document de référence n’est modifié.</div><p>Statut : <strong>à valider</strong></p><p>Exports PDF / PowerPoint : indisponibles.</p></div></div></>;
 }
 
 function Presenter({ slides, close }) {
