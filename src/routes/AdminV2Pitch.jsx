@@ -20,6 +20,7 @@ const storeKey = 'vuvio-admin-v2-inco-working-copy';
 const historyKey = 'vuvio-admin-v2-inco-rehearsals';
 const seconds = value => { const [m, s] = String(value || '0:00').split(':').map(Number); return (m || 0) * 60 + (s || 0); };
 const format = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+const formatSnapshotAt = value => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 
 async function loadTractionSnapshot() {
   const [visitorSnap, eventSnap, usersCount, waitlistResult] = await Promise.all([
@@ -43,6 +44,10 @@ async function loadTractionSnapshot() {
     waitlistError: waitlistResult.error,
     eventsProduction: events.filter(event => event.environment === 'production').length,
     eventsDevelopment: events.filter(event => event.environment === 'development').length,
+    eventsFetched: events.length,
+    eventsLimit: 10000,
+    profilesFetched: visitorSnap.size,
+    profilesLimit: 2000,
     environment: 'production',
     visitorSource: 'visitorActivity anonymized by anonymousId, attributed to production through analyticsEvents',
     accountNote: 'users document count; test account classification unavailable',
@@ -52,13 +57,13 @@ async function loadTractionSnapshot() {
 
 function tractionCopy(snapshot) {
   return [
-    `Traction snapshot — ${new Date(snapshot.asOf).toLocaleDateString('fr-FR')}`,
-    `Visiteurs uniques anonymes (production, All Time) : ${snapshot.visitors}`,
-    `Profils comptes (users) : ${snapshot.accounts} — classification des comptes de test indisponible`,
-    `Utilisateurs actifs (30 jours, production) : ${snapshot.activeUsers30d} — distinct userId avec événement suivi`,
+    `Traction snapshot — référence ${formatSnapshotAt(snapshot.asOf)}`,
+    `Visiteurs uniques anonymes — Production · All Time : ${snapshot.visitors} (visitorActivity attribué via analyticsEvents; ${snapshot.profilesFetched}/${snapshot.profilesLimit} profils max et ${snapshot.eventsFetched}/${snapshot.eventsLimit} événements max lus)`,
+    `Profils comptes — collection users, tous environnements : ${snapshot.accounts} — classification des comptes de test indisponible`,
+    `Utilisateurs actifs — Production · 30 derniers jours : ${snapshot.activeUsers30d} — distinct userId avec événement suivi`,
     `Créateurs actifs : ${snapshot.creators ?? 'indisponible — source/critère à valider'}`,
-    `Adresses email inscrites à la waitlist landing : ${snapshot.waitlist ?? `indisponible — ${snapshot.waitlistError || 'API Admin indisponible'}`}`,
-    `Événements Analytics : ${snapshot.eventsProduction} production et ${snapshot.eventsDevelopment} développement — événements, pas des personnes`,
+    `Emails saisis sur la landing et actuellement présents dans launchWaitlist : ${snapshot.waitlist ?? `indisponible — ${snapshot.waitlistError || 'API Admin indisponible'}`}`,
+    `Événements Analytics lus — Production : ${snapshot.eventsProduction} · Développement : ${snapshot.eventsDevelopment} — événements, pas des personnes`,
   ].join('\n');
 }
 
@@ -75,7 +80,7 @@ function TractionReference() {
   useEffect(() => { let active = true; loadTractionSnapshot().then(data => { if (active) setState({ data }); }).catch(error => { if (active) setState({ error: error.message }); }); return () => { active = false; }; }, []);
   const copy = () => { if (state?.data) navigator.clipboard?.writeText(tractionCopy(state.data)); };
   const data = state?.data;
-  return <section className="av2-pitch-traction"><div><strong>Snapshot de traction · référence datée</strong><span>{data ? `${data.visitors} profils visiteurs prod · ${data.accounts} profils comptes · ${data.activeUsers30d} actifs/30j · ${data.waitlist ?? 'waitlist indisponible'} emails waitlist · au ${new Date(data.asOf).toLocaleDateString('fr-FR')}` : state?.error || 'Chargement des sources Analytics et Waitlist'}</span><small>La waitlist est composée des emails inscrits sur la landing. Événements séparés des personnes. Comptes de test non classifiés ; créateurs actifs non calculables.</small></div><button onClick={copy} disabled={!data}>Copier le snapshot</button></section>;
+  return <section className="av2-pitch-traction"><div><strong>Snapshot de traction · {data ? formatSnapshotAt(data.asOf) : 'chargement'}</strong><span>{data ? `${data.visitors} visiteurs anonymes · Production / All Time · ${data.accounts} profils comptes · tous environnements · ${data.activeUsers30d} actifs / 30 j · Production · ${data.waitlist ?? 'waitlist indisponible'} emails conservés dans launchWaitlist` : state?.error || 'Chargement des sources Analytics et Waitlist'}</span><small>Référence : {data?.eventsFetched ?? '—'} événements lus (limite {data?.eventsLimit ?? 10000}) et {data?.profilesFetched ?? '—'} profils (limite {data?.profilesLimit ?? 2000}). Waitlist = emails saisis sur la landing encore présents dans Firestore. Comptes de test non classifiés ; créateurs actifs non calculables.</small></div><button onClick={copy} disabled={!data}>Copier le snapshot</button></section>;
 }
 
 function Library({ open }) { return <><div className="av2-heading"><div><h1>Pitch Factory</h1><p>Présentations, scripts et contenus stratégiques partagés</p></div><span className="av2-state">Sources · {pitchSource.sourceCommit}</span></div><div className="av2-pitch-note">Les scripts INCO et les plans French Tech proviennent de la branche Pitch Factory. Les présentations non produites restent explicitement signalées.</div><TractionReference /><div className="av2-decks">{decks.map((deck, i) => <article className="av2-deck" key={deck.id}><div className={`av2-deck-cover av2-cover-${i % 3}`}><span>VUVIO</span><strong>{deck.title}</strong><small>{deck.audience}</small></div><div className="av2-deck-body"><div className="av2-deck-title"><h2>{deck.title}</h2><span>{deck.status}</span></div><p>{deck.slides ? `${deck.slides} slides` : 'Slides à confirmer'} · {deck.duration || 'Durée à confirmer'}</p><small>Source : {deck.source}</small><small>Version et validation finale : à confirmer</small><div className="av2-deck-actions">{deck.ready ? <><button onClick={() => open('edit')}>Ouvrir / modifier</button><button onClick={() => open('present')}>Présenter</button><button onClick={() => open('rehearse')}>Répéter</button></> : <span>Présentation non prête · consulter le document source</span>}</div></div></article>)}</div></>; }
