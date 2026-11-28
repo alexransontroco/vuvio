@@ -214,5 +214,6 @@ export const retryPendingReplayDeletionsScheduled = onSchedule({
 });
 
 export { fanOutCreatorLive, notifyNewFollower, notifyNewMessage };
+export { waitlist, cleanupWaitlist, sendWaitlistConfirmation } from './waitlist.js';
 
 export { createRealtimeSession, publishRealtimeTrack, subscribeRealtimeTrack, closeRealtimeTrack, closeRealtimeSession } from './realtimeTest/realtimeSFUService.js';
