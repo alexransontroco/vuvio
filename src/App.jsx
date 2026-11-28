@@ -210,10 +210,6 @@ export default function App() {
         }
       />
 
-      {/* Workshop UX Playground — rendered OUTSIDE AppShell so that neither
-          the phone-stage width constraint nor the BottomNav overlay the demo. */}
-      <Route path="/workshop-demo" element={<Lazy component={WorkshopDemoPage} />} />
-
       {/* ── Onboarding experimental — OUTSIDE AppShell (no BottomNav/phone-stage) ── */}
       <Route path="/experimental/onboarding" element={<Lazy component={OnboardingShell} />} />
 
