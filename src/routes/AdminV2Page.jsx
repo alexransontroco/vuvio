@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { Activity, BarChart3, Bell, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Database, FileText, FlaskConical, FolderOpen, HeartPulse, Home, Layers3, Menu, Mic2, MonitorPlay, Plus, Radio, Search, Server, ShieldCheck, Target, Users, Video, Wallet, X } from 'lucide-react';
 import '../styles/pages/admin-v2.css';
 import AdminV2Pitch from './AdminV2Pitch.jsx';
 import AdminV2Analytics from './AdminV2Analytics.jsx';
 import AdminV2Waitlist, { WaitlistOverviewKpi } from './AdminV2Waitlist.jsx';
-import { db } from '../firebase.js';
+import { deriveTraction, loadTractionSources } from '../services/adminV2/traction.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const groups = [
   ['Pilotage', [['overview', 'Vue d’ensemble', Home]]],
@@ -28,6 +28,7 @@ function useLocalList(key) {
 }
 
 function Kpi({ icon: Icon, title, source }) { return <div className="av2-card av2-kpi"><div className="av2-kpi-label"><Icon size={18} /><span>{title}</span></div><strong>—</strong><small>Donnée indisponible · {source}</small><svg viewBox="0 0 120 34" aria-hidden="true"><path d="M1 31H119" /></svg></div>; }
+function TractionKpi({ icon: Icon, title, metric, detail }) { return <div className="av2-card av2-kpi"><div className="av2-kpi-label"><Icon size={18} /><span>{title}</span></div><strong>{metric?.value == null ? '—' : metric.value.toLocaleString('fr-FR')}</strong><small>{metric?.value == null ? detail : `${detail} · ${metric.status === 'partial' ? 'lecture partielle' : 'source mesurée'}`}</small></div>; }
 
 function EditableList({ title, icon: Icon, items, onChange, kind }) {
   const [editing, setEditing] = useState(null);
@@ -38,30 +39,22 @@ function EditableList({ title, icon: Icon, items, onChange, kind }) {
 }
 
 function Overview() {
+  const { user } = useAuth();
   const [period, setPeriod] = useState(30);
   const [deadlines, setDeadlines] = useLocalList('vuvio-admin-v2-deadlines');
   const [actions, setActions] = useLocalList('vuvio-admin-v2-actions');
-  const [analytics, setAnalytics] = useState({ state: 'loading', visitors: null, signups: null, conversion: null });
+  const [traction, setTraction] = useState({ state: 'loading', metrics: null, sources: null });
   useEffect(() => {
     let live = true;
     const load = async () => {
-      setAnalytics(s => ({ ...s, state: 'loading' }));
-      try {
-        const [v, d, e] = await Promise.all([
-          getDocs(query(collection(db, 'visitorActivity'), orderBy('lastSeenAt', 'desc'), limit(2000))),
-          getDocs(query(collection(db, 'websiteStats'), orderBy('date', 'desc'), limit(1200))),
-          getDocs(query(collection(db, 'analyticsEvents'), orderBy('timestamp', 'desc'), limit(10000))),
-        ]);
-        const start = new Date(Date.now() - period * 86400000);
-        const productionVisitorIds = new Set(e.docs.map(x => x.data()).filter(event => event.environment === 'production').map(event => event.anonymousId).filter(Boolean));
-        const visitors = v.docs.map(x => x.data()).filter(x => { const dt = x.lastSeenAt?.toDate?.(); return productionVisitorIds.has(x.anonymousId) && dt && dt >= start; }).length;
-        if (live) setAnalytics({ state: 'ready', visitors, signups: null, conversion: null });
-      } catch (error) { if (live) setAnalytics({ state: 'error', visitors: null, signups: null, conversion: null, error }); }
+      setTraction(s => ({ ...s, state: 'loading' }));
+      const sources = await loadTractionSources({ ids: ['visitorActivity', 'analyticsEvents', 'users'] });
+      if (live) setTraction({ state: 'ready', sources, metrics: deriveTraction(sources, { periodDays: period }) });
     };
     load(); return () => { live = false; };
-  }, [period]);
-  const analyticsKpis = <div className="av2-grid av2-kpis av2-kpis-analytics"><div className="av2-card av2-kpi"><div className="av2-kpi-label"><Users size={18} /><span>Unique Visitors</span></div><strong>{analytics.state === 'ready' ? analytics.visitors.toLocaleString() : '—'}</strong><small>{analytics.state === 'error' ? 'Lecture Analytics indisponible' : `Production · visitorActivity dédupliqué · ${period} jours`}</small></div><div className="av2-card av2-kpi"><div className="av2-kpi-label"><Activity size={18} /><span>Visitor-to-Signup Conversion</span></div><strong>Non calculable</strong><small>Pas de lien fiable entre profils visiteurs et comptes créés.</small></div></div>;
-  return <><div className="av2-heading"><div><h1>Vue d’ensemble</h1><p>Pilotage, activité et priorités Vuvio</p></div><div className="av2-period" aria-label="Période">{[7, 30, 90].map(n => <button key={n} className={period === n ? 'active' : ''} onClick={() => setPeriod(n)}>{n} jours</button>)}</div></div>{analyticsKpis}<div className="av2-grid av2-kpis"><Kpi icon={Users} title="Utilisateurs" source="Firebase, agrégat à définir" /><Kpi icon={Video} title="Créateurs" source="activité à définir" /><Kpi icon={Radio} title="Lives" source="requête dédiée à valider" /><Kpi icon={Activity} title="Engagement" source="cohorte à définir" /><WaitlistOverviewKpi period={period} /></div><div className="av2-grid av2-overview-middle"><section className="av2-card av2-activity"><div className="av2-card-head"><h2>Activité ({period} jours)</h2><span className="av2-state">Indisponible</span></div><div className="av2-chart-empty"><BarChart3 size={32} /><p>Aucune série comparable disponible pour cette période.</p><small>Les comptes de test et les données de démonstration doivent être exclus.</small></div></section><EditableList title="Prochaines échéances" icon={CalendarDays} items={deadlines} onChange={setDeadlines} kind="deadline" /><EditableList title="Actions prioritaires" icon={ClipboardList} items={actions} onChange={setActions} kind="action" /><section className="av2-card av2-work"><div className="av2-card-head"><h2><Layers3 size={19} />État des chantiers</h2></div>{[['Audit Admin','Audit documenté · A01–A14'],['Pitch Factory','Documents phases 1 et 2'],['Business Plan','Google Sheets existant'],['Étude de marché','Branche séparée à revoir'],['Acquisition','Métriques à définir'],['Développement produit','Roadmap à connecter']].map(([name,status]) => <div className="av2-work-row" key={name}><span>{name}</span><small>{status}</small></div>)}</section><section className="av2-card av2-recent"><div className="av2-card-head"><h2><Activity size={19} />Activité récente</h2></div><p className="av2-empty">Aucun flux d’événements vérifié n’est connecté.</p></section></div></>;
+  }, [period, user?.uid]);
+  const analyticsKpis = <div className="av2-grid av2-kpis av2-kpis-analytics"><TractionKpi icon={Users} title="Unique Visitors" metric={traction.metrics?.uniqueVisitors} detail={traction.sources?.visitorActivity?.error?.permission || traction.sources?.analyticsEvents?.error?.permission ? 'Accès Firestore Admin requis' : `Production · ${period} jours`} /><div className="av2-card av2-kpi"><div className="av2-kpi-label"><Activity size={18} /><span>Visitor-to-Signup Conversion</span></div><strong>Non calculable</strong><small>Pas de lien fiable entre profils visiteurs et comptes créés.</small></div></div>;
+  return <><div className="av2-heading"><div><h1>Vue d’ensemble</h1><p>Pilotage, activité et priorités Vuvio</p></div><div className="av2-period" aria-label="Période">{[7, 30, 90].map(n => <button key={n} className={period === n ? 'active' : ''} onClick={() => setPeriod(n)}>{n} jours</button>)}</div></div>{analyticsKpis}<div className="av2-grid av2-kpis"><TractionKpi icon={Users} title="Comptes inscrits" metric={traction.metrics?.accounts} detail="Firestore users · tous environnements · comptes de test inclus" /><Kpi icon={Video} title="Créateurs" source="activité à définir" /><Kpi icon={Radio} title="Lives" source="requête dédiée à valider" /><Kpi icon={Activity} title="Engagement" source="cohorte à définir" /><WaitlistOverviewKpi period={period} /></div><div className="av2-grid av2-overview-middle"><section className="av2-card av2-activity"><div className="av2-card-head"><h2>Activité ({period} jours)</h2><span className="av2-state">Indisponible</span></div><div className="av2-chart-empty"><BarChart3 size={32} /><p>Aucune série comparable disponible pour cette période.</p><small>Les comptes de test et les données de démonstration doivent être exclus.</small></div></section><EditableList title="Prochaines échéances" icon={CalendarDays} items={deadlines} onChange={setDeadlines} kind="deadline" /><EditableList title="Actions prioritaires" icon={ClipboardList} items={actions} onChange={setActions} kind="action" /><section className="av2-card av2-work"><div className="av2-card-head"><h2><Layers3 size={19} />État des chantiers</h2></div>{[['Audit Admin','Audit documenté · A01–A14'],['Pitch Factory','Documents phases 1 et 2'],['Business Plan','Google Sheets existant'],['Étude de marché','Branche séparée à revoir'],['Acquisition','Métriques à définir'],['Développement produit','Roadmap à connecter']].map(([name,status]) => <div className="av2-work-row" key={name}><span>{name}</span><small>{status}</small></div>)}</section><section className="av2-card av2-recent"><div className="av2-card-head"><h2><Activity size={19} />Activité récente</h2></div><p className="av2-empty">Aucun flux d’événements vérifié n’est connecté.</p></section></div></>;
 }
 
 function Section({ id }) { const entry = groups.flatMap(g => g[1]).find(x => x[0] === id); const title = entry?.[1] || 'Section'; const old = existing[id]; return <><div className="av2-heading"><div><h1>{title}</h1><p>Intégration progressive dans Admin V2</p></div><span className="av2-state">En préparation</span></div><div className="av2-card av2-section"><h2>État actuel</h2><p>Cette section de l’interface V2 n’est pas encore connectée. Les fonctionnalités et données existantes restent disponibles dans l’Admin actuel.</p>{old ? <Link className="av2-primary" to={old[0]}>{old[1]} <ChevronRight size={16} /></Link> : <p className="av2-empty">Aucune page opérationnelle correspondante dans cette branche.</p>}</div></>; }

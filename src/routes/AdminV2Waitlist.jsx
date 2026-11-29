@@ -1,27 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Download, RefreshCw, Search, Users } from 'lucide-react';
 import { auth } from '../firebase.js';
+import { fetchWaitlistMetrics } from '../services/adminV2/traction.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
-export async function fetchWaitlistMetrics(period = '30', from = '', to = '') {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Aucun compte Admin authentifié.');
-  const params = new URLSearchParams({ period });
-  if (period === 'custom') { params.set('from', from); params.set('to', to); }
-  const response = await fetch(`/api/waitlist/admin/metrics?${params}`, {
-    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-    cache: 'no-store',
-  });
-  if (!response.ok) throw new Error(response.status === 404 ? 'Endpoint Waitlist indisponible dans le projet Firebase.' : response.status === 403 ? 'Accès refusé par le contrôle Admin de la waitlist.' : `Lecture Waitlist impossible (HTTP ${response.status}).`);
-  return response.json();
-}
+export { fetchWaitlistMetrics };
 
 export function WaitlistOverviewKpi({ period }) {
+  const { user } = useAuth();
   const [state, setState] = useState({ status: 'loading', data: null });
   useEffect(() => {
     let active = true;
     fetchWaitlistMetrics(String(period)).then(data => { if (active) setState({ status: 'ready', data }); }).catch(error => { if (active) setState({ status: 'error', error }); });
     return () => { active = false; };
-  }, [period]);
+  }, [period, user?.uid]);
   const data = state.data;
   const percent = data?.previousCount > 0 ? ((data.currentCount - data.previousCount) / data.previousCount * 100) : null;
   return <section className="av2-card av2-kpi av2-waitlist-overview"><div className="av2-kpi-label"><Users size={18} /><span>Waitlist Subscribers</span></div><strong>{data?.total?.toLocaleString('fr-FR') ?? '—'}</strong><small>{state.status === 'error' ? 'Source indisponible · accès ou endpoint' : data ? `+${data.currentCount} sur ${period} jours${percent === null ? '' : ` · ${percent >= 0 ? '+' : ''}${percent.toFixed(1)}% vs période précédente`}` : 'Chargement de la source sécurisée'}</small>{data?.buckets && <Trend buckets={data.buckets} format={data.bucketFormat} />}</section>;
@@ -50,6 +42,7 @@ function Trend({ buckets = {}, format = 'day' }) {
 }
 
 export default function AdminV2Waitlist() {
+  const { user } = useAuth();
   const [metrics, setMetrics] = useState(null);
   const [entries, setEntries] = useState([]);
   const [cursor, setCursor] = useState(null);
@@ -75,7 +68,7 @@ export default function AdminV2Waitlist() {
     finally { setLoading(false); }
   }, [period, from, to]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, user?.uid]);
 
   const visibleEntries = useMemo(() => entries.filter(item => {
     const text = `${item.email || ''} ${item.source || ''} ${item.locale || ''}`.toLowerCase();
