@@ -138,20 +138,25 @@
 .av2-thumb.active{border-color:var(--cyan);background:#133647}
 .av2-thumb span{color:var(--cyan)}
 .av2-thumb strong{font-weight:500}
+.av2-thumb{min-height:64px}
+.av2-thumb img{width:44px;height:30px;flex:none;border-radius:3px;object-fit:cover;border:1px solid #366073}
 .av2-editor-main{padding:15px}
 .av2-slide{aspect-ratio:16/9;background:radial-gradient(ellipse at 80% 80%,#0a6271,transparent 42%),linear-gradient(140deg,#071827,#123047);border:1px solid #346878;display:flex;flex-direction:column;justify-content:space-between;padding:7%;overflow:hidden}
 .av2-slide>span,.av2-slide>small{font-size:10px;letter-spacing:.16em;color:#6ee5eb}
 .av2-slide strong{display:block;font-size:clamp(22px,3vw,48px);line-height:1.08;letter-spacing:-.035em}
 .av2-slide p{font-size:clamp(11px,1.15vw,16px);max-width:70%;line-height:1.45;color:#d5eaf0}
+.av2-slide p{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .av2-editor-tabs{display:flex;gap:10px;border-bottom:1px solid var(--line);margin-top:15px}
 .av2-editor-tabs button{border:0;background:none;color:#9bb6c3;padding:11px 6px;font-size:11px;border-bottom:2px solid transparent}
 .av2-editor-tabs button.active{color:var(--cyan);border-color:var(--cyan)}
 .av2-editor-main textarea{width:100%;min-height:175px;resize:vertical;background:#0b1b29;color:#d7e9ee;border:1px solid var(--line);border-radius:6px;margin-top:12px;padding:12px;line-height:1.5;font-size:12px}
 .av2-editor-info{color:#aac7d2;padding:18px 2px;font-size:12px;line-height:1.5}
+.av2-preserve-lines{white-space:pre-line}
 .av2-properties{padding:18px}
 .av2-properties h2{font-size:15px;margin:0 0 18px}
 .av2-properties label{display:block;color:#a9c2cf;font-size:11px;margin:0 0 15px}
 .av2-properties input{display:block;width:100%;margin-top:6px;background:#0b1b29;color:#e8f4f7;border:1px solid #355768;padding:8px;border-radius:5px;font-size:11px}
+.av2-properties textarea{display:block;width:100%;min-height:70px;margin-top:6px;background:#0b1b29;color:#e8f4f7;border:1px solid #355768;padding:8px;border-radius:5px;font-size:11px;resize:vertical}
 .av2-property-actions{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:20px}
 .av2-property-actions button{border:1px solid var(--line);background:#143448;color:#d5e7ee;border-radius:5px;padding:6px;font-size:10px;display:flex;align-items:center;gap:4px}
 .av2-property-actions button:disabled{opacity:.4}
