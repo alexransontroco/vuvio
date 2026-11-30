@@ -1,10 +1,10 @@
 import { getStrategicRecord, listStrategicRecords } from './knowledge.js';
 
 export const defaultPitchReferences = {
-  master: { 'master-2': ['strategy.vision'], 'master-8': ['strategy.valueProposition'], 'master-25': ['traction.uniqueVisitors'], 'master-32': ['funding.request'] },
+  master: { 'master-2': ['strategy.vision'], 'master-8': ['strategy.valueProposition'], 'master-25': ['traction.uniqueVisitors'], 'master-31': ['finance.revenue.2027'], 'master-32': ['funding.request'] },
   inco: { 'inco-3': ['strategy.valueProposition'], 'inco-7': ['traction.uniqueVisitors'] },
-  ft10: { 'ft10-3': ['strategy.valueProposition'], 'ft10-9': ['traction.uniqueVisitors'] },
-  ft20: { 'ft20-5': ['strategy.valueProposition'], 'ft20-13': ['traction.uniqueVisitors'] },
+  ft10: { 'ft10-3': ['strategy.valueProposition'], 'ft10-9': ['traction.uniqueVisitors'], 'ft10-12': ['finance.fundingNeed.2027'] },
+  ft20: { 'ft20-5': ['strategy.valueProposition'], 'ft20-13': ['traction.uniqueVisitors'], 'ft20-17': ['finance.fundingNeed.2027'] },
 };
 
 export const referenceId = (kind, id) => `${kind}:${id}`;
@@ -38,7 +38,7 @@ export function resolvePitchReference(reference, { traction = {}, finance = {}, 
   }
   const override = typeof reference.override === 'string' && reference.override.trim() ? reference.override.trim() : null;
   const value = override ?? source?.value ?? null;
-  const status = override ? 'custom' : value == null ? 'unavailable' : source?.status === 'partial' ? 'partial' : source?.validationStatus === 'unvalidated' || source?.validationStatus === 'missing' ? 'unvalidated' : 'connected';
+  const status = override ? 'custom' : value == null ? 'unavailable' : source?.status === 'stale' ? 'stale' : source?.status === 'partial' ? 'partial' : source?.validationStatus === 'unvalidated' || source?.validationStatus === 'missing' ? 'unvalidated' : 'connected';
   return { ...reference, kind, value, status, sourceValue: source?.value ?? null, label: source?.label || reference.id, provenance: source?.provenance || 'Source indisponible', sourceDate: source?.sourceDate || null, validationStatus: source?.validationStatus || 'unknown', scenario: source?.scenario, year: source?.year, scope: source?.scope };
 }
 

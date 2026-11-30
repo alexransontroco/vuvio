@@ -26,4 +26,11 @@ describe('Pitch Factory connected references', () => {
     expect(changed.resolvedReferences[0].value).toBe(55);
     expect(snapshot.slides[0].script).toBe('Oral');
   });
+
+  it('uses the same financial indicator as Business Plan with its sheet provenance', () => {
+    const indicator = { id: 'finance.revenue.2027', label: "Chiffre d'affaires", value: '12 000 €', status: 'available', provenance: 'Google Sheets · Dashboard!B2', year: '2027', scenario: null, lastSync: '2026-11-30' };
+    const resolved = resolvePitchReference({ id: indicator.id }, { finance: { [indicator.id]: indicator } });
+    expect(resolved.value).toBe(indicator.value);
+    expect(resolved.provenance).toContain('Dashboard!B2');
+  });
 });

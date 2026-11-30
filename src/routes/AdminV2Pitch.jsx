@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Clock3, Maximize2, Mic2, Plus, Trash2, X } from 'lucide-react';
 import { deriveTraction, loadTractionSources } from '../services/adminV2/traction.js';
+import { loadFinancialData } from '../services/adminV2/finance.js';
 import { createPitchSnapshot, getPitchReferences, referenceKind, resolvePitchSlide, strategicOptions, withPitchReferences } from '../services/adminV2/pitchConnections.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import incoSource from '../data/adminV2Pitch.json';
@@ -151,11 +152,12 @@ function ConnectedReferences({ slide, deck, context, master, update, refresh }) 
   const options = [
     ...['uniqueVisitors', 'sessions', 'accounts', 'activeUsers', 'waitlist', 'creators', 'lives', 'conversion'].map(key => ({ id: `traction.${key}`, label: `Traction · ${key}` })),
     ...strategicOptions().map(item => ({ ...item, label: `Stratégie · ${item.label}` })),
+    ...Object.values(context.finance).map(item => ({ id: item.id, label: `Finance · ${item.label} · ${item.year || item.provenance}` })),
     ...master.filter(item => deck.id !== 'master' && item.id !== slide.id).map(item => ({ id: item.id, label: `Master Deck · ${item.title}` })),
   ];
   const saveRefs = next => update('references', next);
   const add = () => { if (selected && !references.some(ref => ref.id === selected)) saveRefs([...references, { id: selected, kind: referenceKind(selected) }]); };
-  return <section className="av2-connected-panel"><h3>Données connectées</h3><p>Valeurs lues à la source. Le texte et le script de cette slide restent propres à ce deck.</p><div className="av2-connected-add"><select aria-label="Source à connecter" value={selected} onChange={event => setSelected(event.target.value)}><option value="">Choisir une source ou un bloc Master</option>{options.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select><button onClick={add} disabled={!selected}>Insérer</button><button onClick={refresh}>Actualiser les sources</button></div>{resolved.length ? resolved.map((ref, i) => <div className="av2-connected-row" key={`${ref.kind}:${ref.id}`}><strong>{ref.label}</strong><span>État : {ref.status} · validation : {ref.validationStatus}</span><p>Valeur actuelle : {ref.sourceValue == null ? 'indisponible' : String(ref.sourceValue)}</p><small>Source : {ref.provenance} · date : {ref.sourceDate || 'non indiquée'}{ref.scenario ? ` · scénario ${ref.scenario}` : ''}{ref.year ? ` · ${ref.year}` : ''}</small><label>Exception propre à cette présentation<input value={references[i]?.override || ''} onChange={event => saveRefs(references.map((item, index) => index === i ? { ...item, override: event.target.value } : item))} placeholder="Valeur personnalisée (facultatif)" /></label><button onClick={() => saveRefs(references.filter((_, index) => index !== i))}>Retirer la référence</button></div>) : <p>Aucune référence connectée sur cette slide.</p>}</section>;
+  return <section className="av2-connected-panel"><h3>Données connectées</h3><p>Valeurs lues à la source. Le texte et le script de cette slide restent propres à ce deck.</p>{context.financeError && <p>Finance : {context.financeError}</p>}<div className="av2-connected-add"><select aria-label="Source à connecter" value={selected} onChange={event => setSelected(event.target.value)}><option value="">Choisir une source ou un bloc Master</option>{options.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select><button onClick={add} disabled={!selected}>Insérer</button><button onClick={refresh}>Actualiser les sources</button></div>{resolved.length ? resolved.map((ref, i) => <div className="av2-connected-row" key={`${ref.kind}:${ref.id}`}><strong>{ref.label}</strong><span>État : {ref.status} · validation : {ref.validationStatus}</span><p>Valeur actuelle : {ref.sourceValue == null ? 'indisponible' : String(ref.sourceValue)}</p><small>Source : {ref.provenance} · date : {ref.sourceDate || 'non indiquée'}{ref.scenario ? ` · scénario ${ref.scenario}` : ''}{ref.year ? ` · ${ref.year}` : ''}</small><label>Exception propre à cette présentation<input value={references[i]?.override || ''} onChange={event => saveRefs(references.map((item, index) => index === i ? { ...item, override: event.target.value } : item))} placeholder="Valeur personnalisée (facultatif)" /></label><button onClick={() => saveRefs(references.filter((_, index) => index !== i))}>Retirer la référence</button></div>) : <p>Aucune référence connectée sur cette slide.</p>}</section>;
 }
 
 function Editor({ slides, setSlides, open, deck, context, master, refresh }) {
@@ -199,6 +201,7 @@ export default function AdminV2Pitch() {
   const [context, setContext] = useState({ traction: {}, finance: {}, master: [] });
   const [revision, setRevision] = useState(0);
   useEffect(() => { let live = true; loadTractionSources({ ids: ['visitorActivity', 'websiteStats', 'analyticsEvents', 'users', 'waitlist'], waitlistPeriod: 'all' }).then(sources => { if (live) setContext(current => ({ ...current, traction: deriveTraction(sources, { periodDays: null }) })); }); return () => { live = false; }; }, [user?.uid, revision]);
+  useEffect(() => { let live = true; loadFinancialData(user).then(finance => { if (live) setContext(current => ({ ...current, finance: finance.indicators, financeStatus: finance.status, financeError: finance.error, financeLastSync: finance.lastSync })); }); return () => { live = false; }; }, [user?.uid, revision]);
   const liveContext = { ...context, master: copies.master };
   const snapshotId = new URLSearchParams(location.search).get('snapshot');
   let savedSnapshot = null;
