@@ -50,11 +50,14 @@ export function deriveFinancialIndicators(data, { stale = false } = {}) {
 
 export async function loadFinancialData(user) {
   if (!user) return { status: 'permission-denied', indicators: {}, data: null, error: 'Compte Admin authentifié requis.' };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch('/api/admin/financial/data', { headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: 'no-store' });
+    const response = await fetch('/api/admin/financial/data', { headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: 'no-store', signal: controller.signal });
     if (!response.ok) return { status: response.status === 401 || response.status === 403 ? 'permission-denied' : 'unavailable', indicators: {}, data: null, error: `API financière : HTTP ${response.status}` };
     const payload = await response.json();
     if (!payload.data) return { status: 'unavailable', indicators: {}, data: null, error: 'Cache financier absent.' };
     return { status: payload.stale ? 'stale' : 'connected', indicators: deriveFinancialIndicators(payload.data, { stale: payload.stale }), data: payload.data, lastSync: payload.data.last_sync || null, scenario: null, error: null };
-  } catch (error) { return { status: 'unavailable', indicators: {}, data: null, error: error.message }; }
+  } catch (error) { return { status: 'unavailable', indicators: {}, data: null, error: error.name === 'AbortError' ? 'Délai de lecture du cache financier dépassé.' : error.message }; }
+  finally { clearTimeout(timeout); }
 }
