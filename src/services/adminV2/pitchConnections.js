@@ -17,7 +17,7 @@ export const withPitchReferences = (slide, deckId) => ({ ...slide, references: g
 export const strategicOptions = () => listStrategicRecords().map(record => ({ id: record.id, label: record.label, status: record.validationStatus }));
 
 function firstText(content) {
-  return content?.split('\n').map(line => line.replace(/^#+\s*/, '').trim()).find(line => line && !line.startsWith('Status:') && !line.startsWith('Créé le')) || null;
+  return content?.split('\n').map(line => line.trim()).find(line => line && !line.startsWith('#') && !line.startsWith('Status:') && !line.startsWith('Créé le')) || null;
 }
 
 export function resolvePitchReference(reference, { traction = {}, finance = {}, master = [] } = {}) {
