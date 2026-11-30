@@ -218,7 +218,8 @@ export async function signUpWithEmail(email, password, displayName) {
 export async function signInWithEmail(email, password) {
   try {
     const credential = await signInWithEmailAndPassword(auth, email, password);
-    await createUserProfileIfMissing(credential.user);
+    try { if (!window.location.pathname.startsWith('/admin')) await createUserProfileIfMissing(credential.user); }
+    catch (profileError) { console.error('[authService] Signed in; profile initialization failed:', profileError?.code || profileError?.message); }
     return credential.user;
   } catch (err) {
     // Auto-create demo account on first login
@@ -240,7 +241,8 @@ export async function signInWithGoogle() {
   try {
     const userCredential = await signInWithPopup(auth, provider);
     console.log('[authService] Google popup signin completed for:', userCredential.user.uid.slice(0, 8));
-    await createUserProfileIfMissing(userCredential.user, { provider: 'google' });
+    try { if (!window.location.pathname.startsWith('/admin')) await createUserProfileIfMissing(userCredential.user, { provider: 'google' }); }
+    catch (profileError) { console.error('[authService] Signed in; profile initialization failed:', profileError?.code || profileError?.message); }
     return userCredential.user;
   } catch (err) {
     console.error('[authService] signInWithGoogle failed:', err.code, err.message);

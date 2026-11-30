@@ -22,11 +22,19 @@ export function WaitlistOverviewKpi({ period }) {
 async function waitlistRequest(path, options = {}) {
   const user = auth.currentUser;
   if (!user) throw new Error('Aucun compte Admin authentifié.');
-  const response = await fetch(`/api/waitlist/admin${path}`, {
-    ...options,
-    headers: { Authorization: `Bearer ${await user.getIdToken()}`, ...options.headers },
-    cache: 'no-store',
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  let response;
+  try {
+    response = await fetch(`/api/waitlist/admin${path}`, {
+      ...options,
+      headers: { Authorization: `Bearer ${await user.getIdToken()}`, ...options.headers },
+      cache: 'no-store', signal: controller.signal,
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('Délai de lecture Waitlist dépassé.');
+    throw error;
+  } finally { clearTimeout(timeout); }
   if (!response.ok) throw new Error(response.status === 404 ? 'Endpoint Waitlist indisponible dans le projet Firebase.' : response.status === 403 ? 'Accès refusé par le contrôle Admin de la waitlist.' : `Requête Waitlist impossible (HTTP ${response.status}).`);
   return response;
 }

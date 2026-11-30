@@ -34,10 +34,18 @@ export async function fetchWaitlistMetrics(period = '30', from = '', to = '') {
   if (!user) throw Object.assign(new Error('Aucun compte Admin authentifié.'), { code: 'auth-required' });
   const params = new URLSearchParams({ period });
   if (period === 'custom') { params.set('from', from); params.set('to', to); }
-  const response = await fetch(`/api/waitlist/admin/metrics?${params}`, {
-    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-    cache: 'no-store',
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  let response;
+  try {
+    response = await fetch(`/api/waitlist/admin/metrics?${params}`, {
+      headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+      cache: 'no-store', signal: controller.signal,
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') throw Object.assign(new Error('Délai de lecture Waitlist dépassé.'), { code: 'timeout' });
+    throw error;
+  } finally { clearTimeout(timeout); }
   if (!response.ok) throw Object.assign(new Error(response.status === 404 ? 'Endpoint Waitlist indisponible dans le projet Firebase.' : response.status === 403 ? 'Accès refusé par le contrôle Admin de la waitlist.' : `Lecture Waitlist impossible (HTTP ${response.status}).`), { code: response.status === 403 ? 'permission-denied' : `http-${response.status}` });
   return response.json();
 }
