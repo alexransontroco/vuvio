@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../firebase.js', () => ({ auth: { authStateReady: async () => {}, currentUser: null }, db: {} }));
-vi.mock('firebase/firestore', () => ({ collection: vi.fn(), getCountFromServer: vi.fn(), getDocs: vi.fn(), limit: vi.fn(), orderBy: vi.fn(), query: vi.fn() }));
+vi.mock('firebase/firestore', () => ({ collection: vi.fn(), documentId: vi.fn(), getCountFromServer: vi.fn(), getDocs: vi.fn(), limit: vi.fn(), orderBy: vi.fn(), query: vi.fn() }));
 
 import { deriveTraction, loadTractionSources } from './traction.js';
 

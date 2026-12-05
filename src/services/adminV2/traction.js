@@ -1,9 +1,9 @@
-import { collection, getCountFromServer, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { collection, documentId, getCountFromServer, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { auth, db } from '../../firebase.js';
 
 const definitions = {
   visitorActivity: { limit: 2000, read: () => getDocs(query(collection(db, 'visitorActivity'), orderBy('lastSeenAt', 'desc'), limit(2000))) },
-  websiteStats: { limit: 1200, read: () => getDocs(query(collection(db, 'websiteStats'), orderBy('date', 'desc'), limit(1200))) },
+  websiteStats: { limit: 1200, read: () => getDocs(query(collection(db, 'websiteStats'), orderBy(documentId(), 'desc'), limit(1200))) },
   analyticsEvents: { limit: 10000, read: () => getDocs(query(collection(db, 'analyticsEvents'), orderBy('timestamp', 'desc'), limit(10000))) },
   users: { read: () => getCountFromServer(collection(db, 'users')) },
 };
@@ -57,7 +57,7 @@ export async function loadTractionSources({ ids = ['visitorActivity', 'websiteSt
     if (!definition) return failure(id, { code: 'unknown-source', message: `Source inconnue : ${id}` });
     return readSource(id, async () => {
       const snapshot = await definition.read();
-      return id === 'users' ? snapshot.data().count : snapshot.docs.map(doc => doc.data());
+      return id === 'users' ? snapshot.data().count : snapshot.docs.map(doc => id === 'websiteStats' ? { ...doc.data(), date: doc.data().date || doc.id } : doc.data());
     });
   }));
   return Object.fromEntries(sources.map(source => [source.id, source]));
