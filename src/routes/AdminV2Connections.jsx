@@ -16,6 +16,19 @@ function localDecks() {
   }));
 }
 
+const operationalDependencies = [
+  { source: 'users', consumer: 'Utilisateurs', href: '/admin-v2/users', use: 'Fiches, recherche et niveau de confiance' },
+  { source: 'users + creatorStats', consumer: 'Créateurs', href: '/admin-v2/creators', use: 'Rapprochement par creatorId / uid' },
+  { source: 'activeLives', consumer: 'Lives', href: '/admin-v2/lives', use: 'Historique encore présent et liens vers le créateur' },
+  { source: 'users', consumer: 'Modération', href: '/admin-v2/moderation', use: 'Profils et signaux de confiance existants' },
+  { source: 'Waitlist + analyticsEvents + visitorActivity', consumer: 'Marketing & Acquisition', href: '/admin-v2/acquisition', use: 'Inscriptions, campagnes et canaux mesurés' },
+  { source: 'Google Sheets / cache Firestore', consumer: 'Business Plan & Financement', href: '/admin-v2/business', use: 'Prévisions, synchronisation, trésorerie et coûts unitaires' },
+  { source: 'Stockage local du navigateur', consumer: 'Investisseurs', href: '/admin-v2/investors', use: 'Contacts, notes, historique et prochaines actions sur cet appareil' },
+  { source: 'Markdown du dépôt + stockage local du navigateur', consumer: 'Roadmap & Expérimentations', href: '/admin-v2/roadmap', use: 'Sources documentées et suivi local distinct de leur état déclaré' },
+  { source: 'Markdown du dépôt', consumer: 'Documents', href: '/admin-v2/documents', use: 'Recherche, catégories, consultation et provenance' },
+  { source: 'activeLives + API streaming', consumer: 'Infrastructure & Diagnostics', href: '/admin-v2/infrastructure', use: 'Contrôles en lecture seule lancés sur demande' },
+];
+
 export default function AdminV2Connections() {
   const { user } = useAuth();
   const [state, setState] = useState({ status: 'loading', sources: {}, metrics: {}, finance: { status: 'loading', indicators: {} } });
@@ -43,6 +56,7 @@ export default function AdminV2Connections() {
   return <>
     <div className="av2-heading"><div><h1>Connections</h1><p>Sources, domaines, indicateurs et consommateurs réels</p></div><button onClick={() => setDecks(localDecks())}>Relire les brouillons locaux</button></div>
     <section className="av2-card av2-section"><h2>Sources</h2><div className="av2-grid av2-connections-sources">{sourceCards.map(source => <article className="av2-card av2-section" key={source.id}><h3>{source.id}</h3><p><strong>{source.status}</strong></p><small>{source.detail || 'Aucune précision'} · dernière lecture : {source.date || 'non indiquée'}</small></article>)}</div></section>
+    <section className="av2-card av2-section"><h2>Dépendances opérationnelles implémentées</h2><p>Cette liste décrit le code consommateur. L’état d’accès d’une source dépend des lectures affichées dans chaque module.</p><div className="av2-connections-list">{operationalDependencies.map(item => <article className="av2-connected-row" key={item.consumer}><h3><Link to={item.href}>{item.consumer}</Link></h3><p>{item.use}</p><small>Source : {item.source}</small></article>)}</div></section>
     <section className="av2-card av2-section"><h2>Domaines et indicateurs métier</h2><p>Les cellules du classeur sont regroupées par indicateur et année. Leur adresse exacte figure dans les détails. Une slide n’apparaît que si elle référence l’indicateur.</p>
       <div className="av2-connections-filters"><input aria-label="Rechercher une connexion" placeholder="Rechercher un indicateur, une source ou une slide" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="Filtrer par domaine" value={domain} onChange={event => setDomain(event.target.value)}><option value="all">Tous les domaines</option>{['Analytics', 'Finance', 'Stratégie', 'Présentations'].map(item => <option key={item}>{item}</option>)}</select><select aria-label="Filtrer par statut" value={status} onChange={event => setStatus(event.target.value)}><option value="all">Tous les statuts</option>{[...new Set(rows.map(row => row.status))].map(item => <option key={item}>{item}</option>)}</select><select aria-label="Filtrer par consommateur" value={consumer} onChange={event => setConsumer(event.target.value)}><option value="all">Tous les consommateurs</option>{consumers.map(item => <option key={item}>{item}</option>)}</select></div>
       {['Analytics', 'Finance', 'Stratégie', 'Présentations'].map(group => { const items = visible.filter(row => row.domain === group); return items.length ? <div key={group} className="av2-connections-domain"><h3>{group} · {items.length}</h3><div className="av2-connections-list">{items.map(row => <article className="av2-connected-row" key={row.id}><h4>{row.label}{row.id.match(/\.20\d\d$/) ? ` · ${row.id.slice(-4)}` : ''}</h4><p>État : <strong>{row.status}</strong> · validation : {row.validationStatus}{row.value != null ? ` · valeur : ${row.value}` : ''}</p><p>Modules consommateurs : {row.modules.length ? row.modules.join(' · ') : 'aucun usage déclaré'}</p><p>Présentations et slides : {row.slides.length ? row.slides.map((slide, index) => <span key={`${slide.slideId}-${index}`}><Link to={slide.href}>{slide.label}</Link>{index < row.slides.length - 1 ? ' · ' : ''}</span>) : 'aucune référence déclarée'}</p><details><summary>Source et provenance</summary><small>{row.id} · {row.source} · date : {row.date || 'non indiquée'}</small>{row.error && <p>{row.error}</p>}</details></article>)}</div></div> : null; })}
