@@ -65,3 +65,14 @@ export async function loadFinancialData(user) {
   } catch (error) { return { status: 'unavailable', indicators: {}, data: null, error: error.name === 'AbortError' ? 'Délai de lecture du cache financier dépassé.' : error.message }; }
   finally { clearTimeout(timeout); }
 }
+
+export async function syncFinancialData(user) {
+  if (!user) throw new Error('Compte Admin authentifié requis.');
+  const response = await fetch('/api/admin/financial/sync', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+  });
+  const payload = await response.json();
+  if (!response.ok || !payload.data) throw new Error(payload.message || payload.error || `Synchronisation impossible (HTTP ${response.status}).`);
+  return { status: 'connected', indicators: deriveFinancialIndicators(payload.data), data: payload.data, lastSync: payload.data.last_sync || null, scenario: scenarioOf(payload.data), error: null };
+}

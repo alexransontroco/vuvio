@@ -85,7 +85,7 @@ function RevenueChart({ rows }) {
   );
 }
 
-function SheetTable({ title, sheetData }) {
+export function SheetTable({ title, sheetData }) {
   const rows = (sheetData || []).filter((r) => r?.length && r.some((c) => c != null && c !== ''));
   if (!rows.length) return null;
   const colCount = Math.max(...rows.map((r) => r.length));
