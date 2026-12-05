@@ -1,6 +1,7 @@
 import { createServer } from 'vite';
 
 const root = '/Users/alexandreranson/Desktop/vuvio-admin-v2';
+process.chdir(root);
 const server = await createServer({
   root,
   configFile: `${root}/vite.config.js`,
