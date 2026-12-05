@@ -5,6 +5,7 @@ const tractionConsumers = {
   'traction.sessions': ['Analytics'],
   'traction.accounts': ['Overview'],
   'traction.waitlist': ['Analytics', 'Marketing / Waitlist'],
+  'traction.activeUsers': ['Analytics'],
 };
 const financialConsumers = id => {
   if (!/^finance\.(revenue|netResult|closingCash|fundingNeed)\.20\d\d$/.test(id)) return [];
@@ -32,7 +33,7 @@ export function buildConnectionRows({ decks = {}, metrics = {}, finance = {}, st
     const sources = metric?.sources || (record?.provenance?.path ? [record.provenance.path] : indicator ? [indicator.provenance] : masterBlock ? ['Master Deck · copie de travail locale'] : []);
     const errors = metric?.sources?.map(key => sourceStates[key]).filter(item => item?.status === 'error') || [];
     const sourceStatus = errors.some(item => item.error?.permission) || (id.startsWith('finance.') && financialStatus === 'permission-denied') ? 'permission-denied' : indicator?.status === 'stale' || financialStatus === 'stale' && id.startsWith('finance.') ? 'stale' : (metric && metric.value == null || record?.validationStatus === 'missing' || id.startsWith('finance.') && !indicator || id.startsWith('master-') && !masterBlock) ? 'unavailable' : metric?.status === 'partial' ? 'partial' : 'connected';
-    const moduleConsumers = metric ? tractionConsumers[id] || [] : record ? [record.module] : financialConsumers(id);
+    const moduleConsumers = metric ? tractionConsumers[id] || [] : record ? [record.module, 'Knowledge Hub'] : financialConsumers(id);
     return {
       id, label: record?.label || indicator?.label || id,
       domain: id.startsWith('finance.') ? 'Finance' : id.startsWith('traction.') ? 'Analytics' : id.startsWith('master-') ? 'Présentations' : 'Stratégie',

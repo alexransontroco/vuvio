@@ -18,8 +18,8 @@ export default function AdminV2KnowledgeHub({ mode = 'knowledge' }) {
   const [query, setQuery] = useState('');
   const selected = records.find(item => item.id === selectedId) || records[0];
   const saved = stored[selected.id];
-  const [content, setContent] = useState(() => saved?.content ?? selected.content ?? '');
-  const [validationStatus, setValidationStatus] = useState(() => saved?.validationStatus || 'Brouillon');
+  const [content, setContent] = useState(() => readDrafts()[selected.id]?.content ?? selected.content ?? '');
+  const [validationStatus, setValidationStatus] = useState(() => readDrafts()[selected.id]?.validationStatus || 'Brouillon');
   const [error, setError] = useState('');
   const visible = records.filter(item => (mode === 'knowledge' || item.module === mode) && `${item.id} ${item.label} ${item.note || ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const select = item => { setSelectedId(item.id); setContent(stored[item.id]?.content ?? item.content ?? ''); setValidationStatus(stored[item.id]?.validationStatus || 'Brouillon'); setError(''); };
