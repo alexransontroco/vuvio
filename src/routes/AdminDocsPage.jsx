@@ -1141,7 +1141,10 @@ export default function AdminDocsPage({ embedded = false }) {
   const isLocalDev = import.meta.env.DEV || isLocalHost;
   const docs = useMemo(() => makeDocs(), []);
   const [lang, setLang] = useState('en');
-  const [activeDomain, setActiveDomain] = useState('root');
+  const [activeDomain, setActiveDomain] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('doc');
+    return docs.find((doc) => doc.path === requested)?.domain || (embedded ? 'all' : 'root');
+  });
   const [activeView, setActiveView] = useState('overview');
   const [query, setQuery] = useState('');
   const [showArchive, setShowArchive] = useState(false);
