@@ -1044,7 +1044,7 @@ function TierBadge({ tier }) {
   );
 }
 
-function ModerationPanel() {
+export function ModerationPanel() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
