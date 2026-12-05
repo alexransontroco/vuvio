@@ -12,9 +12,9 @@ export default function AdminV2Users() {
   const [total, setTotal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('user') || '');
   const [tier, setTier] = useState('all');
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get('user'));
 
   const refresh = async () => {
     setLoading(true);
@@ -49,6 +49,6 @@ export default function AdminV2Users() {
     <div className="av2-card av2-section"><div className="av2-connections-filters"><input aria-label="Rechercher un utilisateur" placeholder="Nom, pseudo, email ou identifiant" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="Filtrer par niveau de confiance" value={tier} onChange={event => setTier(event.target.value)}><option value="all">Tous les niveaux</option>{tiers.map(item => <option key={item}>{item}</option>)}</select></div>
       {loading ? <p>Lecture des profils…</p> : <div className="av2-connections-list">{visible.map(user => <button type="button" className="av2-connected-row" key={user.id} onClick={() => setSelected(user.id)} aria-label={`Ouvrir ${user.displayName || user.username || user.id}`}><strong>{user.displayName || user.username || user.id}</strong><span>{user.username ? `@${user.username} · ` : ''}{textOf(user.email)}</span><small>{user.trustTier || 'non classé'} · score {user.trustScore ?? '—'} · créé le {dateOf(user.createdAt)?.toLocaleDateString('fr-FR') || 'date inconnue'}</small></button>)}{!visible.length && <p>Aucun profil ne correspond aux filtres.</p>}</div>}
     </div>
-    {current && <section className="av2-card av2-section"><div className="av2-heading"><div><h2>{current.displayName || current.username || current.id}</h2><p>{current.id}</p></div><button onClick={() => setSelected(null)}>Fermer</button></div><p>Email : {textOf(current.email)} · rôle : {textOf(current.role)} · statut : {textOf(current.accountStatus)}</p><p>Confiance : {textOf(current.trustTier)} · score : {current.trustScore ?? 'non calculé'} · mise à jour : {dateOf(current.trustUpdatedAt)?.toLocaleString('fr-FR') || 'inconnue'}</p><p>Création : {dateOf(current.createdAt)?.toLocaleString('fr-FR') || 'inconnue'} · dernière activité : {dateOf(current.lastActiveAt)?.toLocaleString('fr-FR') || 'inconnue'}</p><Link to={`/profile/${encodeURIComponent(current.username || current.id)}`}>Voir le profil public</Link> · <Link to="/admin-v2/creators">Voir les créateurs</Link></section>}
+    {current && <section className="av2-card av2-section"><div className="av2-heading"><div><h2>{current.displayName || current.username || current.id}</h2><p>{current.id}</p></div><button onClick={() => setSelected(null)}>Fermer</button></div><p>Email : {textOf(current.email)} · rôle : {textOf(current.role)} · statut : {textOf(current.accountStatus)}</p><p>Confiance : {textOf(current.trustTier)} · score : {current.trustScore ?? 'non calculé'} · mise à jour : {dateOf(current.trustUpdatedAt)?.toLocaleString('fr-FR') || 'inconnue'}</p><p>Création : {dateOf(current.createdAt)?.toLocaleString('fr-FR') || 'inconnue'} · dernière activité : {dateOf(current.lastActiveAt)?.toLocaleString('fr-FR') || 'inconnue'}</p><Link to={`/profile/${encodeURIComponent(current.username || current.id)}`}>Voir le profil public</Link> · <Link to={`/admin-v2/creators?user=${encodeURIComponent(current.id)}`}>Statistiques créateur</Link> · <Link to={`/admin-v2/lives?user=${encodeURIComponent(current.id)}`}>Lives</Link></section>}
   </div>;
 }

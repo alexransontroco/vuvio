@@ -11,7 +11,7 @@ export default function AdminV2Lives() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('user') || '');
 
   const refresh = async () => {
     setLoading(true);
@@ -35,7 +35,7 @@ export default function AdminV2Lives() {
     <div className="av2-grid av2-kpis"><div className="av2-card av2-kpi"><span>En direct</span><strong>{lives.filter(live => live.status === 'live').length}</strong><small>Statut Firestore</small></div><div className="av2-card av2-kpi"><span>Documents lus</span><strong>{lives.length}</strong><small>{lives.length === pageLimit ? `Lecture plafonnée à ${pageLimit}` : 'activeLives uniquement'}</small></div></div>
     {error && <p role="alert" className="av2-analytics-error">{error}</p>}
     <section className="av2-card av2-section"><div className="av2-connections-filters"><input aria-label="Rechercher un live" placeholder="Titre, créateur ou identifiant" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="Filtrer les lives" value={status} onChange={event => setStatus(event.target.value)}><option value="all">Tous les statuts</option>{statuses.map(item => <option key={item}>{item}</option>)}</select></div>
-      {loading ? <p>Lecture des lives…</p> : <div className="av2-connections-list">{visible.map(live => <article className="av2-connected-row" key={live.id}><h2>{live.name || live.title || live.id}</h2><p>{live.status || 'statut inconnu'} · {live.streamer || live.creatorName || live.creatorUid || 'créateur non renseigné'}</p><p>Créé le {dateOf(live.createdAt)?.toLocaleString('fr-FR') || 'date inconnue'} · spectateurs : {live.currentViewerCount ?? live.viewers ?? 'indisponible'}</p><small>{live.id}</small><p><Link to={`/watch?live=${encodeURIComponent(live.id)}`}>Voir le live</Link>{live.creatorUid && <> · <Link to={`/profile/${encodeURIComponent(live.creatorUid)}`}>Profil créateur</Link></>}{live.replayUrl && <> · <a href={live.replayUrl} target="_blank" rel="noreferrer">Replay</a></>}</p></article>)}{!visible.length && <p>Aucun live ne correspond aux filtres.</p>}</div>}
+      {loading ? <p>Lecture des lives…</p> : <div className="av2-connections-list">{visible.map(live => <article className="av2-connected-row" key={live.id}><h2>{live.name || live.title || live.id}</h2><p>{live.status || 'statut inconnu'} · {live.streamer || live.creatorName || live.creatorUid || 'créateur non renseigné'}</p><p>Créé le {dateOf(live.createdAt)?.toLocaleString('fr-FR') || 'date inconnue'} · spectateurs : {live.currentViewerCount ?? live.viewers ?? 'indisponible'}</p><small>{live.id}</small><p><Link to={`/watch?live=${encodeURIComponent(live.id)}`}>Voir le live</Link>{live.creatorUid && <> · <Link to={`/admin-v2/users?user=${encodeURIComponent(live.creatorUid)}`}>Fiche utilisateur</Link> · <Link to={`/admin-v2/creators?user=${encodeURIComponent(live.creatorUid)}`}>Statistiques créateur</Link></>}{live.replayUrl && <> · <a href={live.replayUrl} target="_blank" rel="noreferrer">Replay</a></>}</p></article>)}{!visible.length && <p>Aucun live ne correspond aux filtres.</p>}</div>}
     </section>
   </div>;
 }
