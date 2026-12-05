@@ -5,6 +5,7 @@ import { deriveTraction, loadTractionSources } from '../services/adminV2/tractio
 import { loadFinancialData } from '../services/adminV2/finance.js';
 import { listStrategicRecords } from '../services/adminV2/knowledge.js';
 import { buildConnectionRows } from '../services/adminV2/connections.js';
+import { prepareAdminMigration } from '../services/adminV2/sharedMigration.js';
 import factorySource from '../data/adminV2PitchFactory.json';
 import incoSource from '../data/adminV2Pitch.json';
 
@@ -37,6 +38,17 @@ export default function AdminV2Connections() {
   const [domain, setDomain] = useState('all');
   const [status, setStatus] = useState('all');
   const [consumer, setConsumer] = useState('all');
+  const [migration, setMigration] = useState(() => prepareAdminMigration(localStorage));
+  const downloadLocalBackup = () => {
+    const snapshot = prepareAdminMigration(localStorage);
+    setMigration(snapshot);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `vuvio-admin-v2-local-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   useEffect(() => {
     let live = true;
     Promise.all([
@@ -57,6 +69,7 @@ export default function AdminV2Connections() {
     <div className="av2-heading"><div><h1>Connections</h1><p>Sources, domaines, indicateurs et consommateurs réels</p></div><button onClick={() => setDecks(localDecks())}>Relire les brouillons locaux</button></div>
     <section className="av2-card av2-section"><h2>Sources</h2><div className="av2-grid av2-connections-sources">{sourceCards.map(source => <article className="av2-card av2-section" key={source.id}><h3>{source.id}</h3><p><strong>{source.status}</strong></p><small>{source.detail || 'Aucune précision'} · dernière lecture : {source.date || 'non indiquée'}</small></article>)}</div></section>
     <section className="av2-card av2-section"><h2>Dépendances opérationnelles implémentées</h2><p>Cette liste décrit le code consommateur. L’état d’accès d’une source dépend des lectures affichées dans chaque module.</p><div className="av2-connections-list">{operationalDependencies.map(item => <article className="av2-connected-row" key={item.consumer}><h3><Link to={item.href}>{item.consumer}</Link></h3><p>{item.use}</p><small>Source : {item.source}</small></article>)}</div></section>
+    <section className="av2-card av2-section"><h2>Édition locale et persistance partagée</h2><p>Investisseurs : {migration.counts.investor} · Roadmap : {migration.counts.roadmap} · Expérimentations : {migration.counts.experiment} · Knowledge Hub : {migration.counts.knowledge}. Les Markdown du dépôt sont partagés par Git ; ces copies éditables sont locales à ce navigateur.</p><p>Persistance Firestore du Knowledge Hub et du CRM : <strong>non activée</strong>. Aucune écriture réseau ni migration automatique.</p>{migration.issues.length > 0 && <p role="alert">{migration.issues.join(' · ')}</p>}<button onClick={() => setMigration(prepareAdminMigration(localStorage))}>Relire les données locales</button> <button onClick={downloadLocalBackup}>Télécharger une sauvegarde locale sensible</button></section>
     <section className="av2-card av2-section"><h2>Domaines et indicateurs métier</h2><p>Les cellules du classeur sont regroupées par indicateur et année. Leur adresse exacte figure dans les détails. Une slide n’apparaît que si elle référence l’indicateur.</p>
       <div className="av2-connections-filters"><input aria-label="Rechercher une connexion" placeholder="Rechercher un indicateur, une source ou une slide" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="Filtrer par domaine" value={domain} onChange={event => setDomain(event.target.value)}><option value="all">Tous les domaines</option>{['Analytics', 'Finance', 'Stratégie', 'Présentations'].map(item => <option key={item}>{item}</option>)}</select><select aria-label="Filtrer par statut" value={status} onChange={event => setStatus(event.target.value)}><option value="all">Tous les statuts</option>{[...new Set(rows.map(row => row.status))].map(item => <option key={item}>{item}</option>)}</select><select aria-label="Filtrer par consommateur" value={consumer} onChange={event => setConsumer(event.target.value)}><option value="all">Tous les consommateurs</option>{consumers.map(item => <option key={item}>{item}</option>)}</select></div>
       {['Analytics', 'Finance', 'Stratégie', 'Présentations'].map(group => { const items = visible.filter(row => row.domain === group); return items.length ? <div key={group} className="av2-connections-domain"><h3>{group} · {items.length}</h3><div className="av2-connections-list">{items.map(row => <article className="av2-connected-row" key={row.id}><h4>{row.label}{row.id.match(/\.20\d\d$/) ? ` · ${row.id.slice(-4)}` : ''}</h4><p>État : <strong>{row.status}</strong> · validation : {row.validationStatus}{row.value != null ? ` · valeur : ${row.value}` : ''}</p><p>Modules consommateurs : {row.modules.length ? row.modules.join(' · ') : 'aucun usage déclaré'}</p><p>Présentations et slides : {row.slides.length ? row.slides.map((slide, index) => <span key={`${slide.slideId}-${index}`}><Link to={slide.href}>{slide.label}</Link>{index < row.slides.length - 1 ? ' · ' : ''}</span>) : 'aucune référence déclarée'}</p><details><summary>Source et provenance</summary><small>{row.id} · {row.source} · date : {row.date || 'non indiquée'}</small>{row.error && <p>{row.error}</p>}</details></article>)}</div></div> : null; })}
