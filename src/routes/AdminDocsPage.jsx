@@ -1050,9 +1050,9 @@ export function ModerationPanel() {
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
-    getDocs(query(collection(db, 'users'), orderBy('trustScore', 'desc')))
+    getDocs(collection(db, 'users'))
       .then((snap) => {
-        setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.trustScore ?? -1) - (a.trustScore ?? -1)));
       })
       .catch(console.error)
       .finally(() => setLoading(false));
