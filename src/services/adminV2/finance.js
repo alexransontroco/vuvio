@@ -51,7 +51,7 @@ export function deriveFinancialIndicators(data, { stale = false } = {}) {
 export async function loadFinancialData(user) {
   if (!user) return { status: 'permission-denied', indicators: {}, data: null, error: 'Compte Admin authentifié requis.' };
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const timeout = setTimeout(() => controller.abort(), 30000);
   try {
     const response = await fetch('/api/admin/financial/data', { headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: 'no-store', signal: controller.signal });
     if (!response.ok) return { status: response.status === 401 || response.status === 403 ? 'permission-denied' : 'unavailable', indicators: {}, data: null, error: `API financière : HTTP ${response.status}` };
