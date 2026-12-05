@@ -59,7 +59,12 @@ export default function AdminV2Analytics() {
   const returning = filteredDaily.some(row => row[`returningVisitors${suffix}`] != null) ? filteredDaily.reduce((sum, row) => sum + Number(row[`returningVisitors${suffix}`] || 0), 0) : null;
   const aggregateSignupVisitorRatio = hasVisitors && hasEvents && signupsAvailable && filteredVisitors.length ? totals.signups / filteredVisitors.length * 100 : null;
   const eventNames = countBy(filteredEvents, e => e.eventName); const sources = countBy(filteredEvents.filter(e => e.eventName === 'session_start'), e => e.acquisitionSource || 'source non renseignée');
-  if (environment === 'all' && !Object.keys(sources).length) for (const row of filteredDaily) for (const [key, value] of Object.entries(row)) if (key.startsWith('source_') && typeof value === 'number') sources[key.slice(7)] = (sources[key.slice(7)] || 0) + value;
+  if (environment === 'all' && Object.keys(sources).every(key => key === 'source non renseignée')) {
+    const historicalSources = {};
+    for (const row of filteredDaily) for (const [key, value] of Object.entries(row)) if (key.startsWith('source_') && typeof value === 'number') historicalSources[key.slice(7)] = (historicalSources[key.slice(7)] || 0) + value;
+    if (Object.keys(historicalSources).length) Object.assign(sources, historicalSources);
+    if (Object.keys(historicalSources).length) delete sources['source non renseignée'];
+  }
   const referrers = countBy(filteredEvents.filter(e => e.eventName === 'session_start'), e => e.acquisitionReferrer ? (() => { try { return new URL(e.acquisitionReferrer).hostname; } catch { return 'referrer non URL'; } })() : 'Direct');
   const mediums = countBy(filteredEvents.filter(e => e.eventName === 'session_start'), e => e.acquisitionMedium || 'unknown'); const campaigns = countBy(filteredEvents.filter(e => e.eventName === 'session_start'), e => e.acquisitionCampaign || 'sans campagne UTM');
   const pages = countBy(filteredEvents.filter(e => e.eventName === 'page_view'), e => e.pagePath || e.pageType || 'page inconnue'); const devices = countBy(filteredEvents, e => e.deviceType); const countries = countBy(filteredVisitors, v => v.country || v.countryCode); const cities = countBy(filteredVisitors, v => v.city);
