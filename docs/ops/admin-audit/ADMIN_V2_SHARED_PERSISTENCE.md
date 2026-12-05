@@ -25,7 +25,7 @@ Le serveur vérifie le type, les champs autorisés, l'identifiant stable et la t
 
 1. Dans Connections, relire l'inventaire local puis télécharger une sauvegarde JSON explicite. L'export ne contient que les quatre clés Admin V2 ciblées et les champs attendus ; il peut contenir des données personnelles et doit être conservé de façon privée.
 2. Vérifier les entrées rejetées, les identifiants, les auteurs et les dates manquants. Aucun statut ni auteur historique ne doit être inventé.
-3. En environnement de test seulement, comparer chaque identifiant avec la collection cible. Créer uniquement les documents absents avec `expectedVersion: 0`. Ne jamais remplacer automatiquement un document distant existant.
+3. En environnement de test seulement, comparer chaque identifiant avec la collection cible. Créer uniquement les documents absents avec `expectedVersion: 0`. Pour `knowledge`, répartir les versions locales dans la sous-collection d'historique avant import ; le handler refuse un tableau `versions` dans le document courant. Ne jamais remplacer automatiquement un document distant existant.
 4. Vérifier les versions, les conflits, les droits et la lecture croisée entre deux comptes habilités. Garder les clés locales intactes après import ; marquer les enregistrements migrés séparément seulement après contrôle humain.
 5. Présenter le résultat, les règles éventuelles, les claims et les parcours testés avant d'activer la route API ou d'écrire en production.
 

@@ -8,7 +8,7 @@ const allowedFields = {
   investor: ['name', 'organization', 'email', 'status', 'notes', 'nextAction', 'dueDate', 'createdAt', 'updatedAt', 'history'],
   roadmap: ['status', 'priority', 'branch', 'tests', 'blocker', 'nextAction', 'updatedAt'],
   experiment: ['status', 'priority', 'branch', 'tests', 'blocker', 'nextAction', 'updatedAt'],
-  knowledge: ['content', 'validationStatus', 'author', 'updatedAt', 'source', 'relatedDocuments', 'consumers', 'versions'],
+  knowledge: ['content', 'validationStatus', 'author', 'updatedAt', 'source', 'relatedDocuments', 'consumers'],
 } as const;
 type RecordKind = keyof typeof allowedFields;
 
