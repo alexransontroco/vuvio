@@ -22,7 +22,8 @@ export function buildConnectionRows({ decks = {}, metrics = {}, finance = {}, st
       }
     }
   }
-  const ids = new Set([...Object.values(metrics).map(item => item.id), ...strategic.map(item => item.id), ...Object.keys(finance), ...pitchConsumers.keys()]);
+  const businessFinance = id => /^finance\.(revenue|netResult|closingCash|fundingNeed)\.20\d\d$/.test(id);
+  const ids = new Set([...Object.values(metrics).map(item => item.id), ...strategic.map(item => item.id), ...Object.keys(finance).filter(businessFinance), ...pitchConsumers.keys()]);
   return [...ids].filter(Boolean).map(id => {
     const metric = Object.values(metrics).find(item => item.id === id);
     const record = strategic.find(item => item.id === id);
@@ -34,6 +35,7 @@ export function buildConnectionRows({ decks = {}, metrics = {}, finance = {}, st
     const moduleConsumers = metric ? tractionConsumers[id] || [] : record ? [record.module] : financialConsumers(id);
     return {
       id, label: record?.label || indicator?.label || id,
+      domain: id.startsWith('finance.') ? 'Finance' : id.startsWith('traction.') ? 'Analytics' : id.startsWith('master-') ? 'Présentations' : 'Stratégie',
       status: sourceStatus, validationStatus: record?.validationStatus || indicator?.validationStatus || metric?.validationStatus || 'unknown',
       value: indicator?.value ?? metric?.value ?? masterBlock?.content ?? null,
       source: sources.join(' · ') || 'Source indisponible',
