@@ -98,6 +98,11 @@ export default defineConfig(({ command }) => ({
       cert: readFileSync('certs/cert.pem'),
     } : undefined,
     proxy: {
+      '/api/waitlist': {
+        target: 'https://europe-west1-vuvio-bf328.cloudfunctions.net',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/waitlist/, '/waitlist'),
+      },
       '/api': {
         target: apiProxyTarget,
         changeOrigin: true,
