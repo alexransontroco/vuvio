@@ -9,7 +9,7 @@ import incoSource from '../data/adminV2Pitch.json';
 import factorySource from '../data/adminV2PitchFactory.json';
 
 const decks = [
-  { id: 'v3', title: 'Pitch Deck V3 original', audience: 'Référence', status: 'Original consultable en local', duration: null, slides: null, source: 'vuvio_pitchdeck_parisandco_v3_full.html', cover: '/@fs/private/tmp/vuvio-admin-v2/_media/screenshots-root/pitch3-cover-check.png', originalCover: true, ready: true },
+  { id: 'v3', title: 'Pitch Deck V3 original', audience: 'Référence', status: 'Original consultable en local', duration: null, slides: null, source: 'vuvio_pitchdeck_parisandco_v3_full.html', cover: '/_media/screenshots-root/pitch3-cover-check.png', originalCover: true, ready: true },
   { id: 'master', title: 'Master Deck', audience: 'Bibliothèque interne', status: 'Structure documentée · 33 slides + 2 annexes', duration: null, slides: 35, source: '07-MASTER-DECK-STRUCTURE.md', cover: '/pitch-assets/globe-branded.png', coverLabel: 'Visuel produit · structure de travail' },
   { id: 'inco', title: 'INCO · 5 minutes', audience: 'Jury INCO', status: 'Script source · brouillon fondateurs', duration: '5 min', slides: 9, source: 'PITCH-INCO-5MIN.md', cover: '/pitch-assets/earth-night-4k.jpg', coverLabel: 'Visuel de travail · Vuvio en direct', ready: true },
   { id: 'ft10', title: 'French Tech · 10 minutes', audience: 'Jury French Tech', status: 'Storyboard · version courte', duration: '10 min', slides: 12, source: 'PITCH-FRENCH-TECH-STORYBOARD.md', cover: '/pitch-assets/cycliste-phone.jpg', coverLabel: 'Visuel produit · storyboard' },
@@ -18,7 +18,7 @@ const decks = [
   { id: 'institutional', title: 'Institutional Funding Deck', audience: 'Financeurs', status: 'À produire', duration: null, slides: null, source: 'Matrice des versions', cover: '/pitch-assets/Guide.jpg', coverLabel: 'Visuel de travail' },
   { id: 'partner', title: 'Partner Deck', audience: 'Partenaires', status: 'À produire', duration: null, slides: null, source: 'Matrice des versions', cover: '/pitch-assets/Artisan.jpg', coverLabel: 'Visuel de travail' },
 ];
-const originalDeckUrl = '/@fs/private/tmp/vuvio-admin-v2/_archive/old-pitches/vuvio_pitchdeck_parisandco_v3_full.html';
+const originalDeckUrl = '/_archive/old-pitches/vuvio_pitchdeck_parisandco_v3_full.html';
 const deckIds = ['master', 'inco', 'ft10', 'ft20'];
 const deckSources = { ...factorySource, inco: incoSource.inco };
 const storeKey = id => `vuvio-admin-v2-${id}-working-copy`;
@@ -126,7 +126,7 @@ function Library({ open }) {
 function OriginalDeck({ close }) {
   return <div className="av2-original-deck"><div className="av2-heading"><div><button className="av2-text-button" onClick={close}><ArrowLeft size={16} /> Bibliothèque</button><h1>Pitch Deck V3 · original</h1><p>Document HTML d’archive affiché depuis le worktree local</p></div><a href={originalDeckUrl} target="_blank" rel="noreferrer">Ouvrir dans un onglet</a></div><iframe src={originalDeckUrl} title="Pitch Deck V3 original" /></div>;
 }
-const pitchDocUrl = file => `/@fs/private/tmp/vuvio-admin-v2/docs/pitch-factory/${file}`;
+const pitchDocUrl = file => `/docs/pitch-factory/${file}`;
 
 function renderMarkdownBlock(block, index) {
   const lines = block.trim().split('\n');
