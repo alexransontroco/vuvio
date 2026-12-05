@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Download, RefreshCw, Search, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { auth } from '../firebase.js';
 import { fetchWaitlistMetrics } from '../services/adminV2/traction.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -95,7 +96,7 @@ export default function AdminV2Waitlist() {
 
   const delta = metrics?.previousCount > 0 ? ((metrics.currentCount - metrics.previousCount) / metrics.previousCount * 100) : null;
   return <div className="av2-waitlist">
-    <div className="av2-heading"><div><h1>Marketing & Acquisition</h1><p>Waitlist de lancement · source unique : launchWaitlist</p></div><div className="av2-waitlist-actions"><button onClick={() => load()} disabled={loading}><RefreshCw size={15} /> Actualiser</button><button onClick={exportCsv} disabled={!metrics}><Download size={15} /> Export CSV</button></div></div>
+    <div className="av2-heading"><div><h1>Marketing</h1><p>Waitlist de lancement · source : launchWaitlist · <Link to="/admin-v2/acquisition">Canaux et campagnes</Link> · <Link to="/admin-v2/creators">Créateurs</Link></p></div><div className="av2-waitlist-actions"><button onClick={() => load()} disabled={loading}><RefreshCw size={15} /> Actualiser</button><button onClick={exportCsv} disabled={!metrics}><Download size={15} /> Export CSV</button></div></div>
     {error && <div className="av2-waitlist-error"><AlertCircle size={17} /><span>{error}</span></div>}
     <div className="av2-waitlist-tabs"><button className="active">Waitlist</button><span>Les emails et exports sont servis uniquement par l’endpoint Admin authentifié.</span></div>
     <div className="av2-waitlist-metrics">
