@@ -258,3 +258,8 @@
 
 .av2-documents { min-height: 0; padding: 0; background: transparent; }
 .av2-documents .admin-docs-shell { grid-template-columns: minmax(160px, 190px) minmax(220px, 280px) minmax(0, 1fr); }
+
+.av2-knowledge-layout { grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.6fr); align-items: start; }
+.av2-knowledge-editor { display: block; width: 100%; min-height: 260px; margin: 8px 0 16px; resize: vertical; }
+.av2-knowledge-version { max-height: 240px; overflow: auto; white-space: pre-wrap; }
+@media (max-width: 760px) { .av2-knowledge-layout { grid-template-columns: 1fr; } }
