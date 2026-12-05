@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Onboarding v2 Preview</title>
+  <link rel="stylesheet" href="src/styles/pages/onboarding.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: inherit;
+    }
+    .preview-container {
+      display: flex;
+      min-height: 100vh;
+      background: #000;
+    }
+    .preview-nav {
+      width: 200px;
+      background: #04131f;
+      border-right: 1px solid rgba(53, 227, 220, 0.2);
+      padding: 20px;
+      position: fixed;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .preview-nav h3 {
+      margin: 0 0 15px;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #35e3dc;
+      letter-spacing: 0.08em;
+    }
+    .preview-nav button {
+      display: block;
+      width: 100%;
+      padding: 10px 12px;
+      margin: 5px 0;
+      background: rgba(53, 227, 220, 0.08);
+      border: 1px solid rgba(53, 227, 220, 0.2);
+      color: rgba(245, 251, 255, 0.8);
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .preview-nav button:hover,
+    .preview-nav button.active {
+      background: rgba(53, 227, 220, 0.2);
+      border-color: #35e3dc;
+      color: #fff;
+    }
+    .preview-content {
+      margin-left: 200px;
+      flex: 1;
+    }
+    .preview-frame {
+      display: none;
+      width: 100%;
+      height: 100vh;
+      border: none;
+    }
+    .preview-frame.active {
+      display: block;
+    }
+    .info-panel {
+      position: fixed;
+      bottom: 20px;
+      left: 220px;
+      right: 20px;
+      background: rgba(13, 35, 55, 0.95);
+      border: 1px solid rgba(53, 227, 220, 0.3);
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 12px;
+      color: rgba(245, 251, 255, 0.7);
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-container">
+    <div class="preview-nav">
+      <h3>Écrans</h3>
+      <button class="nav-btn active" data-step="0">0️⃣ Cover</button>
+      <button class="nav-btn" data-step="1">1️⃣ Interests</button>
+      <button class="nav-btn" data-step="2">2️⃣ Activities</button>
+      <button class="nav-btn" data-step="3">3️⃣ Equipment</button>
+      <button class="nav-btn" data-step="4">4️⃣ Bio</button>
+      <button class="nav-btn" data-step="5">5️⃣ Recap</button>
+      
+      <h3 style="margin-top: 30px;">Responsive</h3>
+      <button class="size-btn active" data-width="375">📱 Mobile (375px)</button>
+      <button class="size-btn" data-width="768">📱 Tablet (768px)</button>
+      <button class="size-btn" data-width="1024">🖥️ Desktop (1024px)</button>
+    </div>
+
+    <div class="preview-content">
+      <iframe id="preview" class="preview-frame active" src="http://localhost:5177/onboarding-v2?step=0"></iframe>
+      <div class="info-panel">
+        📌 Affichage: <span id="current-info">Écran 0 (Cover) • Mobile 375px</span>
+        | 🌐 Serveur: http://localhost:5177
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const iframe = document.getElementById('preview');
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const sizeBtns = document.querySelectorAll('.size-btn');
+    const infoPanel = document.getElementById('current-info');
+    let currentStep = 0;
+    let currentWidth = 375;
+
+    const screens = [
+      { name: 'Cover', emoji: '0️⃣' },
+      { name: 'Interests', emoji: '1️⃣' },
+      { name: 'Activities', emoji: '2️⃣' },
+      { name: 'Equipment', emoji: '3️⃣' },
+      { name: 'Bio', emoji: '4️⃣' },
+      { name: 'Recap', emoji: '5️⃣' }
+    ];
+
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentStep = parseInt(btn.dataset.step);
+        navBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateIframe();
+      });
+    });
+
+    sizeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentWidth = parseInt(btn.dataset.width);
+        sizeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateSize();
+      });
+    });
+
+    function updateIframe() {
+      iframe.src = `http://localhost:5177/onboarding-v2?step=${currentStep}`;
+      updateInfo();
+    }
+
+    function updateSize() {
+      const viewport = document.querySelector('.preview-content');
+      if (currentWidth === 375) {
+        iframe.style.width = '375px';
+      } else if (currentWidth === 768) {
+        iframe.style.width = '768px';
+      } else {
+        iframe.style.width = '100%';
+      }
+      updateInfo();
+    }
+
+    function updateInfo() {
+      const widthLabel = currentWidth === 375 ? 'Mobile 375px' : currentWidth === 768 ? 'Tablet 768px' : 'Desktop 1024px+';
+      infoPanel.textContent = `Écran ${currentStep} (${screens[currentStep].name}) • ${widthLabel}`;
+    }
+  </script>
+</body>
+</html>
