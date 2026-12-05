@@ -1135,7 +1135,7 @@ export function ModerationPanel() {
   );
 }
 
-export default function AdminDocsPage() {
+export default function AdminDocsPage({ embedded = false }) {
   const { user, authLoading } = useAuth();
   const isLocalHost = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
   const isLocalDev = import.meta.env.DEV || isLocalHost;
@@ -1145,7 +1145,10 @@ export default function AdminDocsPage() {
   const [activeView, setActiveView] = useState('overview');
   const [query, setQuery] = useState('');
   const [showArchive, setShowArchive] = useState(false);
-  const [selectedId, setSelectedId] = useState(() => docs.find((doc) => doc.path === 'ADMIN.md')?.id || docs[0]?.id);
+  const [selectedId, setSelectedId] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('doc');
+    return docs.find((doc) => doc.path === requested)?.id || docs.find((doc) => doc.path === 'ADMIN.md')?.id || docs[0]?.id;
+  });
 
   const isAdmin = isLocalDev || isAdminEmail(user?.email);
 
@@ -1296,6 +1299,8 @@ export default function AdminDocsPage() {
       </main>
     </section>
   );
+
+  if (embedded) return <div className="admin-docs av2-documents"><div className="av2-heading"><div><h1>Documents</h1><p>Markdown du dépôt · recherche, catégories et provenance</p></div></div>{docsBrowser}</div>;
 
   return (
     <section className="admin-docs" aria-label={copy.aria}>
