@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>com.vuvio.admin-v2.5191</string>
+<key>ProgramArguments</key><array>
+<string>/Users/alexandreranson/.nvm/versions/node/v20.20.2/bin/node</string>
+<string>/Users/alexandreranson/Desktop/vuvio-admin-v2/admin-v2-vite-server.mjs</string>
+</array>
+<key>WorkingDirectory</key><string>/Users/alexandreranson/Desktop/vuvio-admin-v2</string>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><true/>
+<key>StandardOutPath</key><string>/Users/alexandreranson/Desktop/vuvio-admin-v2/.vite-server.out.log</string>
+<key>StandardErrorPath</key><string>/Users/alexandreranson/Desktop/vuvio-admin-v2/.vite-server.err.log</string>
+</dict></plist>
