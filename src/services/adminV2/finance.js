@@ -13,10 +13,14 @@ function parseNumber(raw) {
   return cleaned && Number.isFinite(Number(cleaned)) ? Number(cleaned) : null;
 }
 
+const unitOf = value => String(value).includes('€') ? 'EUR' : String(value).includes('%') ? '%' : null;
+const scenarioOf = data => data?.scenario || data?.dashboard?.find(row => /^sc[ée]nario\b/i.test(String(row?.[0] || '')))?.[1] || null;
+
 export function deriveFinancialIndicators(data, { stale = false } = {}) {
   if (!data) return {};
   const indicators = {};
   const lastSync = data.last_sync || null;
+  const scenario = scenarioOf(data);
   for (const sheet of sheets) {
     const rows = Array.isArray(data[sheet]) ? data[sheet] : [];
     rows.forEach((row, rowIndex) => {
@@ -26,7 +30,7 @@ export function deriveFinancialIndicators(data, { stale = false } = {}) {
         const id = `finance.${sheet}.r${rowIndex + 1}c${column + 1}`;
         indicators[id] = {
           id, label: String(row[0]), value: row[column], numericValue: parseNumber(row[column]),
-          scenario: null, year: null, validationStatus: 'forecast', status: stale ? 'stale' : 'available',
+          scenario, unit: unitOf(row[column]), year: null, validationStatus: 'forecast', status: stale ? 'stale' : 'available',
           provenance: `Google Sheets · ${sheetNames[sheet]}!${String.fromCharCode(65 + column)}${rowIndex + 1} · cache Firestore adminFinancialData/forecast`,
           lastSync,
         };
@@ -42,7 +46,7 @@ export function deriveFinancialIndicators(data, { stale = false } = {}) {
       if (value == null || value === '') continue;
       const year = String(2026 + offset);
       const id = `finance.${key}.${year}`;
-      indicators[id] = { id, label, value, numericValue: parseNumber(value), scenario: null, year, validationStatus: 'forecast', status: stale ? 'stale' : 'available', provenance: `Google Sheets · Dashboard!${String.fromCharCode(65 + offset)}${index + 1} · cache Firestore adminFinancialData/forecast`, lastSync };
+      indicators[id] = { id, label, value, numericValue: parseNumber(value), scenario, unit: unitOf(value), year, validationStatus: 'forecast', status: stale ? 'stale' : 'available', provenance: `Google Sheets · Dashboard!${String.fromCharCode(65 + offset)}${index + 1} · cache Firestore adminFinancialData/forecast`, lastSync };
     }
   }
   return indicators;
@@ -57,7 +61,7 @@ export async function loadFinancialData(user) {
     if (!response.ok) return { status: response.status === 401 || response.status === 403 ? 'permission-denied' : 'unavailable', indicators: {}, data: null, error: `API financière : HTTP ${response.status}` };
     const payload = await response.json();
     if (!payload.data) return { status: 'unavailable', indicators: {}, data: null, error: 'Cache financier absent.' };
-    return { status: payload.stale ? 'stale' : 'connected', indicators: deriveFinancialIndicators(payload.data, { stale: payload.stale }), data: payload.data, lastSync: payload.data.last_sync || null, scenario: null, error: null };
+    return { status: payload.stale ? 'stale' : 'connected', indicators: deriveFinancialIndicators(payload.data, { stale: payload.stale }), data: payload.data, lastSync: payload.data.last_sync || null, scenario: scenarioOf(payload.data), error: null };
   } catch (error) { return { status: 'unavailable', indicators: {}, data: null, error: error.name === 'AbortError' ? 'Délai de lecture du cache financier dépassé.' : error.message }; }
   finally { clearTimeout(timeout); }
 }
