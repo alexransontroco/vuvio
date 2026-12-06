@@ -53,7 +53,6 @@ const LoginPage           = lazy(() => import('./routes/LoginPage.jsx'));
 const LiveRecapPage       = lazy(() => import('./routes/LiveRecapPageSimple.jsx'));
 const LiveSummaryPage     = lazy(() => import('./routes/LiveSummaryPage.jsx'));
 const MessagesPage        = lazy(() => import('./routes/MessagesPage.jsx'));
-const OnboardingPage      = lazy(() => import('./routes/OnboardingPage.jsx'));
 const CommunityGuidelinesPage = lazy(() => import('./routes/CommunityGuidelinesPage.jsx'));
 const PrivacyPage         = lazy(() => import('./routes/PrivacyPage.jsx'));
 const ProfilePage         = lazy(() => import('./routes/ProfilePage.jsx'));
@@ -198,19 +197,17 @@ export default function App() {
         }
       />
 
-      {/* ── Onboarding (requires auth, skips onboarding guard) ── */}
+      {/* ── Onboarding V2 RPG (requires auth, skips onboarding guard) ── */}
       <Route
         path="/onboarding"
         element={
           <ProtectedRoute requireOnboarding={false}>
-            <Suspense fallback={<RouteFallback />}>
-              <OnboardingPage />
-            </Suspense>
+            <Lazy component={OnboardingShell} />
           </ProtectedRoute>
         }
       />
 
-      {/* ── Onboarding experimental — OUTSIDE AppShell (no BottomNav/phone-stage) ── */}
+      {/* ── Onboarding experimental — Available for testing ── */}
       <Route path="/experimental/onboarding" element={<Lazy component={OnboardingShell} />} />
 
       {/* ── App shell with bottom nav ── */}
