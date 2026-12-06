@@ -45,7 +45,8 @@ const dependencyKind = item => item.source.includes('Stockage local') || item.so
 
 export default function AdminV2Connections() {
   const { user } = useAuth();
-  const [state, setState] = useState({ status: 'loading', sources: {}, metrics: {}, finance: { status: 'loading', indicators: {} } });
+  const [state, setState] = useState({ status: 'not-requested', sources: {}, metrics: {}, finance: { status: 'not-requested', indicators: {} } });
+  const [loadRequested, setLoadRequested] = useState(false);
   const [decks, setDecks] = useState(localDecks);
   const [search, setSearch] = useState('');
   const [domain, setDomain] = useState('all');
@@ -63,23 +64,24 @@ export default function AdminV2Connections() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   useEffect(() => {
+    if (!loadRequested) return;
     let live = true;
     Promise.all([
       loadTractionSources({ ids: ['visitorActivity', 'websiteStats', 'analyticsEvents', 'users', 'waitlist'], waitlistPeriod: 'all' }),
       loadFinancialData(user),
     ]).then(([sources, finance]) => { if (live) setState({ status: 'ready', sources, metrics: deriveTraction(sources, { periodDays: null }), finance }); });
     return () => { live = false; };
-  }, [user?.uid]);
+  }, [user?.uid, loadRequested]);
   const rows = buildConnectionRows({ decks, metrics: state.metrics, finance: state.finance.indicators, strategic: listStrategicRecords(), sourceStates: state.sources, financialStatus: state.finance.status });
   const consumers = [...new Set(rows.flatMap(row => [...row.modules, ...row.slides.map(slide => slide.label.split(' · ')[0])]))].sort();
   const visible = rows.filter(row => (domain === 'all' || row.domain === domain) && (status === 'all' || row.status === status) && (consumer === 'all' || row.modules.includes(consumer) || row.slides.some(slide => slide.label.startsWith(`${consumer} ·`))) && (!search || `${row.label} ${row.id} ${row.source} ${row.modules.join(' ')} ${row.slides.map(slide => slide.label).join(' ')}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())));
   const sourceCards = [
     ...Object.values(state.sources).map(source => ({ id: source.id, status: source.status === 'error' ? source.error?.permission ? 'Permission refusée' : 'Source indisponible' : source.status === 'ready' ? 'Connecté' : 'Vérification en cours', date: source.asOf, detail: source.error?.message || source.provenance })),
     { id: 'Documents Markdown', status: 'Connecté', date: null, detail: 'Registre stratégique · fichiers du dépôt' },
-    { id: 'Google Sheets / cache Firestore', status: state.finance.status, date: state.finance.lastSync, detail: state.finance.error || 'API Admin financière · adminFinancialData/forecast' },
+    { id: 'Google Sheets / cache Firestore', status: state.finance.status === 'not-requested' ? 'Non vérifié' : state.finance.status, date: state.finance.lastSync, detail: state.finance.error || 'API Admin financière · adminFinancialData/forecast' },
   ];
   return <>
-    <div className="av2-heading"><div><h1>Connections</h1><p>Sources, domaines, indicateurs et consommateurs réels</p></div><button onClick={() => setDecks(localDecks())}>Relire les brouillons locaux</button></div>
+    <div className="av2-heading"><div><h1>Connections</h1><p>Sources, domaines, indicateurs et consommateurs réels</p></div><div><button onClick={() => setLoadRequested(true)} disabled={loadRequested}>{loadRequested ? 'Lecture demandée' : 'Charger les sources connectées'}</button> <button onClick={() => setDecks(localDecks())}>Relire les brouillons locaux</button></div></div>
     <section className="av2-card av2-section"><h2>Sources</h2><div className="av2-grid av2-connections-sources">{sourceCards.map(source => <article className="av2-card av2-section" key={source.id}><h3>{source.id}</h3><p><strong>{source.status}</strong></p><small>{source.detail || 'Aucune précision'} · dernière lecture : {source.date || 'non indiquée'}</small></article>)}</div></section>
     <section className="av2-card av2-section"><h2>Carte des dépendances</h2><p>Une lecture de source, un document et un lien de navigation n’ont pas le même niveau de connexion. Les sept sources existantes restent inchangées.</p><div className="av2-connections-list">{operationalDependencies.map(item => <article className="av2-connected-row" key={item.consumer}><h3><Link to={item.href}>{item.consumer}</Link></h3><p>{item.use}</p><small>{dependencyKind(item)} · Source : {item.source}</small></article>)}{moduleLinks.map(item => <article className="av2-connected-row" key={item.from + item.to}><h3>{item.from} → <Link to={item.href}>{item.to}</Link></h3><p>{item.detail}</p><small>{item.kind}</small></article>)}</div></section>
     <section className="av2-card av2-section"><h2>Édition locale et persistance partagée</h2><p>Investisseurs : {migration.counts.investor} · Roadmap : {migration.counts.roadmap} · Expérimentations : {migration.counts.experiment} · Knowledge Hub : {migration.counts.knowledge}. Les Markdown du dépôt sont partagés par Git ; ces copies éditables sont locales à ce navigateur.</p><p>Persistance Firestore du Knowledge Hub et du CRM : <strong>non activée</strong>. Aucune écriture réseau ni migration automatique.</p>{migration.issues.length > 0 && <p role="alert">{migration.issues.join(' · ')}</p>}<button onClick={() => setMigration(prepareAdminMigration(localStorage))}>Relire les données locales</button> <button onClick={downloadLocalBackup}>Télécharger une sauvegarde locale sensible</button></section>

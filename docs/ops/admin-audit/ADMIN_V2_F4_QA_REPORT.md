@@ -20,7 +20,8 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Product Center · cartes et fiche | 20 cartes rendues ; Globe ouvre sa fiche ; filtre « Avec capture » réduit à 6 cartes | PASS |
 | Documents · navigation et filtres | 13 catégories, 107 documents courants ; Produit et UX affiche 14 références, filtre « Références actuelles » en conserve 1 | PASS |
 | Documents · favoris et lecture | Ajout puis retrait d'un favori local, mode lecture réduit la liste ; recharge après ajout lente puis rétablie | PASS |
-| Connections · types de dépendances et export JSON | Code modifié, syntaxe Babel valide ; Vite 5191 momentanément indisponible après relance ciblée | BLOCKED |
+| Connections · types de dépendances | 45 lignes de dépendances et indicateurs rendues ; types de connexion distincts et sources chargées sur demande | PASS |
+| Connections · Export JSON | Action déclenchée dans Chrome ; nom JSON daté vérifié sans téléchargement ni lecture du contenu sensible | PASS |
 
 Date : 6 décembre 2026  
 Worktree : `~/Desktop/vuvio-admin-v2`  
