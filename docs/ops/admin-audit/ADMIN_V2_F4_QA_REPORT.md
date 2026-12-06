@@ -18,6 +18,8 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Infrastructure · catalogue | 15 services et liens techniques rendus dans Chrome authentifié | PASS |
 | Infrastructure · vérification globale | Firestore, route API Functions et Waitlist ont répondu ; les autres services sont restés Not checked | PASS |
 | Product Center · cartes et fiche | 20 cartes rendues ; Globe ouvre sa fiche ; filtre « Avec capture » réduit à 6 cartes | PASS |
+| Documents · navigation et filtres | 13 catégories, 107 documents courants ; Produit et UX affiche 14 références, filtre « Références actuelles » en conserve 1 | PASS |
+| Documents · favoris et lecture | Ajout puis retrait d'un favori local, mode lecture réduit la liste ; recharge après ajout lente puis rétablie | PASS |
 
 Date : 6 décembre 2026  
 Worktree : `~/Desktop/vuvio-admin-v2`  

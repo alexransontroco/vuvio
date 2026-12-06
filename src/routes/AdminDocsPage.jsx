@@ -56,6 +56,22 @@ const DOMAIN_META = {
 };
 
 const PRIORITY_ORDER = ['root', 'strategy', 'business', 'growth', 'streaming', 'backend', 'analytics', 'gear', 'products', 'globe', 'i18n', 'ops', 'archive'];
+const LIBRARY_CATEGORIES = ['Vision et Stratégie', 'Business et Finance', 'Marché et Concurrence', 'Produit et UX', 'Marketing et Acquisition', 'Partenariats', 'Technique et Architecture', 'Sécurité', 'Tests et Audits', 'Agents et Développement', 'Pitch et Présentations', 'Archives'];
+function libraryCategory(doc) {
+  const path = doc.path.toLowerCase();
+  if (doc.domain === 'archive' || path.includes('/archive/')) return 'Archives';
+  if (path.includes('pitch') || path.includes('presentation')) return 'Pitch et Présentations';
+  if (path.includes('agent') || path.includes('claude') || path.includes('codex') || path.includes('changelog')) return 'Agents et Développement';
+  if (path.includes('audit') || path.includes('test') || path.includes('qa')) return 'Tests et Audits';
+  if (path.includes('security') || path.includes('secur') || path.includes('moderation')) return 'Sécurité';
+  if (path.includes('partner') || path.includes('partenariat')) return 'Partenariats';
+  if (path.includes('market') || path.includes('marche') || path.includes('compet') || path.includes('persona')) return 'Marché et Concurrence';
+  if (path.includes('growth') || path.includes('marketing') || path.includes('acquisition')) return 'Marketing et Acquisition';
+  if (path.includes('business') || path.includes('finance') || path.includes('funding') || path.includes('invest')) return 'Business et Finance';
+  if (path.includes('strategy') || path.includes('strategie') || path.includes('vision')) return 'Vision et Stratégie';
+  if (path.includes('product') || path.includes('gear') || path.includes('globe') || path.includes('ux') || path.includes('workshop')) return 'Produit et UX';
+  return 'Technique et Architecture';
+}
 
 const STATIC_HTML_DOCS = [
   {
@@ -661,6 +677,7 @@ function markdownToHtml(markdown) {
   let inOrderedList = false;
   let inCodeBlock = false;
   let code = '';
+  let headingIndex = 0;
 
   const closeLists = () => {
     if (inList) html += '</ul>';
@@ -719,13 +736,13 @@ function markdownToHtml(markdown) {
 
     if (line.startsWith('## ')) {
       closeBlocks();
-      html += `<h2>${formatInline(line.slice(3))}</h2>`;
+      html += `<h2 id="doc-heading-${headingIndex++}">${formatInline(line.slice(3))}</h2>`;
       continue;
     }
 
     if (line.startsWith('### ')) {
       closeBlocks();
-      html += `<h3>${formatInline(line.slice(4))}</h3>`;
+      html += `<h3 id="doc-heading-${headingIndex++}">${formatInline(line.slice(4))}</h3>`;
       continue;
     }
 
@@ -1140,7 +1157,14 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
   const isLocalHost = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
   const isLocalDev = import.meta.env.DEV || isLocalHost;
   const docs = useMemo(() => makeDocs(), []);
-  const [lang, setLang] = useState('en');
+  const [lang, setLang] = useState(embedded ? 'fr' : 'en');
+  const [libraryCategoryFilter, setLibraryCategoryFilter] = useState('all');
+  const [libraryKind, setLibraryKind] = useState('all');
+  const [libraryView, setLibraryView] = useState('all');
+  const [navHidden, setNavHidden] = useState(false);
+  const [listHidden, setListHidden] = useState(false);
+  const [favorites, setFavorites] = useState(() => { try { return JSON.parse(localStorage.getItem('vuvio-admin-v2-doc-favorites') || '[]'); } catch { return []; } });
+  const [recent, setRecent] = useState(() => { try { return JSON.parse(localStorage.getItem('vuvio-admin-v2-doc-recent') || '[]'); } catch { return []; } });
   const [activeDomain, setActiveDomain] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get('doc') || initialDocPath;
     return docs.find((doc) => doc.path === requested)?.domain || (embedded ? 'all' : 'root');
@@ -1167,14 +1191,16 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
   const filteredDocs = useMemo(() => {
     const q = query.trim().toLowerCase();
     return docs.filter((doc) => {
-      if (doc.domain === 'archive' && !showArchive) return false;
-      const domainMatch = activeDomain === 'all' || doc.domain === activeDomain;
+      if (doc.domain === 'archive' && !showArchive && libraryCategoryFilter !== 'Archives') return false;
+      const domainMatch = embedded ? libraryCategoryFilter === 'all' || libraryCategory(doc) === libraryCategoryFilter : activeDomain === 'all' || doc.domain === activeDomain;
+      const kindMatch = !embedded || libraryKind === 'all' || getDocKind(doc) === libraryKind;
+      const viewMatch = !embedded || libraryView === 'all' || (libraryView === 'favorites' ? favorites.includes(doc.id) : recent.includes(doc.id));
       const queryMatch = !q || `${doc.title} ${doc.path} ${doc.status} ${doc.description} ${doc.headings.join(' ')}`.toLowerCase().includes(q);
-      return domainMatch && queryMatch;
+      return domainMatch && kindMatch && viewMatch && queryMatch;
     });
-  }, [activeDomain, docs, query, showArchive]);
+  }, [activeDomain, docs, query, showArchive, embedded, libraryCategoryFilter, libraryKind, libraryView, favorites, recent]);
 
-  const selectedDoc = docs.find((doc) => doc.id === selectedId) || filteredDocs[0] || docs[0];
+  const selectedDoc = filteredDocs.find((doc) => doc.id === selectedId) || filteredDocs[0] || docs.find((doc) => doc.id === selectedId) || docs[0];
   const selectedMeta = DOMAIN_META[selectedDoc?.domain] || DOMAIN_META.root;
   const selectedContent = LOCALIZED_DOCS[selectedDoc?.path]?.[lang] || selectedDoc?.content || '';
   const selectedTitle = getLocalizedDocTitle(selectedDoc, lang);
@@ -1199,7 +1225,20 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
     setSelectedId(doc.id);
     setActiveView('docs');
     setActiveDomain(doc.domain);
+    setLibraryCategoryFilter('all');
+    setLibraryView('all');
     return true;
+  };
+  const selectDoc = id => {
+    setSelectedId(id);
+    const next = [id, ...recent.filter(item => item !== id)].slice(0, 12);
+    setRecent(next);
+    localStorage.setItem('vuvio-admin-v2-doc-recent', JSON.stringify(next));
+  };
+  const toggleFavorite = () => {
+    const next = favorites.includes(selectedDoc.id) ? favorites.filter(id => id !== selectedDoc.id) : [...favorites, selectedDoc.id];
+    setFavorites(next);
+    localStorage.setItem('vuvio-admin-v2-doc-favorites', JSON.stringify(next));
   };
 
   const handleMarkdownClick = (event) => {
@@ -1216,18 +1255,18 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
   };
 
   const docsBrowser = (
-    <section className="admin-docs-shell">
-      <aside className="admin-docs-sidebar">
-        <div className="admin-docs-search">
+    <section className={`admin-docs-shell ${embedded ? 'admin-docs-library' : ''} ${navHidden ? 'nav-hidden' : ''} ${listHidden ? 'list-hidden' : ''}`}>
+      {!navHidden && <aside className="admin-docs-sidebar">
+        {!embedded && <div className="admin-docs-search">
           <Search size={16} strokeWidth={1.8} />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={copy.searchPlaceholder}
           />
-        </div>
+        </div>}
 
-        <button
+        {!embedded && <button
           type="button"
           className={`admin-docs-domain admin-docs-domain--all ${activeDomain === 'all' ? 'is-active' : ''}`}
           onClick={() => setActiveDomain('all')}
@@ -1235,25 +1274,26 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
           <span><BookOpen size={17} strokeWidth={1.8} /></span>
           <strong>{copy.allCurrent}</strong>
           <small>{currentDocs.length}</small>
-        </button>
+        </button>}
 
-        <DomainRail domains={domains} activeDomain={activeDomain} onSelect={setActiveDomain} lang={lang} />
+        {embedded ? <nav className="admin-docs-library-categories" aria-label="Catégories de documents"><button type="button" className={libraryCategoryFilter === 'all' ? 'is-active' : ''} onClick={() => setLibraryCategoryFilter('all')}>Toutes les catégories</button>{LIBRARY_CATEGORIES.map(item => <button type="button" className={libraryCategoryFilter === item ? 'is-active' : ''} key={item} onClick={() => setLibraryCategoryFilter(item)}>{item}</button>)}</nav> : <DomainRail domains={domains} activeDomain={activeDomain} onSelect={setActiveDomain} lang={lang} />}
 
         <label className="admin-docs-toggle">
           <input type="checkbox" checked={showArchive} onChange={(event) => setShowArchive(event.target.checked)} />
           <span>{copy.includeArchive}</span>
         </label>
-      </aside>
+      </aside>}
 
-      <div className="admin-docs-list" aria-label={copy.documentListLabel}>
+      {!listHidden && <div className="admin-docs-list" aria-label={copy.documentListLabel}>
         <div className="admin-docs-list__header">
           <strong>{filteredDocs.length} {copy.documents}</strong>
-          <span>{activeDomain === 'all' ? copy.allDomains : t(DOMAIN_META[activeDomain]?.label, lang)}</span>
+          <span>{embedded ? libraryCategoryFilter === 'all' ? 'Toutes catégories' : libraryCategoryFilter : activeDomain === 'all' ? copy.allDomains : t(DOMAIN_META[activeDomain]?.label, lang)}</span>
         </div>
         {filteredDocs.map((doc) => (
-          <DocCard key={doc.id} doc={doc} active={selectedDoc?.id === doc.id} onSelect={setSelectedId} lang={lang} />
+          <DocCard key={doc.id} doc={doc} active={selectedDoc?.id === doc.id} onSelect={selectDoc} lang={lang} />
         ))}
-      </div>
+        {!filteredDocs.length && <p className="av2-analytics-empty">Aucun document ne correspond aux filtres.</p>}
+      </div>}
 
       <main className="admin-docs-reader" style={{ '--doc-accent': selectedMeta.accent }}>
         <div className="admin-docs-reader__topline">
@@ -1268,6 +1308,7 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
           </div>
           <span>{formatStatus(selectedDoc.status, lang)}</span>
         </div>
+        {embedded && <div className="admin-docs-library-meta"><span>{libraryCategory(selectedDoc)} · {formatDocKind(getDocKind(selectedDoc), lang)}</span><span>Provenance : Git · modification : date indisponible</span><button type="button" onClick={toggleFavorite}>{favorites.includes(selectedDoc.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button><p>{selectedDoc.description}</p></div>}
 
         {selectedDoc.path === 'docs/business/previsionnel-2027-2029.md' && (
           <FinancialForecastViewer url={import.meta.env.VITE_FINANCIAL_FORECAST_URL} lang={lang} />
@@ -1282,7 +1323,7 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
 
         {selectedHeadings.length ? (
           <div className="admin-docs-outline" aria-label={copy.outlineLabel}>
-            {selectedHeadings.map((heading, index) => <span key={`${heading}-${index}`}>{heading}</span>)}
+            {selectedHeadings.map((heading, index) => <button type="button" key={`${heading}-${index}`} onClick={() => document.getElementById(`doc-heading-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{heading}</button>)}
           </div>
         ) : null}
 
@@ -1303,7 +1344,7 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
     </section>
   );
 
-  if (embedded) return <div className="admin-docs av2-documents"><div className="av2-heading"><div><h1>{embeddedTitle}</h1><p>Markdown du dépôt · recherche, catégories et provenance</p></div></div>{docsBrowser}</div>;
+  if (embedded) return <div className="admin-docs av2-documents"><div className="av2-heading"><div><h1>{embeddedTitle}</h1><p>Bibliothèque Git · {docs.length} références consultables · favoris et récents locaux</p></div></div><div className="admin-docs-library-toolbar"><input aria-label="Rechercher dans la bibliothèque" value={query} onChange={event => setQuery(event.target.value)} placeholder="Rechercher titre, contenu résumé ou chemin" /><select aria-label="Filtrer par type de document" value={libraryKind} onChange={event => setLibraryKind(event.target.value)}><option value="all">Tous les types</option><option value="truth">Références actuelles</option><option value="reference">Documents de référence</option><option value="review">À vérifier</option><option value="archive">Archives</option><option value="index">Index</option></select><button className={libraryView === 'favorites' ? 'is-active' : ''} onClick={() => setLibraryView(libraryView === 'favorites' ? 'all' : 'favorites')}>Favoris</button><button className={libraryView === 'recent' ? 'is-active' : ''} onClick={() => setLibraryView(libraryView === 'recent' ? 'all' : 'recent')}>Récents</button><button onClick={() => setNavHidden(!navHidden)}>{navHidden ? 'Afficher catégories' : 'Masquer catégories'}</button><button onClick={() => setListHidden(!listHidden)}>{listHidden ? 'Afficher liste' : 'Mode lecture'}</button></div>{docsBrowser}</div>;
 
   return (
     <section className="admin-docs" aria-label={copy.aria}>
