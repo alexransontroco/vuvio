@@ -15,8 +15,8 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | websiteStats · historique au-delà de 1 200 documents | Fixture mémoire de 1 203 documents : deux pages lues, 1 203 résultats, aucun plafond global ; lecture réelle Chrome sans index | PASS |
 | Captures User Analytics et Infrastructure | ChromeDriver attaché au Chrome existant a produit les deux PNG ; CDP seul expirait | PASS |
 | Knowledge Hub · Stratégie · Marché, sélection et provenance | Dans Chrome, 22, 13 et 4 fiches ; dernière fiche sélectionnée, titre de détail et lien Documents présents dans chaque module | PASS |
-| Recherche et état vide des registres | La saisie a été faite, mais le contrôle a lu le DOM avant le rendu React ; résultat non probant | NOT TESTED |
-| Décisions · Hypothèses · Audits, reprise complémentaire | ChromeDriver a expiré sur Décisions après les trois modules précédents ; Hypothèses et Audits non atteints dans ce passage | NOT TESTED |
+| Recherche et état vide des registres | Knowledge Hub, Stratégie, Marché, Décisions et Hypothèses : filtre sans résultat, message vide puis liste restaurée ; événement input DOM utilisé après échec de send_keys dans ChromeDriver attaché | PASS |
+| Décisions · Hypothèses · Audits, reprise complémentaire | Le premier passage ChromeDriver a expiré ; second passage par navigation interne : filtres Décisions/Hypothèses et recherche Audits avec état vide vérifiés | PASS |
 | Vitest ciblé traction | Exécutable absent du node_modules existant | BLOCKED |
 | Infrastructure · catalogue | 15 services et liens techniques rendus dans Chrome authentifié | PASS |
 | Infrastructure · vérification globale | Firestore, route API Functions et Waitlist ont répondu ; les autres services sont restés Not checked | PASS |
@@ -28,14 +28,14 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Connections · sept sources | Après clic explicite : visitorActivity, websiteStats, analyticsEvents, users, Waitlist et Markdown connectés ; cache financier affiché stale | PASS |
 | Business Plan ↔ Financement ↔ Overview | Résultat net 2027 −40 093,33, trésorerie −32 760,00 et besoin additionnel 32 760,00 identiques dans les trois vues, cache Google Sheets | PASS |
 | Roadmap · Expérimentations | 6 lots et 10 hypothèses rendus ; statut Roadmap changé localement, conservé après recharge, puis donnée locale initiale restaurée | PASS |
-| Knowledge Hub · Stratégie · Marché · Décisions · Hypothèses | Respectivement 22, 13, 4, 1 et 1 fiches rendues ; contrôles métier internes non exercés | NOT TESTED |
-| Audits | Bibliothèque ouverte sur le module Audits ; filtres et lecture propres à Audits non exercés | NOT TESTED |
+| Knowledge Hub · Stratégie · Marché · Décisions · Hypothèses | Respectivement 22, 13, 4, 1 et 1 fiches ; recherche, état vide et retour liste vérifiés ; édition locale non exercée | PASS |
+| Audits | Recherche d’un terme absent : état vide observé dans Chrome après navigation interne | PASS |
 | System Health · Diagnostics | Pages ouvertes, 15 services affichés ; tous les contrôles individuels et l’historique non exercés | NOT TESTED |
 | Product Center mobile | Viewport 390 px, largeur de document 390 px, 20 cartes et menu mobile ouvrable | PASS |
 | websiteStats · échec puis correction | Première pagination décroissante rejetée par Firestore (index requis) ; remplacée par pagination implicite croissante, lecture réelle rétablie | PASS |
 | Produit → Documents | Clic de la fiche Globe vers docs/globe/README.md ; lecteur ouvert sur « Globe Docs » | PASS |
 | Documents · état vide | Filtre Favoris sans document : zéro carte et message explicite dans le lecteur | PASS |
-| Console et réseau Chrome | Contrôle ponctuel : 0 entrée console SEVERE/WARNING ; sur la page courante, 249 réponses réseau avec statut connu et 0 HTTP ≥400 | PASS |
+| Console et réseau Chrome | Premier contrôle ponctuel : 0 entrée SEVERE/WARNING, 249 réponses connues sans HTTP ≥400. Reprise : 1 erreur console Firestore Listen observée après un délai réseau ; aucun défaut applicatif établi | NOT TESTED |
 | Build de production | Node 20.20.2 ; 2 939 modules transformés ; commande terminée avec code 0 en 7 min 33 s | PASS |
 
 ### Captures F4
@@ -56,7 +56,7 @@ Service demandé : launchctl `com.vuvio.admin-v2.5191`, Node 20.20.2
 
 ## Matrice F4 actuelle
 
-Les contrôles marqués « session précédente » reprennent le résultat transmis à la reprise du chantier. Les autres verdicts reposent sur les interactions Chrome effectuées dans cette session. La matrice historique plus bas décrit uniquement la première recette sans authentification.
+Les contrôles marqués « session précédente » reprennent le résultat transmis à la reprise du chantier. Un PASS de navigation/recherche ne valide pas les écritures locales des registres, qui n’ont pas été exercées pour préserver les brouillons. Les autres verdicts reposent sur les interactions Chrome effectuées dans cette session. La matrice historique plus bas décrit uniquement la première recette sans authentification.
 
 | Module ou parcours | Preuve principale | Statut |
 |---|---|---|
@@ -73,12 +73,12 @@ Les contrôles marqués « session précédente » reprennent le résultat trans
 | Investisseurs | Création, modification, historique et persistance locale, session précédente | PASS |
 | Roadmap | Six lots, statut local conservé après recharge puis état initial restauré | PASS |
 | Expérimentations | Dix hypothèses et champs de suivi rendus | PASS |
-| Knowledge Hub | 22 fiches ; sélection et lien documentaire vérifiés ; recherche et écriture locale non validées | NOT TESTED |
-| Stratégie et Étude de marché | 13 et 4 fiches ; sélection et lien documentaire vérifiés ; recherche et édition non validées | NOT TESTED |
-| Décisions et Hypothèses | Une fiche par registre rendue ; interactions de registre non exercées | NOT TESTED |
+| Knowledge Hub | 22 fiches ; sélection, lien documentaire et recherche avec état vide vérifiés ; édition locale non exercée | PASS |
+| Stratégie et Étude de marché | 13 et 4 fiches ; sélection, lien documentaire et recherche avec état vide vérifiés ; édition locale non exercée | PASS |
+| Décisions et Hypothèses | Une fiche par registre ; recherche avec état vide puis restauration de liste vérifiée ; édition locale non exercée | PASS |
 | Produit | 20 cartes, fiche Globe, filtre à 6 captures, viewport mobile 390 px | PASS |
 | Documents | 13 catégories, recherche et statut, favoris, lecture et état vide ; lien Globe ouvert depuis Produit | PASS |
-| Audits | Bibliothèque ouverte ; filtres et lecture propres à Audits non exercés | NOT TESTED |
+| Audits | Bibliothèque ouverte ; recherche absente puis état vide vérifiés ; lecture détaillée couverte par Documents | PASS |
 | Connections et Export JSON | Sept sources après demande, dépendances typées ; export intercepté sans lire le contenu | PASS |
 | Infrastructure | 15 services, contrôles globaux en lecture seule et statuts explicites | PASS |
 | System Health et Diagnostics | 15 services sur chaque route ; contrôles individuels et historique non exercés | NOT TESTED |
