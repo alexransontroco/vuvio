@@ -12,7 +12,7 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | User Analytics · Overview | 63 comptes Firestore, 22 UID avec événement sur 30 jours à la dernière lecture ; cinq indicateurs et série d'inscriptions rendus | PASS |
 | User Analytics · onglets | Six onglets exercés par ChromeDriver attaché ; contenus spécifiques rendus | PASS |
 | User Analytics · clic graphique | Clic sur le pays France : annuaire filtré à un compte et action Effacer le filtre affichée | PASS |
-| websiteStats · historique au-delà de 1 200 documents | Code paginé par identifiant de document, test sur collection dépassant le seuil indisponible | BLOCKED |
+| websiteStats · historique au-delà de 1 200 documents | Fixture mémoire de 1 203 documents : deux pages lues, 1 203 résultats, aucun plafond global ; lecture réelle Chrome sans index | PASS |
 | Captures User Analytics et Infrastructure | ChromeDriver attaché au Chrome existant a produit les deux PNG ; CDP seul expirait | PASS |
 | Vitest ciblé traction | Exécutable absent du node_modules existant | BLOCKED |
 | Infrastructure · catalogue | 15 services et liens techniques rendus dans Chrome authentifié | PASS |
@@ -22,13 +22,69 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Documents · favoris et lecture | Ajout puis retrait d'un favori local, mode lecture réduit la liste ; recharge après ajout lente puis rétablie | PASS |
 | Connections · types de dépendances | 45 lignes de dépendances et indicateurs rendues ; types de connexion distincts et sources chargées sur demande | PASS |
 | Connections · Export JSON | Action déclenchée dans Chrome ; nom JSON daté vérifié sans téléchargement ni lecture du contenu sensible | PASS |
+| Connections · sept sources | Après clic explicite : visitorActivity, websiteStats, analyticsEvents, users, Waitlist et Markdown connectés ; cache financier affiché stale | PASS |
+| Business Plan ↔ Financement ↔ Overview | Résultat net 2027 −40 093,33, trésorerie −32 760,00 et besoin additionnel 32 760,00 identiques dans les trois vues, cache Google Sheets | PASS |
+| Roadmap · Expérimentations | 6 lots et 10 hypothèses rendus ; statut Roadmap changé localement, conservé après recharge, puis donnée locale initiale restaurée | PASS |
+| Knowledge Hub · Stratégie · Marché · Décisions · Hypothèses | Respectivement 22, 13, 4, 1 et 1 fiches rendues sans alerte visible | PASS |
+| Audits | Bibliothèque ouverte sur le module Audits, 107 documents courants accessibles | PASS |
+| System Health · Diagnostics | Chacune affiche 15 services et les contrôles techniques existants | PASS |
+| Product Center mobile | Viewport 390 px, largeur de document 390 px, 20 cartes et menu mobile ouvrable | PASS |
+| websiteStats · échec puis correction | Première pagination décroissante rejetée par Firestore (index requis) ; remplacée par pagination implicite croissante, lecture réelle rétablie | PASS |
+| Produit → Documents | Clic de la fiche Globe vers docs/globe/README.md ; lecteur ouvert sur « Globe Docs » | PASS |
+| Documents · état vide | Filtre Favoris sans document : zéro carte et message explicite dans le lecteur | PASS |
+| Console et réseau Chrome | Contrôle ponctuel : 0 entrée console SEVERE/WARNING ; sur la page courante, 249 réponses réseau avec statut connu et 0 HTTP ≥400 | PASS |
+| Build de production | Node 20.20.2 ; 2 939 modules transformés ; commande terminée avec code 0 en 7 min 33 s | PASS |
+
+### Captures F4
+
+- [Utilisateurs — Overview](f4-screenshots/users-overview-f4.png)
+- [Infrastructure — services](f4-screenshots/infrastructure-f4.png)
+- [Product Center — desktop](f4-screenshots/product-center-f4.png) et [mobile 390 px](f4-screenshots/product-center-mobile-f4.png)
+- [Documents — bibliothèque](f4-screenshots/documents-library-f4.png)
+- [Connections — carte](f4-screenshots/connections-f4.png) et [sept sources chargées](f4-screenshots/connections-loaded-f4.png)
+- [Analytics après correction d'index](f4-screenshots/analytics-fixed.png) et [Overview authentifié](f4-screenshots/overview-authenticated.png) de la session précédente.
+
+Le build émet des avertissements non bloquants sur deux chemins d'image non résolus à la compilation et sur plusieurs chunks de plus de 500 kB. Ces points ne sont pas attribués aux changements F4 sans analyse supplémentaire.
 
 Date : 6 décembre 2026  
 Worktree : `~/Desktop/vuvio-admin-v2`  
 Branche : `feat/admin-v2-phase-c`  
 Service demandé : launchctl `com.vuvio.admin-v2.5191`, Node 20.20.2
 
-## Résultat exécutif
+## Matrice F4 actuelle
+
+Les contrôles marqués « session précédente » reprennent le résultat transmis à la reprise du chantier. Les autres verdicts reposent sur les interactions Chrome effectuées dans cette session. La matrice historique plus bas décrit uniquement la première recette sans authentification.
+
+| Module ou parcours | Preuve principale | Statut |
+|---|---|---|
+| Auth Google et protection Admin | Session précédente ; session Admin existante réutilisée | PASS |
+| Overview | Chrome ; chiffres financiers comparés à Business et Financement | PASS |
+| Analytics, huit onglets, périodes et environnements | Session précédente ; websiteStats relu après correction | PASS |
+| Utilisateurs | Six onglets, 63 comptes à la dernière lecture, clic géographique filtrant l’annuaire | PASS |
+| Créateurs | Recherche et filtres, navigation UID, session précédente | PASS |
+| Lives | 42 documents historiques et navigation UID, session précédente | PASS |
+| Modération | 61 profils, session précédente | PASS |
+| Waitlist | 4 inscriptions, session précédente | PASS |
+| Acquisition | Parcours Analytics Acquisition, session précédente ; lien depuis Utilisateurs | PASS |
+| Business Plan et Financement | Cache Google Sheets lu sans sync ; trois montants 2027 identiques à Overview | PASS |
+| Investisseurs | Création, modification, historique et persistance locale, session précédente | PASS |
+| Roadmap | Six lots, statut local conservé après recharge puis état initial restauré | PASS |
+| Expérimentations | Dix hypothèses et champs de suivi rendus | PASS |
+| Knowledge Hub | 22 fiches rendues sans alerte visible | PASS |
+| Stratégie et Étude de marché | 13 et 4 fiches rendues sans alerte visible | PASS |
+| Décisions et Hypothèses | Une fiche par registre rendue sans alerte visible | PASS |
+| Produit | 20 cartes, fiche Globe, filtre à 6 captures, viewport mobile 390 px | PASS |
+| Documents | 13 catégories, recherche et statut, favoris, lecture et état vide ; lien Globe ouvert depuis Produit | PASS |
+| Audits | Bibliothèque ouverte sur le module Audits, 107 documents courants | PASS |
+| Connections et Export JSON | Sept sources après demande, dépendances typées ; export intercepté sans lire le contenu | PASS |
+| Infrastructure | 15 services, contrôles globaux en lecture seule et statuts explicites | PASS |
+| System Health et Diagnostics | 15 services sur chaque route ; liens techniques conservés | PASS |
+| Internal Streams et Realtime Test | Pages ouvertes dans Chrome (13 contrôles Internal Streams ; titre SFU affiché), aucune session/caméra lancée | PASS |
+| Pitch Factory | Chantier laissé en pause selon la consigne | NOT TESTED |
+| Creator Pilots | Chantier indépendant, non modifié | NOT TESTED |
+| Vitest | Exécutable absent du node_modules existant | BLOCKED |
+
+## Résultat exécutif initial — historique
 
 La recette fonctionnelle authentifiée est **bloquée** : aucun profil Firebase Admin n'a été utilisé ni fourni, conformément à la consigne de ne pas récupérer ou contourner une session. Chrome headless, lancé dans un profil temporaire neuf, atteint l'écran de connexion Admin après la restauration Firebase. Aucune page métier ni aucune donnée réelle n'a donc été manipulée.
 
@@ -43,7 +99,7 @@ La première capture à 2 secondes montre l'état avant la fin de la restauratio
 
 Le contrôle des modules est bloqué, pas réussi par HTTP 200. Le runner Vitest n'est pas installé dans le `node_modules` partagé (`vitest: command not found`) ; aucun paquet n'a été installé.
 
-## Contrôles exécutés
+## Contrôles exécutés lors de la recette initiale — historique
 
 | Contrôle | Attendu | Observé | Statut |
 |---|---|---|---|
@@ -60,7 +116,7 @@ Après la première recette, le PID Vite lancé par launchd acceptait la connexi
 
 `functions/src/admin/adminWorkspaceHandlers.ts` n'est pas importé par `functions/src/index.ts`. Les règles Firestore ne déclarent pas `adminWorkspaceRecords`; aucune route ou règle de partage n'a été activée. La revue QA déléguée confirme le contrôle du claim dédié, la liste blanche de champs et le contrôle transactionnel `expectedVersion`; la validation par Emulator reste à faire.
 
-## Matrice fonctionnelle
+## Matrice fonctionnelle initiale — historique
 
 Les URL sont des routes Admin protégées. « Observé » signifie ici que le parcours n'a pas été rendu avec une identité Admin; les sources ci-dessous sont celles déclarées par les adaptateurs et composants du worktree, pas des lectures vérifiées pendant cette recette.
 
@@ -98,11 +154,11 @@ Les URL sont des routes Admin protégées. « Observé » signifie ici que le pa
 
 Creator Pilots est resté hors périmètre : aucun fichier, branche, backend ou déploiement n'a été touché.
 
-## Connexions fonctionnelles demandées
+## Connexions fonctionnelles initiales — historique
 
 Aucune connexion de données n'a pu être exercée avec un compte Admin. En particulier, les rapprochements `user.uid → creatorStats → activeLives`, les mêmes périodes Analytics/Overview, le cache commun Business Plan/Financement/Overview et les passages CRM/Knowledge Hub restent à vérifier dans Chrome authentifié. Le fait que les routes existent ou que Vite transforme leurs modules ne compte pas comme preuve fonctionnelle.
 
-## Sécurité et non-régression
+## Sécurité et non-régression initiales — historique
 
 - L'écran Admin non authentifié a été observé sans contenu métier; les tests unitaires source couvrent aussi le cas Admin autorisé et le compte non Admin, mais ils n'ont pas tourné faute de Vitest.
 - Aucun token, secret ou identifiant n'a été lu. Les profils Chrome de recette étaient isolés et sans compte connecté.
@@ -112,18 +168,18 @@ Aucune connexion de données n'a pu être exercée avec un compte Admin. En part
 - Pitch Factory et Creator Pilots n'ont pas été modifiés.
 - Le service launchctl utilise Node 20.20.2 et le cache Vite isolé de récupération. Il a répondu HTTP 200 et le contrôle Chrome non authentifié a affiché l'écran de connexion; aucune erreur JavaScript console n'a été relevée. Le cache antérieur a été conservé. Aucun autre serveur n'a été arrêté.
 
-## Captures
+## Captures initiales — historique
 
 - [Vue Overview pendant les deux premières secondes de restauration Firebase](f4-screenshots/admin-auth-initial-load-2s.png). Après 12 secondes, une autre instance du même parcours rendait le formulaire Admin; cette image initiale ne représente pas l'état stabilisé.
 - [Écran de connexion stabilisé dans le contrôle final Chrome](f4-screenshots/admin-auth-stabilized-unauthenticated.png).
 - Les pages métier authentifiées n'ont pas pu être capturées sans contourner l'authentification.
 
-## Corrections locales
+## Corrections locales initiales — historique
 
 - Commit `2cfcff3` : Produit et Audits réutilisent maintenant la visionneuse Markdown existante et s'ouvrent sur leurs documents canoniques au lieu de retomber sur le placeholder générique.
 - Vérification légère après correction : modules `AdminDocsPage.jsx` et `AdminV2Page.jsx` transformés par Vite, HTTP 200; pas de test visuel possible sans session Admin.
 - Commit `358151f` : le lanceur launchd utilise un cache Vite de récupération isolé; HTTP et Chrome confirment le service local stabilisé et l'écran de protection Admin.
 
-## Conditions de clôture restantes
+## Conditions de clôture de la recette initiale — historique
 
 Pour passer les 29 sous-cas bloqués : fournir une fenêtre de Chrome Admin déjà authentifiée sur `localhost:5191` ou une configuration Emulator isolée autorisée. Vitest doit être présent dans les dépendances disponibles pour exécuter les suites existantes. La validation du partage Firestore exige ensuite un Emulator et des comptes/claims de test dédiés; aucune route de production ne doit être activée dans cette recette.
