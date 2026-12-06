@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import { useMemo, useState, useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { db } from '../firebase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isAdminEmail } from '../constants/adminEmails.js';
@@ -1295,7 +1295,7 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
         {!filteredDocs.length && <p className="av2-analytics-empty">Aucun document ne correspond aux filtres.</p>}
       </div>}
 
-      <main className="admin-docs-reader" style={{ '--doc-accent': selectedMeta.accent }}>
+      {filteredDocs.length ? <main className="admin-docs-reader" style={{ '--doc-accent': selectedMeta.accent }}>
         <div className="admin-docs-reader__topline">
           <span><DomainIcon domain={selectedDoc.domain} size={16} /> {t(selectedMeta.label, lang)}</span>
           <span>{selectedDoc.wordCount.toLocaleString()} {copy.words}</span>
@@ -1308,7 +1308,7 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
           </div>
           <span>{formatStatus(selectedDoc.status, lang)}</span>
         </div>
-        {embedded && <div className="admin-docs-library-meta"><span>{libraryCategory(selectedDoc)} · {formatDocKind(getDocKind(selectedDoc), lang)}</span><span>Provenance : Git · modification : date indisponible</span><button type="button" onClick={toggleFavorite}>{favorites.includes(selectedDoc.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button><p>{selectedDoc.description}</p></div>}
+        {embedded && <div className="admin-docs-library-meta"><span>{libraryCategory(selectedDoc)} · {formatDocKind(getDocKind(selectedDoc), lang)}</span><span>Provenance : Git · modification : date indisponible</span><button type="button" onClick={toggleFavorite}>{favorites.includes(selectedDoc.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button><p>{selectedDoc.description}</p><div className="admin-docs-library-links"><Link to="/admin-v2/product">Produit</Link><Link to="/admin-v2/strategy">Stratégie</Link><Link to="/admin-v2/roadmap">Roadmap</Link><Link to="/admin-v2/knowledge">Knowledge Hub</Link></div></div>}
 
         {selectedDoc.path === 'docs/business/previsionnel-2027-2029.md' && (
           <FinancialForecastViewer url={import.meta.env.VITE_FINANCIAL_FORECAST_URL} lang={lang} />
@@ -1340,7 +1340,7 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
             dangerouslySetInnerHTML={{ __html: rendered }}
           />
         )}
-      </main>
+      </main> : <main className="admin-docs-reader"><p>Aucun document ne correspond aux filtres. Modifiez la recherche ou affichez toutes les catégories.</p></main>}
     </section>
   );
 
