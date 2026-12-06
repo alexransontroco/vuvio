@@ -14,6 +14,8 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | websiteStats · historique au-delà de 1 200 documents | Code paginé par identifiant de document, test sur collection dépassant le seuil indisponible | BLOCKED |
 | Capture User Analytics | La commande CDP de capture expire après 20 secondes | FAIL |
 | Vitest ciblé traction | Exécutable absent du node_modules existant | BLOCKED |
+| Infrastructure · catalogue | 15 services et liens techniques rendus dans Chrome authentifié | PASS |
+| Infrastructure · vérification globale | Firestore, route API Functions et Waitlist ont répondu ; les autres services sont restés Not checked | PASS |
 
 Date : 6 décembre 2026  
 Worktree : `~/Desktop/vuvio-admin-v2`  
