@@ -1,9 +1,18 @@
-import { collection, getCountFromServer, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { collection, documentId, getCountFromServer, getDocs, limit, orderBy, query, startAfter } from 'firebase/firestore';
 import { auth, db } from '../../firebase.js';
 
 const definitions = {
   visitorActivity: { limit: 2000, read: () => getDocs(query(collection(db, 'visitorActivity'), orderBy('lastSeenAt', 'desc'), limit(2000))) },
-  websiteStats: { limit: 1200, read: () => getDocs(query(collection(db, 'websiteStats'), limit(1200))) },
+  websiteStats: { read: async () => {
+    const docs = [];
+    let cursor = null;
+    do {
+      const page = await getDocs(query(collection(db, 'websiteStats'), orderBy(documentId(), 'desc'), ...(cursor ? [startAfter(cursor)] : []), limit(1200)));
+      docs.push(...page.docs);
+      cursor = page.docs.length === 1200 ? page.docs.at(-1) : null;
+    } while (cursor);
+    return { docs };
+  } },
   analyticsEvents: { limit: 10000, read: () => getDocs(query(collection(db, 'analyticsEvents'), orderBy('timestamp', 'desc'), limit(10000))) },
   users: { read: () => getCountFromServer(collection(db, 'users')) },
 };
