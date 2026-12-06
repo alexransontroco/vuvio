@@ -9,13 +9,15 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Contrôle repris | Observé | Statut |
 |---|---|---|
 | Session Admin V2 existante | Onglet Produit sans écran de connexion, DOM métier présent | PASS |
-| User Analytics · Overview | 61 comptes Firestore, 20 UID avec événement sur 30 jours ; cinq indicateurs et série d'inscriptions rendus après chargement | PASS |
-| User Analytics · onglets | Acquisition et User Directory affichés avec leurs contenus ; Audience et Geography interrompus par lenteur CDP, Activity expiré | BLOCKED |
+| User Analytics · Overview | 63 comptes Firestore, 22 UID avec événement sur 30 jours à la dernière lecture ; cinq indicateurs et série d'inscriptions rendus | PASS |
+| User Analytics · onglets | Six onglets exercés par ChromeDriver attaché ; contenus spécifiques rendus | PASS |
+| User Analytics · clic graphique | Clic sur le pays France : annuaire filtré à un compte et action Effacer le filtre affichée | PASS |
 | websiteStats · historique au-delà de 1 200 documents | Code paginé par identifiant de document, test sur collection dépassant le seuil indisponible | BLOCKED |
-| Capture User Analytics | La commande CDP de capture expire après 20 secondes | FAIL |
+| Captures User Analytics et Infrastructure | ChromeDriver attaché au Chrome existant a produit les deux PNG ; CDP seul expirait | PASS |
 | Vitest ciblé traction | Exécutable absent du node_modules existant | BLOCKED |
 | Infrastructure · catalogue | 15 services et liens techniques rendus dans Chrome authentifié | PASS |
 | Infrastructure · vérification globale | Firestore, route API Functions et Waitlist ont répondu ; les autres services sont restés Not checked | PASS |
+| Product Center · cartes et fiche | 20 cartes rendues ; Globe ouvre sa fiche ; filtre « Avec capture » réduit à 6 cartes | PASS |
 
 Date : 6 décembre 2026  
 Worktree : `~/Desktop/vuvio-admin-v2`  
