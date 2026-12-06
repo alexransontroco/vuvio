@@ -9,15 +9,18 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Contrôle repris | Observé | Statut |
 |---|---|---|
 | Session Admin V2 existante | Onglet Produit sans écran de connexion, DOM métier présent | PASS |
-| User Analytics · Overview | 63 comptes Firestore, 22 UID avec événement sur 30 jours à la dernière lecture ; cinq indicateurs et série d'inscriptions rendus | PASS |
+| User Analytics · Overview | 64 comptes Firestore à la dernière lecture du 6 décembre ; cinq indicateurs rendus, dont 0 UID avec événement dans la fenêtre mobile de 30 jours à cette lecture (22 lors du contrôle antérieur) | PASS |
 | User Analytics · onglets | Six onglets exercés par ChromeDriver attaché ; contenus spécifiques rendus | PASS |
 | User Analytics · clic graphique | Clic sur le pays France : annuaire filtré à un compte et action Effacer le filtre affichée | PASS |
 | websiteStats · historique au-delà de 1 200 documents | Fixture mémoire de 1 203 documents : deux pages lues, 1 203 résultats, aucun plafond global ; lecture réelle Chrome sans index | PASS |
 | Captures User Analytics et Infrastructure | ChromeDriver attaché au Chrome existant a produit les deux PNG ; CDP seul expirait | PASS |
+| Knowledge Hub · Stratégie · Marché, sélection et provenance | Dans Chrome, 22, 13 et 4 fiches ; dernière fiche sélectionnée, titre de détail et lien Documents présents dans chaque module | PASS |
+| Recherche et état vide des registres | La saisie a été faite, mais le contrôle a lu le DOM avant le rendu React ; résultat non probant | NOT TESTED |
+| Décisions · Hypothèses · Audits, reprise complémentaire | ChromeDriver a expiré sur Décisions après les trois modules précédents ; Hypothèses et Audits non atteints dans ce passage | NOT TESTED |
 | Vitest ciblé traction | Exécutable absent du node_modules existant | BLOCKED |
 | Infrastructure · catalogue | 15 services et liens techniques rendus dans Chrome authentifié | PASS |
 | Infrastructure · vérification globale | Firestore, route API Functions et Waitlist ont répondu ; les autres services sont restés Not checked | PASS |
-| Product Center · cartes et fiche | 20 cartes rendues ; Globe ouvre sa fiche ; filtre « Avec capture » réduit à 6 cartes | PASS |
+| Product Center · cartes et fiche | 20 cartes rendues ; Globe ouvre sa fiche ; filtre « Avec capture » réduit à 6 cartes ; état « Current index » lu dans docs/globe/README.md et explicitement séparé du statut de déploiement | PASS |
 | Documents · navigation et filtres | 13 catégories, 107 documents courants ; Produit et UX affiche 14 références, filtre « Références actuelles » en conserve 1 | PASS |
 | Documents · favoris et lecture | Ajout puis retrait d'un favori local, mode lecture réduit la liste ; recharge après ajout lente puis rétablie | PASS |
 | Connections · types de dépendances | 45 lignes de dépendances et indicateurs rendues ; types de connexion distincts et sources chargées sur demande | PASS |
@@ -25,9 +28,9 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Connections · sept sources | Après clic explicite : visitorActivity, websiteStats, analyticsEvents, users, Waitlist et Markdown connectés ; cache financier affiché stale | PASS |
 | Business Plan ↔ Financement ↔ Overview | Résultat net 2027 −40 093,33, trésorerie −32 760,00 et besoin additionnel 32 760,00 identiques dans les trois vues, cache Google Sheets | PASS |
 | Roadmap · Expérimentations | 6 lots et 10 hypothèses rendus ; statut Roadmap changé localement, conservé après recharge, puis donnée locale initiale restaurée | PASS |
-| Knowledge Hub · Stratégie · Marché · Décisions · Hypothèses | Respectivement 22, 13, 4, 1 et 1 fiches rendues sans alerte visible | PASS |
-| Audits | Bibliothèque ouverte sur le module Audits, 107 documents courants accessibles | PASS |
-| System Health · Diagnostics | Chacune affiche 15 services et les contrôles techniques existants | PASS |
+| Knowledge Hub · Stratégie · Marché · Décisions · Hypothèses | Respectivement 22, 13, 4, 1 et 1 fiches rendues ; contrôles métier internes non exercés | NOT TESTED |
+| Audits | Bibliothèque ouverte sur le module Audits ; filtres et lecture propres à Audits non exercés | NOT TESTED |
+| System Health · Diagnostics | Pages ouvertes, 15 services affichés ; tous les contrôles individuels et l’historique non exercés | NOT TESTED |
 | Product Center mobile | Viewport 390 px, largeur de document 390 px, 20 cartes et menu mobile ouvrable | PASS |
 | websiteStats · échec puis correction | Première pagination décroissante rejetée par Firestore (index requis) ; remplacée par pagination implicite croissante, lecture réelle rétablie | PASS |
 | Produit → Documents | Clic de la fiche Globe vers docs/globe/README.md ; lecteur ouvert sur « Globe Docs » | PASS |
@@ -39,7 +42,7 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 
 - [Utilisateurs — Overview](f4-screenshots/users-overview-f4.png)
 - [Infrastructure — services](f4-screenshots/infrastructure-f4.png)
-- [Product Center — desktop](f4-screenshots/product-center-f4.png) et [mobile 390 px](f4-screenshots/product-center-mobile-f4.png)
+- [Product Center — desktop](f4-screenshots/product-center-f4.png), [source Globe](f4-screenshots/product-center-source-evidence.png) et [mobile 390 px](f4-screenshots/product-center-mobile-f4.png)
 - [Documents — bibliothèque](f4-screenshots/documents-library-f4.png)
 - [Connections — carte](f4-screenshots/connections-f4.png) et [sept sources chargées](f4-screenshots/connections-loaded-f4.png)
 - [Analytics après correction d'index](f4-screenshots/analytics-fixed.png) et [Overview authentifié](f4-screenshots/overview-authenticated.png) de la session précédente.
@@ -60,7 +63,7 @@ Les contrôles marqués « session précédente » reprennent le résultat trans
 | Auth Google et protection Admin | Session précédente ; session Admin existante réutilisée | PASS |
 | Overview | Chrome ; chiffres financiers comparés à Business et Financement | PASS |
 | Analytics, huit onglets, périodes et environnements | Session précédente ; websiteStats relu après correction | PASS |
-| Utilisateurs | Six onglets, 63 comptes à la dernière lecture, clic géographique filtrant l’annuaire | PASS |
+| Utilisateurs | Six onglets, 64 comptes à la dernière lecture ; clic géographique filtrant l’annuaire ; compteur créateur masqué si creatorStats échoue | PASS |
 | Créateurs | Recherche et filtres, navigation UID, session précédente | PASS |
 | Lives | 42 documents historiques et navigation UID, session précédente | PASS |
 | Modération | 61 profils, session précédente | PASS |
@@ -70,16 +73,16 @@ Les contrôles marqués « session précédente » reprennent le résultat trans
 | Investisseurs | Création, modification, historique et persistance locale, session précédente | PASS |
 | Roadmap | Six lots, statut local conservé après recharge puis état initial restauré | PASS |
 | Expérimentations | Dix hypothèses et champs de suivi rendus | PASS |
-| Knowledge Hub | 22 fiches rendues sans alerte visible | PASS |
-| Stratégie et Étude de marché | 13 et 4 fiches rendues sans alerte visible | PASS |
-| Décisions et Hypothèses | Une fiche par registre rendue sans alerte visible | PASS |
+| Knowledge Hub | 22 fiches ; sélection et lien documentaire vérifiés ; recherche et écriture locale non validées | NOT TESTED |
+| Stratégie et Étude de marché | 13 et 4 fiches ; sélection et lien documentaire vérifiés ; recherche et édition non validées | NOT TESTED |
+| Décisions et Hypothèses | Une fiche par registre rendue ; interactions de registre non exercées | NOT TESTED |
 | Produit | 20 cartes, fiche Globe, filtre à 6 captures, viewport mobile 390 px | PASS |
 | Documents | 13 catégories, recherche et statut, favoris, lecture et état vide ; lien Globe ouvert depuis Produit | PASS |
-| Audits | Bibliothèque ouverte sur le module Audits, 107 documents courants | PASS |
+| Audits | Bibliothèque ouverte ; filtres et lecture propres à Audits non exercés | NOT TESTED |
 | Connections et Export JSON | Sept sources après demande, dépendances typées ; export intercepté sans lire le contenu | PASS |
 | Infrastructure | 15 services, contrôles globaux en lecture seule et statuts explicites | PASS |
-| System Health et Diagnostics | 15 services sur chaque route ; liens techniques conservés | PASS |
-| Internal Streams et Realtime Test | Pages ouvertes dans Chrome (13 contrôles Internal Streams ; titre SFU affiché), aucune session/caméra lancée | PASS |
+| System Health et Diagnostics | 15 services sur chaque route ; contrôles individuels et historique non exercés | NOT TESTED |
+| Internal Streams et Realtime Test | Pages ouvertes dans Chrome (13 contrôles Internal Streams ; titre SFU affiché), aucune session/caméra lancée | NOT TESTED |
 | Pitch Factory | Chantier laissé en pause selon la consigne | NOT TESTED |
 | Creator Pilots | Chantier indépendant, non modifié | NOT TESTED |
 | Vitest | Exécutable absent du node_modules existant | BLOCKED |
