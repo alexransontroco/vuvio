@@ -1,4 +1,4 @@
-import { collection, documentId, getCountFromServer, getDocs, limit, orderBy, query, startAfter } from 'firebase/firestore';
+import { collection, getCountFromServer, getDocs, limit, orderBy, query, startAfter } from 'firebase/firestore';
 import { auth, db } from '../../firebase.js';
 
 const definitions = {
@@ -7,7 +7,7 @@ const definitions = {
     const docs = [];
     let cursor = null;
     do {
-      const page = await getDocs(query(collection(db, 'websiteStats'), orderBy(documentId(), 'desc'), ...(cursor ? [startAfter(cursor)] : []), limit(1200)));
+      const page = await getDocs(query(collection(db, 'websiteStats'), ...(cursor ? [startAfter(cursor)] : []), limit(1200)));
       docs.push(...page.docs);
       cursor = page.docs.length === 1200 ? page.docs.at(-1) : null;
     } while (cursor);
