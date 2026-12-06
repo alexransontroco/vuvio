@@ -1,5 +1,20 @@
 # Admin V2 — recette F4
 
+## Reprise après le commit 8068e42
+
+La session Chrome authentifiée sur `localhost:5191` est de nouveau accessible via DevTools 9222. Le contrôleur a été rattaché à un onglet Admin V2 existant, sans lecture des cookies, identifiants ou jetons. Vite répond sur 5191. Le bilan initial ci-dessous décrit la première recette avant authentification et reste conservé comme historique.
+
+Résultats rapportés lors de la session interrompue, à consolider par les nouveaux contrôles F4 : authentification Google, Overview, huit onglets Analytics, filtres de période et d'environnement, période personnalisée, recherches Utilisateurs et Créateurs, navigation UID Utilisateurs–Créateurs–Lives, 42 documents Lives, 61 profils Modération, 4 inscriptions Waitlist, Acquisition et CRM investisseurs avec persistance locale. Le correctif d'index Analytics est dans `8068e42`. Les modules encore non vérifiés gardent le statut NOT TESTED jusqu'à une interaction Chrome réelle.
+
+| Contrôle repris | Observé | Statut |
+|---|---|---|
+| Session Admin V2 existante | Onglet Produit sans écran de connexion, DOM métier présent | PASS |
+| User Analytics · Overview | 61 comptes Firestore, 20 UID avec événement sur 30 jours ; cinq indicateurs et série d'inscriptions rendus après chargement | PASS |
+| User Analytics · onglets | Acquisition et User Directory affichés avec leurs contenus ; Audience et Geography interrompus par lenteur CDP, Activity expiré | BLOCKED |
+| websiteStats · historique au-delà de 1 200 documents | Code paginé par identifiant de document, test sur collection dépassant le seuil indisponible | BLOCKED |
+| Capture User Analytics | La commande CDP de capture expire après 20 secondes | FAIL |
+| Vitest ciblé traction | Exécutable absent du node_modules existant | BLOCKED |
+
 Date : 6 décembre 2026  
 Worktree : `~/Desktop/vuvio-admin-v2`  
 Branche : `feat/admin-v2-phase-c`  
