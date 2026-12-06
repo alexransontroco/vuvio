@@ -13,7 +13,7 @@ La première capture à 2 secondes montre l'état avant la fin de la restauratio
 
 | Indicateur | Résultat |
 |---|---:|
-| Contrôles exécutés avec verdict | 4 PASS, 0 FAIL |
+| Contrôles exécutés avec verdict | 5 PASS, 0 FAIL |
 | Modules fonctionnels demandés | 29 BLOCKED faute de session Admin |
 | Modules atteints après authentification | 0 |
 | Écritures de recette dans Firebase / Sheets | 0 |
@@ -30,6 +30,10 @@ Le contrôle des modules est bloqué, pas réussi par HTTP 200. Le runner Vitest
 | TypeScript ciblé du handler partagé non routé | Handler compilable | `tsc --noEmit` ciblé avec dépendances Functions déjà présentes dans le dépôt principal | PASS |
 | Écriture partagée par Emulator | Création, conflit de version, historique, autorisation | Aucun endpoint routé, aucun émulateur configuré dans ce worktree | BLOCKED |
 | Test unitaire Vitest | Tests existants Admin V2, accès et services | La commande échoue avant tests : exécutable Vitest absent du lien `node_modules` vers le dépôt principal | BLOCKED |
+
+### Dernière vérification locale du serveur
+
+Après la première recette, le PID Vite lancé par launchd acceptait la connexion TCP mais ne répondait plus aux requêtes HTTP. Le lanceur utilise maintenant le cache Vite dédié `.vite-cache-admin-v2-recovery`, distinct du cache précédent qui a été conservé. Après son préchauffage, launchd est resté actif et `GET http://localhost:5191/admin-v2/overview` a répondu HTTP 200 en 0,32 s. Un contrôle Chrome headless dans un profil temporaire isolé a affiché l'invite « Connexion Admin V2 » après restauration Firebase, sans erreur JavaScript console. Cette réponse HTTP prouve seulement que Vite sert l'application; le parcours métier reste bloqué sans session Admin autorisée.
 
 `functions/src/admin/adminWorkspaceHandlers.ts` n'est pas importé par `functions/src/index.ts`. Les règles Firestore ne déclarent pas `adminWorkspaceRecords`; aucune route ou règle de partage n'a été activée. La revue QA déléguée confirme le contrôle du claim dédié, la liste blanche de champs et le contrôle transactionnel `expectedVersion`; la validation par Emulator reste à faire.
 
@@ -83,17 +87,19 @@ Aucune connexion de données n'a pu être exercée avec un compte Admin. En part
 - Le classeur Google Sheets n'a pas été consulté ni modifié pendant cette recette.
 - Les sept sources ne sont pas revalidées dans F4 faute de session authentifiée.
 - Pitch Factory et Creator Pilots n'ont pas été modifiés.
-- Le service launchctl a répondu HTTP 200 après les essais. Des redémarrages de son PID ont été observés pendant les essais Chrome; le service était de nouveau `running` en fin de recette. Aucun autre serveur n'a été arrêté.
+- Le service launchctl utilise Node 20.20.2 et le cache Vite isolé de récupération. Il a répondu HTTP 200 et le contrôle Chrome non authentifié a affiché l'écran de connexion; aucune erreur JavaScript console n'a été relevée. Le cache antérieur a été conservé. Aucun autre serveur n'a été arrêté.
 
 ## Captures
 
 - [Vue Overview pendant les deux premières secondes de restauration Firebase](f4-screenshots/admin-auth-initial-load-2s.png). Après 12 secondes, une autre instance du même parcours rendait le formulaire Admin; cette image initiale ne représente pas l'état stabilisé.
+- [Écran de connexion stabilisé dans le contrôle final Chrome](f4-screenshots/admin-auth-stabilized-unauthenticated.png).
 - Les pages métier authentifiées n'ont pas pu être capturées sans contourner l'authentification.
 
 ## Corrections locales
 
 - Commit `2cfcff3` : Produit et Audits réutilisent maintenant la visionneuse Markdown existante et s'ouvrent sur leurs documents canoniques au lieu de retomber sur le placeholder générique.
 - Vérification légère après correction : modules `AdminDocsPage.jsx` et `AdminV2Page.jsx` transformés par Vite, HTTP 200; pas de test visuel possible sans session Admin.
+- Commit `358151f` : le lanceur launchd utilise un cache Vite de récupération isolé; HTTP et Chrome confirment le service local stabilisé et l'écran de protection Admin.
 
 ## Conditions de clôture restantes
 
