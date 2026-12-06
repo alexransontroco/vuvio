@@ -9,7 +9,7 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Contrôle repris | Observé | Statut |
 |---|---|---|
 | Session Admin V2 existante | Onglet Produit sans écran de connexion, DOM métier présent | PASS |
-| User Analytics · Overview | 64 comptes Firestore à la dernière lecture du 6 décembre ; cinq indicateurs rendus, dont 0 UID avec événement dans la fenêtre mobile de 30 jours à cette lecture (22 lors du contrôle antérieur) | PASS |
+| User Analytics · Overview | 64 comptes Firestore ; après chargement Analytics, 23 UID avec événement sur 30 jours et 4 créateurs identifiables. Le zéro affiché transitoirement avant chargement a été corrigé dans b186e4e | PASS |
 | User Analytics · onglets | Six onglets exercés par ChromeDriver attaché ; contenus spécifiques rendus | PASS |
 | User Analytics · clic graphique | Clic sur le pays France : annuaire filtré à un compte et action Effacer le filtre affichée | PASS |
 | websiteStats · historique au-delà de 1 200 documents | Fixture mémoire de 1 203 documents : deux pages lues, 1 203 résultats, aucun plafond global ; lecture réelle Chrome sans index | PASS |
@@ -42,7 +42,7 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 
 ### Captures F4
 
-- [Utilisateurs — Overview](f4-screenshots/users-overview-f4.png)
+- [Utilisateurs — Overview](f4-screenshots/users-overview-f4.png) et [après chargement corrigé](f4-screenshots/users-overview-loading-fixed.png)
 - [Infrastructure — services](f4-screenshots/infrastructure-f4.png) et [Diagnostics — timeout Waitlist](f4-screenshots/diagnostics-waitlist-timeout.png)
 - [Product Center — desktop](f4-screenshots/product-center-f4.png), [source Globe](f4-screenshots/product-center-source-evidence.png) et [mobile 390 px](f4-screenshots/product-center-mobile-f4.png)
 - [Documents — bibliothèque](f4-screenshots/documents-library-f4.png)
@@ -65,7 +65,7 @@ Les contrôles marqués « session précédente » reprennent le résultat trans
 | Auth Google et protection Admin | Session précédente ; session Admin existante réutilisée | PASS |
 | Overview | Chrome ; chiffres financiers comparés à Business et Financement | PASS |
 | Analytics, huit onglets, périodes et environnements | Session précédente ; websiteStats relu après correction | PASS |
-| Utilisateurs | Six onglets, 64 comptes à la dernière lecture ; clic géographique filtrant l’annuaire ; compteur créateur masqué si creatorStats échoue | PASS |
+| Utilisateurs | Six onglets, 64 comptes ; après chargement, 23 UID actifs et 4 créateurs ; clic géographique filtrant l’annuaire ; états de chargement et d’échec distincts | PASS |
 | Créateurs | Recherche et filtres, navigation UID, session précédente | PASS |
 | Lives | 42 documents historiques et navigation UID, session précédente | PASS |
 | Modération | 61 profils, session précédente | PASS |
