@@ -30,7 +30,9 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 | Roadmap · Expérimentations | 6 lots et 10 hypothèses rendus ; statut Roadmap changé localement, conservé après recharge, puis donnée locale initiale restaurée | PASS |
 | Knowledge Hub · Stratégie · Marché · Décisions · Hypothèses | Respectivement 22, 13, 4, 1 et 1 fiches ; recherche, état vide et retour liste vérifiés ; édition locale non exercée | PASS |
 | Audits | Recherche d’un terme absent : état vide observé dans Chrome après navigation interne | PASS |
-| System Health · Diagnostics | Pages ouvertes, 15 services affichés ; tous les contrôles individuels et l’historique non exercés | NOT TESTED |
+| Diagnostics · contrôles individuels | 15 services ; Firestore Operational après lecture de 44 activeLives ; Waitlist Unavailable après timeout ; 13 services Not checked. Le panneau affiche la dernière erreur. | PASS |
+| Waitlist · disponibilité au dernier contrôle | La lecture Admin a dépassé son délai sur Diagnostics, malgré un contrôle global antérieur réussi ; incident ponctuel non résolu ni répété | FAIL |
+| System Health · historique des services | Aucun historique de monitoring disponible dans la page ; parcours non vérifiable | NOT TESTED |
 | Product Center mobile | Viewport 390 px, largeur de document 390 px, 20 cartes et menu mobile ouvrable | PASS |
 | websiteStats · échec puis correction | Première pagination décroissante rejetée par Firestore (index requis) ; remplacée par pagination implicite croissante, lecture réelle rétablie | PASS |
 | Produit → Documents | Clic de la fiche Globe vers docs/globe/README.md ; lecteur ouvert sur « Globe Docs » | PASS |
@@ -41,7 +43,7 @@ Résultats rapportés lors de la session interrompue, à consolider par les nouv
 ### Captures F4
 
 - [Utilisateurs — Overview](f4-screenshots/users-overview-f4.png)
-- [Infrastructure — services](f4-screenshots/infrastructure-f4.png)
+- [Infrastructure — services](f4-screenshots/infrastructure-f4.png) et [Diagnostics — timeout Waitlist](f4-screenshots/diagnostics-waitlist-timeout.png)
 - [Product Center — desktop](f4-screenshots/product-center-f4.png), [source Globe](f4-screenshots/product-center-source-evidence.png) et [mobile 390 px](f4-screenshots/product-center-mobile-f4.png)
 - [Documents — bibliothèque](f4-screenshots/documents-library-f4.png)
 - [Connections — carte](f4-screenshots/connections-f4.png) et [sept sources chargées](f4-screenshots/connections-loaded-f4.png)
@@ -81,7 +83,8 @@ Les contrôles marqués « session précédente » reprennent le résultat trans
 | Audits | Bibliothèque ouverte ; recherche absente puis état vide vérifiés ; lecture détaillée couverte par Documents | PASS |
 | Connections et Export JSON | Sept sources après demande, dépendances typées ; export intercepté sans lire le contenu | PASS |
 | Infrastructure | 15 services, contrôles globaux en lecture seule et statuts explicites | PASS |
-| System Health et Diagnostics | 15 services sur chaque route ; contrôles individuels et historique non exercés | NOT TESTED |
+| System Health et Diagnostics | 15 services ; Firestore et Waitlist vérifiés individuellement dans Diagnostics, dont timeout Waitlist affiché ; historique non disponible | PASS |
+| Waitlist · disponibilité lors de la reprise | Contrôle individuel Diagnostics en timeout ; contrôle global antérieur réussi | FAIL |
 | Internal Streams et Realtime Test | Pages ouvertes dans Chrome (13 contrôles Internal Streams ; titre SFU affiché), aucune session/caméra lancée | NOT TESTED |
 | Pitch Factory | Chantier laissé en pause selon la consigne | NOT TESTED |
 | Creator Pilots | Chantier indépendant, non modifié | NOT TESTED |
