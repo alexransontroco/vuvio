@@ -1,0 +1,100 @@
+# Admin V2 — recette F4
+
+Date : 6 décembre 2026  
+Worktree : `~/Desktop/vuvio-admin-v2`  
+Branche : `feat/admin-v2-phase-c`  
+Service demandé : launchctl `com.vuvio.admin-v2.5191`, Node 20.20.2
+
+## Résultat exécutif
+
+La recette fonctionnelle authentifiée est **bloquée** : aucun profil Firebase Admin n'a été utilisé ni fourni, conformément à la consigne de ne pas récupérer ou contourner une session. Chrome headless, lancé dans un profil temporaire neuf, atteint l'écran de connexion Admin après la restauration Firebase. Aucune page métier ni aucune donnée réelle n'a donc été manipulée.
+
+La première capture à 2 secondes montre l'état avant la fin de la restauration de session. Après 12 secondes, le formulaire de connexion était visible. Le test Chrome a aussi validé une page statique de contrôle. Aucun test de production n'a écrit dans Firebase ou Google Sheets.
+
+| Indicateur | Résultat |
+|---|---:|
+| Contrôles exécutés avec verdict | 4 PASS, 0 FAIL |
+| Modules fonctionnels demandés | 29 BLOCKED faute de session Admin |
+| Modules atteints après authentification | 0 |
+| Écritures de recette dans Firebase / Sheets | 0 |
+
+Le contrôle des modules est bloqué, pas réussi par HTTP 200. Le runner Vitest n'est pas installé dans le `node_modules` partagé (`vitest: command not found`) ; aucun paquet n'a été installé.
+
+## Contrôles exécutés
+
+| Contrôle | Attendu | Observé | Statut |
+|---|---|---|---|
+| Selenium + ChromeDriver en cache, page `data:` statique | Le navigateur peut naviguer et lire le DOM | Texte `smoke` lu depuis le DOM | PASS — contrôle du harnais seulement |
+| Accès `/admin-v2/overview` sans session | Contenu Admin protégé par une invite de connexion | Après restauration Firebase, formulaire « Connexion Admin V2 » et boutons Google/email ; aucun contenu métier | PASS — refus d'accès métier vérifié |
+| Projection de migration locale, fixture mémoire | Quatre types, IDs stables, champs autorisés seulement, aucune clé d'auth | 4 enregistrements projetés ; champs `token`, inconnus et clé d'auth absents | PASS — aucun stockage réel lu |
+| TypeScript ciblé du handler partagé non routé | Handler compilable | `tsc --noEmit` ciblé avec dépendances Functions déjà présentes dans le dépôt principal | PASS |
+| Écriture partagée par Emulator | Création, conflit de version, historique, autorisation | Aucun endpoint routé, aucun émulateur configuré dans ce worktree | BLOCKED |
+| Test unitaire Vitest | Tests existants Admin V2, accès et services | La commande échoue avant tests : exécutable Vitest absent du lien `node_modules` vers le dépôt principal | BLOCKED |
+
+`functions/src/admin/adminWorkspaceHandlers.ts` n'est pas importé par `functions/src/index.ts`. Les règles Firestore ne déclarent pas `adminWorkspaceRecords`; aucune route ou règle de partage n'a été activée. La revue QA déléguée confirme le contrôle du claim dédié, la liste blanche de champs et le contrôle transactionnel `expectedVersion`; la validation par Emulator reste à faire.
+
+## Matrice fonctionnelle
+
+Les URL sont des routes Admin protégées. « Observé » signifie ici que le parcours n'a pas été rendu avec une identité Admin; les sources ci-dessous sont celles déclarées par les adaptateurs et composants du worktree, pas des lectures vérifiées pendant cette recette.
+
+| Module · URL | Fonctions attendues | Sources prévues | Observé | Statut | Commit associé |
+|---|---|---|---|---|---|
+| Pilotage · `/admin-v2/overview` | Indicateurs, actualisation, navigation | `visitorActivity`, `websiteStats`, `analyticsEvents`, `users`, Waitlist, cache financier | Écran de connexion seulement; aucune cohérence intermodule vérifiable | BLOCKED | `4faabd1`, `f2e8d78` |
+| Produit · `/admin-v2/product` | Consulter les références produit | Markdown `docs/products/README.md` | Route maintenant reliée au navigateur Markdown; rendu authentifié non vérifié | BLOCKED | `2cfcff3` |
+| Utilisateurs · `/admin-v2/users` | Recherche, filtres, fiche, liens UID | Firestore `users` | Non atteint | BLOCKED | `4faabd1`, `3af8c86` |
+| Créateurs · `/admin-v2/creators` | Statistiques, profil, liens UID | `creatorStats` + `users` | Non atteint | BLOCKED | `2883a40`, `3af8c86` |
+| Lives · `/admin-v2/lives` | Directs, documents historiques disponibles, filtres | Firestore `activeLives` | Non atteint | BLOCKED | `0f0ef25`, `3af8c86` |
+| Modération · `/admin-v2/moderation` | Panneau et profils modérés | panneau Admin existant, profils `users` | Non atteint | BLOCKED | `4aa00cf`, `8ad3002` |
+| Roadmap · `/admin-v2/roadmap` | Lots documentés et suivi | Markdown roadmap + stockage local | Non atteint; aucune donnée de test créée | BLOCKED | `af8e86d`, `3c0100c` |
+| Expérimentations · `/admin-v2/experiments` | Hypothèses sourcées et suivi | Markdown hypothèses + stockage local | Non atteint; aucune donnée de test créée | BLOCKED | `72fe301` |
+| Analytics · `/admin-v2/analytics` | Onglets, périodes, environnements, séries et géographie | `visitorActivity`, `websiteStats`, `analyticsEvents` | Non atteint; aucune lecture Firestore authentifiée | BLOCKED | `3eed71c` |
+| Marketing / Waitlist · `/admin-v2/marketing` | Waitlist et lien acquisition | API Waitlist existante | Non atteint; API non appelée | BLOCKED | `f2d8b98` |
+| Acquisition · `/admin-v2/acquisition` | Canaux et campagnes mesurées | `analyticsEvents`, `visitorActivity`, `websiteStats` | Non atteint | BLOCKED | `3eed71c` |
+| Stratégie · `/admin-v2/strategy` | Fiches stratégiques sourcées | Markdown stratégie | Non atteint | BLOCKED | `7947a32`, `f2e8d78` |
+| Étude de marché · `/admin-v2/market` | Personas, JTBD, limites de l'étude | Markdown stratégie et marché | Non atteint | BLOCKED | `7947a32`, `f2e8d78` |
+| Business Plan · `/admin-v2/business` | Sync, graphiques, trésorerie et coûts | Google Sheets via `adminFinancialData/forecast` | Aucune synchronisation lancée; cache non lu en raison de l'absence de session | BLOCKED | `0bbf910` |
+| Investisseurs · `/admin-v2/investors` | CRM, historique, notes et prochaine action | stockage local navigateur | Non atteint; aucune fiche de test créée | BLOCKED | `0c404f7` |
+| Financement · `/admin-v2/funding` | Prévisions et liens aux démarches | cache financier, documents et CRM | Non atteint | BLOCKED | `b99d460` |
+| Knowledge Hub · `/admin-v2/knowledge` | Édition, versions, validation et provenance | Markdown + stockage local | Non atteint; pas d'édition ni d'export effectués | BLOCKED | `7947a32`, `f2e8d78` |
+| Connections · `/admin-v2/connections` | Sources, champs, consommateurs, inventaire/export local | cinq adaptateurs Analytics/Waitlist, cache Sheets, Markdown et clés locales | Non atteint; aucune clé locale de profil utilisateur lue | BLOCKED | `5c80a06`, `ef4c520`, `3dc358e` |
+| Documents · `/admin-v2/documents` | Recherche, catégories, lecture et provenance | Markdown du dépôt | Non atteint | BLOCKED | `68585a0` |
+| Audits · `/admin-v2/audits` | Consulter les audits existants | Markdown `docs/ops/admin-audit/ADMIN_AUDIT.md` | Route maintenant reliée au navigateur Markdown; rendu authentifié non vérifié | BLOCKED | `2cfcff3` |
+| Décisions · `/admin-v2/decisions` | Registre et sources | Markdown stratégie + copie locale Knowledge Hub | Non atteint | BLOCKED | `7947a32`, `f2e8d78` |
+| Hypothèses · `/admin-v2/hypotheses` | Registre et lien Expérimentations | Markdown hypothèses + copie locale Knowledge Hub | Non atteint | BLOCKED | `7947a32`, `f2e8d78` |
+| Infrastructure · `/admin-v2/infrastructure` | Contrôles Firestore/API à la demande | `activeLives`, API `/streams/live` | Non atteint; aucun appel backend de recette | BLOCKED | `410a5d2` |
+| Internal Streams · `/admin-v2/streams` | Outil interne streaming | API Streaming existante | Non atteint | BLOCKED | fonctionnalité existante, réutilisée par route |
+| Realtime Test · `/admin-v2/realtime` | Diagnostic temps réel existant | API et APIs média navigateur | Non atteint; caméra et réseau non sollicités | BLOCKED | fonctionnalité existante, réutilisée par route |
+| System Health · `/admin-v2/health` | Contrôles disponibles | Firestore/API en lecture seule | Non atteint | BLOCKED | `410a5d2` |
+| Diagnostics · `/admin-v2/diagnostics` | Contrôles disponibles | Firestore/API en lecture seule | Non atteint | BLOCKED | `410a5d2` |
+| Pitch Factory · `/admin-v2/pitch` | Non-régression uniquement | fichiers de présentations et copies locales | Hors du périmètre fonctionnel faute de session; aucun brouillon ouvert/modifié | BLOCKED | `cf1e3c8` |
+| Éditeur INCO · `/admin-v2/pitch/inco/edit` | Non-régression uniquement | données Pitch Factory et stockage local | Aucun brouillon ouvert/modifié | BLOCKED | `cf1e3c8` |
+
+Creator Pilots est resté hors périmètre : aucun fichier, branche, backend ou déploiement n'a été touché.
+
+## Connexions fonctionnelles demandées
+
+Aucune connexion de données n'a pu être exercée avec un compte Admin. En particulier, les rapprochements `user.uid → creatorStats → activeLives`, les mêmes périodes Analytics/Overview, le cache commun Business Plan/Financement/Overview et les passages CRM/Knowledge Hub restent à vérifier dans Chrome authentifié. Le fait que les routes existent ou que Vite transforme leurs modules ne compte pas comme preuve fonctionnelle.
+
+## Sécurité et non-régression
+
+- L'écran Admin non authentifié a été observé sans contenu métier; les tests unitaires source couvrent aussi le cas Admin autorisé et le compte non Admin, mais ils n'ont pas tourné faute de Vitest.
+- Aucun token, secret ou identifiant n'a été lu. Les profils Chrome de recette étaient isolés et sans compte connecté.
+- Les clés de test CRM, Roadmap, Expérimentations et Knowledge Hub n'ont pas été écrites; aucune suppression locale n'était nécessaire.
+- Le classeur Google Sheets n'a pas été consulté ni modifié pendant cette recette.
+- Les sept sources ne sont pas revalidées dans F4 faute de session authentifiée.
+- Pitch Factory et Creator Pilots n'ont pas été modifiés.
+- Le service launchctl a répondu HTTP 200 après les essais. Des redémarrages de son PID ont été observés pendant les essais Chrome; le service était de nouveau `running` en fin de recette. Aucun autre serveur n'a été arrêté.
+
+## Captures
+
+- [Vue Overview pendant les deux premières secondes de restauration Firebase](f4-screenshots/admin-auth-initial-load-2s.png). Après 12 secondes, une autre instance du même parcours rendait le formulaire Admin; cette image initiale ne représente pas l'état stabilisé.
+- Les pages métier authentifiées n'ont pas pu être capturées sans contourner l'authentification.
+
+## Corrections locales
+
+- Commit `2cfcff3` : Produit et Audits réutilisent maintenant la visionneuse Markdown existante et s'ouvrent sur leurs documents canoniques au lieu de retomber sur le placeholder générique.
+- Vérification légère après correction : modules `AdminDocsPage.jsx` et `AdminV2Page.jsx` transformés par Vite, HTTP 200; pas de test visuel possible sans session Admin.
+
+## Conditions de clôture restantes
+
+Pour passer les 29 sous-cas bloqués : fournir une fenêtre de Chrome Admin déjà authentifiée sur `localhost:5191` ou une configuration Emulator isolée autorisée. Vitest doit être présent dans les dépendances disponibles pour exécuter les suites existantes. La validation du partage Firestore exige ensuite un Emulator et des comptes/claims de test dédiés; aucune route de production ne doit être activée dans cette recette.
