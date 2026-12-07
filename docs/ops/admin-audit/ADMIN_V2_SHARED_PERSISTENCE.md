@@ -1,34 +1,46 @@
-# Admin V2 — préparation de la persistance partagée
+# Admin V2 — persistance partagée F5
 
-Status: Proposal — aucune route ni écriture activée
+Status: Implémentation préparée et testée en émulateur ; **aucune route de production activée**
 
-## État actuel
+## Sources canoniques
 
-- Les Markdown du dépôt restent les sources canoniques des informations stratégiques. Le Knowledge Hub affiche leur provenance et conserve ses copies de travail dans `vuvio-admin-v2-knowledge-drafts-v1`.
-- Le CRM investisseurs, la Roadmap et les Expérimentations restent dans les trois clés `localStorage` existantes. Aucune migration automatique ne les efface ou ne les modifie.
-- Les règles Firestore actuelles n'autorisent aucune écriture client dans une nouvelle collection. Elles n'ont pas été changées.
-- `functions/src/admin/adminWorkspaceHandlers.ts` prépare deux handlers serveur transactionnels, sans import dans `functions/src/index.ts` : ils ne sont pas exposés par l'API.
+- Firebase conserve les données applicatives de Vuvio. `adminWorkspaceRecords` est un registre de travail distinct, destiné aux fiches éditables des fondateurs.
+- Google Sheets reste la source des prévisions financières. Le cache Firestore financier n'est pas modifié par F5.
+- Les Markdown du dépôt restent la source de référence documentaire. Une copie Knowledge Hub partagée porte sa provenance et ne remplace jamais le fichier Git.
+- Les sept sources de Connections restent raccordées comme auparavant.
 
-## Modèle proposé
+## Modèle implémenté
 
-Collection `adminWorkspaceRecords/{kind}:{encodeURIComponent(legacyId)}`. `kind` vaut `investor`, `roadmap`, `experiment` ou `knowledge`. Chaque document contient `kind`, `legacyId`, `data`, `version`, `createdAt`, `updatedAt`, `updatedBy`. Les versions sont conservées dans `versions/{version sur huit chiffres}` et ne sont jamais réécrites. Les notes stratégiques, décisions et hypothèses utilisent le type `knowledge` avec leurs identifiants stables.
+Collection `adminWorkspaceRecords/{kind}:{encodeURIComponent(legacyId)}`. Types acceptés : `investor`, `contact`, `organization`, `roadmap`, `experiment`, `hypothesis`, `decision`, `knowledge`, `strategyNote`, `objective`, `partnership`, `action`. La fiche courante porte `kind`, `legacyId`, `data`, `version`, `status`, `ownerUid`, `dueDate`, `relatedIds`, `modules`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy`. Les dates et auteurs de création/modification sont attribués par le serveur. Chaque version est créée dans `versions/{version sur huit chiffres}` avec son auteur et sa date serveur.
 
-Le contenu Markdown original reste dans Git. Une copie éditée ne remplace jamais implicitement sa source. Un statut `Validé par un responsable` dans le stockage local est une déclaration de l'auteur ; une politique de validation partagée et l'identité des validateurs doivent être arrêtées avant activation.
+La mutation exige `expectedVersion`. Le serveur renvoie 409 en cas de modification concurrente et n'écrase pas la version distante. Les listes et l'historique sont paginés à 50 entrées. Lorsque le partage est activé, le client garde une file locale durable séparée des quatre clés historiques et distingue `unsaved`, `saving`, `synced`, `offline`, `conflict`, `error` et `local-only`. En mode désactivé, aucune entrée n’est ajoutée à cette file. Après reconnexion, il ne retente que les mutations déjà explicitement demandées ; leur version attendue reste inchangée. Un conflit exige un choix visible entre la version distante et le brouillon local. Une version locale n'est jamais présentée comme synchronisée avant réponse serveur.
 
-## Contrôle d'accès à préparer avant activation
+Les commentaires structurés, l'attribution UI des responsables et l'édition de tous les nouveaux types ne sont pas encore raccordés. Les champs `notes`, `ownerUid`, `dueDate`, `modules` et `relatedIds` sont prêts côté serveur. Les historiques locaux du CRM et du Knowledge Hub ne deviennent pas automatiquement des versions serveur antérieures : les auteurs historiques manquants ne sont pas inventés.
 
-Le handler exige un jeton Firebase vérifié avec `email_verified`, `admin` et `adminWorkspaceEditor` vrais. L'allowlist d'emails utilisée par certaines lectures Admin ne suffit pas pour autoriser des écritures collaboratives. Seul un administrateur habilité côté serveur doit attribuer ces claims. Aucun client ne doit écrire directement dans `adminWorkspaceRecords` ; le refus implicite des règles Firestore doit être confirmé dans l'émulateur et après tout changement de règles.
+## Permissions préparées
 
-Le serveur vérifie le type, les champs autorisés, l'identifiant stable et la taille de la charge. L'écriture exige `expectedVersion` et échoue en conflit si une autre version a été enregistrée. Les lectures et l'historique devront être paginés avant l'usage régulier ; un journal d'accès et une politique de rétention des données personnelles du CRM restent à définir.
+Le serveur exige un jeton Firebase vérifié avec `email_verified` et un claim `adminWorkspaceRole` explicite. `owner` et `cofounder` peuvent lire et écrire les registres de travail ; `viewer` peut lire seulement ; `collaborator` est limité aux types listés dans `adminWorkspaceModules`. Le claim Admin sensible (`admin`) ne confère **aucun** rôle de workspace. Aucun rôle n'a été attribué à un compte réel. L'interface Admin V2 actuelle reste protégée par son contrôle Admin existant ; une porte d'accès par rôle et une séparation des modules sensibles sont nécessaires avant d'ouvrir l'interface aux cofondateurs non Admin.
 
-## Migration non destructive
+Les clients Firebase ne peuvent pas écrire directement dans `adminWorkspaceRecords` selon les règles actuelles, inchangées. Les handlers `listAdminWorkspaceRecords`, `getAdminWorkspaceRecord`, `getAdminWorkspaceHistory` et `putAdminWorkspaceRecord` sont routés dans `functions/src/index.ts` uniquement si `ADMIN_WORKSPACE_API_ENABLED=true` côté Functions. Cette variable est absente par défaut. Le drapeau client `VITE_ADMIN_V2_SHARED_WORKSPACE` est également absent par défaut. Les écrans CRM, Roadmap, Expérimentations, Knowledge Hub, Hypothèses et Décisions indiquent donc correctement que leurs données restent locales.
 
-1. Dans Connections, relire l'inventaire local puis télécharger une sauvegarde JSON explicite. L'export ne contient que les quatre clés Admin V2 ciblées et les champs attendus ; il peut contenir des données personnelles et doit être conservé de façon privée.
-2. Vérifier les entrées rejetées, les identifiants, les auteurs et les dates manquants. Aucun statut ni auteur historique ne doit être inventé.
-3. En environnement de test seulement, comparer chaque identifiant avec la collection cible. Créer uniquement les documents absents avec `expectedVersion: 0`. Pour `knowledge`, répartir les versions locales dans la sous-collection d'historique avant import ; le handler refuse un tableau `versions` dans le document courant. Ne jamais remplacer automatiquement un document distant existant.
-4. Vérifier les versions, les conflits, les droits et la lecture croisée entre deux comptes habilités. Garder les clés locales intactes après import ; marquer les enregistrements migrés séparément seulement après contrôle humain.
-5. Présenter le résultat, les règles éventuelles, les claims et les parcours testés avant d'activer la route API ou d'écrire en production.
+## Migration et restauration
 
-## Registre d'agents
+`prepareAdminMigration` inventorie les quatre clés F3 et exporte un JSON filtré. `validateAdminBackup` vérifie le schéma, les identifiants, les types, les champs autorisés, la taille et les doublons. Connections affiche un aperçu des entrées absentes, identiques et conflictuelles. `restoreAdminBackup` n'ajoute que les entrées absentes, laisse les conflits inchangés et écrit un journal local ; si l'écriture du journal échoue, les ajouts de cette opération sont annulés. Les clés locales ne sont jamais effacées automatiquement. Aucun import vers Firestore n'a été déclenché.
 
-Recherche en lecture seule le 5 décembre 2026 : `docs/agents.md` et `.claude/agents/` documentent trois agents locaux (QA, Product, Launch). Le chantier `vuvio-ai-environment/agents/` contient d'autres profils et un index historique. Les rapports `docs/ops/admin-audit/ADMIN_V2_PHASE_C_PROGRESS.md` et `ADMIN_AUDIT_PROGRESS.md` existent. Aucun registre commun de chantiers Claude Code / Codex, avec schéma et source canonique identifiés, n'a été trouvé. Aucun de ces fichiers ni aucune configuration d'agents n'est chargé dans le navigateur Admin V2.
+## Validation acquise
+
+- Node applicatif 20.20.2 : compilation Functions réussie après installation ciblée des dépendances Functions ; trois tests du modèle serveur et cinq tests du client couvrent rôles, versions, file hors ligne, conflit et réponse réseau tardive. Les tests de migration couvrent doublons, conflits et rollback local.
+- Projet émulé `demo-vuvio-f5`, Auth 19099 et Firestore 18080 : création et modification d'une fiche fictive, lecture par deux comptes distincts, refus sans rôle, refus d'écriture Lecture seule, conflit 409, historique de deux versions et refus `PERMISSION_DENIED` d'une écriture directe du SDK client avec les règles du dépôt. L'émulateur éphémère s'est arrêté avec code 0.
+- Chrome authentifié : mode local visible dans CRM, Roadmap, Expérimentations, Knowledge Hub, Hypothèses, Décisions, Connections et Overview ; aucune publication réelle. Les captures F5 sont dans `docs/ops/admin-audit/`.
+
+Les tests de conflit visuel avec deux navigateurs, de réseau interrompu dans l'interface et de migration vers un backend isolé restent à faire. Le code du client partagé n'est pas activé dans cette branche.
+
+## Revue requise avant activation
+
+1. Revoir la politique d'accès : identités exactes, rôle de chaque fondateur, modules Collaborateur, séparation des pages sensibles et processus d'attribution/révocation des claims. Aucun droit ne doit être attribué automatiquement.
+2. Ajouter et tester le routage API `GET /admin/workspace/records?kind=`, `GET/PUT /admin/workspace/records/{id}` et `GET /admin/workspace/records/{id}/versions` en décodant l'ID une seule fois. Rejouer les tests des refus et des conflits sur les routes HTTP réelles.
+3. Revoir la rétention des données personnelles du CRM, la pagination UI, l'historique des commentaires et l'audit d'accès. Vérifier la compatibilité Functions Node 22 séparément du Node 20 applicatif.
+4. Activer le drapeau seulement dans un environnement isolé, créer deux comptes de test autorisés et vérifier Chrome sur deux sessions, le mode hors ligne, la reconnexion, l'export, la migration sans doublon et la résolution de conflit.
+5. Présenter les résultats et obtenir une validation explicite avant toute route ou écriture en production.
+
+Rollback préparé : remettre `ADMIN_WORKSPACE_API_ENABLED=false` et désactiver `VITE_ADMIN_V2_SHARED_WORKSPACE` ; les copies locales et leur sauvegarde restent intactes. Ne supprimer ni `adminWorkspaceRecords` ni les clés locales pendant le rollback. Révoquer les claims de test attribués dans l'environnement isolé. Aucun déploiement n'est réalisé par cette phase.
