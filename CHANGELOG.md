@@ -6,6 +6,34 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-07 — Admin V2 Phase C : Team & Permissions, entrée Settings, plan production
+
+Branche `feat/admin-v2-phase-c`. Reprise du chantier F5 après `4354ef7d`.
+
+**Team & Permissions (`AdminV2Team.jsx`)**
+- Nouvelle page sensitiveAdmin-only avec 3 membres définis : Alexandre (Owner + Admin), Cécilia (Co-Founder), Douglas (Technical Collaborator).
+- Matrice de permissions interactive par rôle × module (toutes combinaisons visibles).
+- Détail par membre : accès module par module, instructions d'attribution des claims Firebase.
+- Notes de sécurité pré-activation : assets Vite docs bundle, règles Firestore users.
+- Module `team` ajouté à `adminModules` dans `permissions.js` (réservé sensitiveAdmin).
+- Ajouté dans la navigation Admin V2 (groupe Administration · Membres).
+
+**Entrée depuis Settings**
+- Lien `Admin V2` ajouté dans `SettingsPage.jsx` pour les comptes allowlist, au-dessus de l'Admin console existant.
+
+**Plan de mise en production**
+- `docs/ops/admin-audit/ADMIN_V2_PRODUCTION_PLAN.md` créé.
+- Deux niveaux distincts : déploiement initial (pages locales, sans backend partagé) et activation workspace partagé (checklist sécurité, attribution claims, rollback).
+- Checklist complète avant chaque déploiement documentée.
+
+**Validation**
+- `npx vite build` PASS (57 s, 2949 modules).
+- `permissions.test.js` 3/3 PASS.
+- Vite dev server `localhost:5192` répond HTTP 200.
+- Commits : `266bfff0`, `61b5b7ec`.
+
+---
+
 ## 2026-11-24 — Réconciliation dev, tests automatisés et Node Catalina
 
 Branche locale `dev` synchronisée en fast-forward sur `origin/dev` dans le worktree dédié `/private/tmp/vuvio-dev-synced`. Les deux pointes étaient `7fa9665` après synchronisation. Les worktrees des autres branches, les stashes et les fichiers non suivis du checkout principal ont été préservés.

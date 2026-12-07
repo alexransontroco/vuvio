@@ -33,6 +33,7 @@ function PublicLiveRoute() {
 import ProtectedRoute, { PublicOnlyRoute } from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import { isAdminEmail } from './constants/adminEmails.js';
+import AdminV2Access from './routes/AdminV2Access.jsx';
 
 const ConversationPage    = lazy(() => import('./routes/ConversationPage.jsx'));
 const WatchPage           = lazy(() => import('./routes/WatchPage.jsx'));
@@ -77,6 +78,7 @@ const AdminInvestorCrmPage = lazy(() => import('./routes/AdminInvestorCrmPage.js
 const AdminMarketingPage   = lazy(() => import('./routes/AdminMarketingPage.jsx'));
 const AdminBusinessPage    = lazy(() => import('./routes/AdminBusinessPage.jsx'));
 const AdminRealtimeTestPage = lazy(() => import('./routes/AdminRealtimeTestPage.jsx'));
+const AdminV2Page = lazy(() => import('./routes/AdminV2Page.jsx'));
 const CreatorStatsPage     = lazy(() => import('./routes/CreatorStatsPage.jsx'));
 const PrivacySettingsPage  = lazy(() => import('./routes/PrivacySettingsPage.jsx'));
 const DesktopLayout       = lazy(() => import('./components/desktop/DesktopLayout.jsx'));
@@ -108,13 +110,9 @@ function Lazy({ component: Component }) {
 function AdminRoute({ children }) {
   const { user, authLoading } = useAuth();
   const location = useLocation();
-  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-  const isLocalDev = import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(hostname);
-  const isAdmin = isLocalDev || isAdminEmail(user?.email);
-
-  if (authLoading && !isLocalDev) return null;
-  if (!user && !isLocalDev) return <Navigate to="/login" state={{ returnTo: location.pathname }} replace />;
-  if (!isAdmin) return <Navigate to="/watch" replace />;
+  if (authLoading) return <RouteFallback />;
+  if (!user) return <Navigate to="/login" state={{ returnTo: location.pathname }} replace />;
+  if (!isAdminEmail(user.email)) return <Navigate to="/watch" replace />;
 
   return children;
 }
@@ -162,6 +160,7 @@ export default function App() {
       <Route path="/admin/marketing" element={<AdminRoute><Lazy component={AdminMarketingPage} /></AdminRoute>} />
       <Route path="/admin/analytics" element={<AdminRoute><Lazy component={AnalyticsPage} /></AdminRoute>} />
       <Route path="/admin/realtime-test" element={<AdminRoute><Lazy component={AdminRealtimeTestPage} /></AdminRoute>} />
+      <Route path="/admin-v2/*" element={<AdminV2Access><Lazy component={AdminV2Page} /></AdminV2Access>} />
 
       {/* ── Auth pages (redirect if already logged in) ── */}
       <Route

@@ -1,0 +1,161 @@
+{
+  "sourceBranch": "feat/pitch-factory",
+  "sourceCommit": "4b4c612",
+  "inco": [
+    {
+      "number": 1,
+      "title": "Le monde invisible",
+      "duration": "0:30",
+      "script": "« Je vais vous parler de personnes qui font des choses extraordinaires que personne ne voit. Un boulanger qui commence sa nuit à 3h du matin. Un luthier qui assemble un instrument depuis son atelier en Bretagne. Un guide qui traverse Tbilissi sous la pluie avec son groupe. Ces moments existent. Ils ont de la valeur. Et ils disparaissent. Vuvio est né de cette observation. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 2,
+      "title": "Trois problèmes, pas un",
+      "duration": "0:35",
+      "script": "« Premier problème : les plateformes existantes ont créé un modèle où partager quelque chose, c'est d'abord se mettre en scène. Monter une vidéo, construire une image, trouver une accroche. Résultat — des milliers de personnes qui ont quelque chose à montrer ne le font pas. Elles ne se reconnaissent pas dans la figure de l'influenceur.\n\nDeuxième problème : des savoir-faire disparaissent. Pas parce que personne ne veut les voir — mais parce qu'il n'existe pas de format simple pour les partager en direct, depuis l'activité elle-même.\n\nTroisième problème : l'accès à l'expérience est inégal. Observer un maître artisan, découvrir un métier, comprendre une pratique — ça reste conditionné par la géographie et les moyens. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 3,
+      "title": "La solution Vuvio",
+      "duration": "0:35",
+      "script": "« Vuvio est une plateforme de live POV — point de vue subjectif. Vous ouvrez l'app, vous voyez ce que font des gens, depuis leurs yeux, depuis leur activité, depuis leur métier. Pas leur visage. Ce qu'ils font.\n\nTrois choix de design qui ne sont pas des accidents.\n\nLe format POV met l'activité au centre, pas la personnalité. Le créateur n'a pas besoin de se transformer en présentateur.\n\nLe Globe permet de découvrir des lives par la géographie, pas par un algorithme de popularité. Un artisan en zone rurale est aussi visible qu'un créateur parisien.\n\nEt regarder un live ne nécessite pas de créer un compte. Zéro friction pour le spectateur. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 4,
+      "title": "Le produit en direct",
+      "duration": "0:30",
+      "script": "« Sur la WatchPage, vous êtes dans le live. Vous voyez ce que voit le créateur. Vous pouvez poser une question directement — il vous répond en direct, dans son activité.\n\nSur le Globe, vous naviguez sur une carte du monde. Chaque point lumineux est un live en cours. Vous cliquez, vous entrez. Pas d'algorithme, pas de recommandation, pas de compte requis. Juste une carte et ce qui se passe dessus en ce moment. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 5,
+      "title": "Les bénéficiaires",
+      "duration": "0:30",
+      "script": "« Trois profils principaux.\n\nL'artisan ou le professionnel invisible — boulanger, céramiste, guide, sommelier. Il a un savoir-faire. Il n'a pas envie de devenir une personnalité numérique. Vuvio lui offre un format où l'activité suffit.\n\nLe jeune en orientation ou en reconversion. Pas la fiche ONISEP — voir quelqu'un travailler pour de vrai, en 15 minutes, depuis son téléphone.\n\nLe curieux géographiquement éloigné. Celui qui n'a pas accès à ces expériences parce qu'il est loin, parce que ça coûte, parce que ça demande un réseau. Le Globe est fait pour lui. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 6,
+      "title": "Impact social & ODD",
+      "duration": "0:40",
+      "script": "« Notre théorie du changement tient en trois phrases.\n\nDes savoirs et des pratiques sont invisibles parce que les formats disponibles excluent ceux qui ne veulent pas se mettre en scène. Vuvio crée un format centré sur l'activité, accessible sans friction. À terme, plus de personnes peuvent transmettre ce qu'elles savent — et plus de personnes peuvent y accéder depuis n'importe où.\n\nTrois ODD nous correspondent directement.\n\nODD 4 — Éducation : l'observation directe de professionnels en activité est une forme d'apprentissage informel que les formats scolaires ne couvrent pas.\n\nODD 8 — Travail décent : donner aux artisans et micro-entrepreneurs un canal de visibilité numérique simple, sans coût de production.\n\nODD 10 — Inégalités : l'accès sans compte, le Globe non algorithmique et le format sans mise en scène sont trois mécanismes de réduction des barrières structurelles.\n\nJe veux être honnête : nous sommes en phase pré-traction. Ces connexions sont des intentions de design et des hypothèses mesurables — pas encore des résultats prouvés. Nous avons défini cinq indicateurs précis pour les tester dès la bêta. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 7,
+      "title": "Où en sommes-nous",
+      "duration": "0:30",
+      "script": "« Le produit est fonctionnel et déployé. Watch, Globe, live POV, Q&A en direct, replay, profils créateurs — tout est opérationnel.\n\n[À COMPLÉTER : chiffres réels — inscrits, lives effectués, créateurs actifs]\n\nNous recrutons nos premiers créateurs pilotes — des personnes avec une activité réelle et une petite communauté existante, pour tester le format dans des conditions réelles.\n\nEt nous venons d'être sélectionnés à La Prépa French Tech Grand Paris depuis le 16 novembre 2026. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 8,
+      "title": "L'équipe",
+      "duration": "0:30",
+      "script": "« Alexandre Ranson — franco-américain. Formation en informatique, parcours international, expérience dans l'industrie musicale et la production à New York. J'ai construit Vuvio de A à Z : produit, technologie, infrastructure, UX. C'est l'expérience d'avoir été musicien — de vivre quelque chose en coulisses que le public ne voit jamais — qui a planté l'intuition de Vuvio.\n\nCécilia Ranson — cofondatrice. Expérience en marketing, stratégie et développement de marché, notamment chez leboncoin — une marketplace biface avec exactement le même problème de cold start que nous. Elle pilote le positionnement, les partenariats, l'acquisition et la structuration économique. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    },
+    {
+      "number": 9,
+      "title": "Ce que nous demandons à INCO",
+      "duration": "0:40",
+      "script": "« Nous ne cherchons pas uniquement un accompagnement. Nous cherchons une communauté qui partage la conviction que la technologie peut remettre en valeur ce que les humains font de leur mieux.\n\nConcrètement, nous demandons à INCO quatre choses.\n\nUn réseau — des contacts dans l'artisanat, l'éducation, le tourisme durable, les associations territoriales. Des portes vers les créateurs qui correspondent à ce que Vuvio veut être.\n\nDes mentors avec une expérience de l'impact social mesurable — pour nous aider à construire des indicateurs crédibles et une théorie du changement rigoureuse.\n\nUn appui à la structuration — juridique, financière, pour que nous puissions avancer sans nous perdre dans ce que nous ne maîtrisons pas encore.\n\nEt une visibilité — auprès d'acteurs qui croient que rendre visible l'invisible est une mission qui mérite d'exister.\n\nMerci. »",
+      "source": "docs/pitch-factory/PITCH-INCO-5MIN.md"
+    }
+  ],
+  "frenchTech20": [
+    {
+      "number": 1,
+      "title": "Couverture",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 2,
+      "title": "L'instant déclencheur",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 3,
+      "title": "Problème double face",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 4,
+      "title": "Pourquoi maintenant",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 5,
+      "title": "Le produit Vuvio",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 6,
+      "title": "Démonstration produit",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 7,
+      "title": "Différenciation honnête",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 8,
+      "title": "Stack technique",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 9,
+      "title": "2 personas prioritaires",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 10,
+      "title": "Sizing marché bottom-up",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 11,
+      "title": "Concurrence honnête",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 12,
+      "title": "Business model",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 13,
+      "title": "Métriques réelles",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 14,
+      "title": "Go-to-market",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 15,
+      "title": "L'équipe",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 16,
+      "title": "Roadmap 6 mois",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 17,
+      "title": "Financement et besoins",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    },
+    {
+      "number": 18,
+      "title": "Vision long terme + clôture",
+      "source": "docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md"
+    }
+  ]
+}
