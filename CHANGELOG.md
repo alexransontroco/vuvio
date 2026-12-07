@@ -6,6 +6,39 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-06 — Onboarding V2 — Corrections Visuelles & Responsive Mobile/Desktop
+
+Restauration CSS complète depuis Vuvio-Lab + corrections des problèmes visuels identifiés + véritable adaptation responsive desktop.
+
+**Problème 1: Espaces Vides Éliminés**
+- `.ob-body__inner` avait `min-height: 100%` → changé à `min-height: auto`
+- Résultat: Contenu démarre immédiatement après header sans whitespace artificiel
+
+**Problème 2: Responsive Design Ajouté**
+- 3 breakpoints media queries: 480px (tablets), 1024px (desktop), 1440px (large)
+- Mobile (base): 560px max-width, 3-col grilles, 28px titles
+- Tablets (480px+): 540px max-width, marges augmentées
+- Desktop (1024px+): 900px max-width, 4-col grilles, 32px titles, padding 20px 40px
+- Large (1440px+): 1100px max-width, 5-col grilles, padding 24px 60px
+
+**Vérifications & Build**
+- Build Vite réussi (2887 modules, 0 erreurs)
+- Traductions FR/EN complètes et vérifiées
+- CSS Grid 3-row (auto 1fr auto) inchangé
+- Animations Framer Motion inchangées
+- Firebase/Auth intacts
+
+**Fichiers Modifiés**
+- `src/styles/pages/onboarding.css` (+108, -4): Suppression min-height: 100%, ajout 3 media queries
+
+**État Final**
+- ✅ Pas de commits créés
+- ✅ main/dev intouchées
+- ✅ Serveur dev actif: http://localhost:5173/experimental/onboarding
+- ✅ Prêt pour tests visuels manuels (mobile 375×812, desktop 1440×900)
+
+---
+
 ## 2026-11-23 — Pause / Resume Live — Étapes A (audit) + B (démo UX)
 
 Implémentation de la fonctionnalité Pause / Resume live en deux étapes : audit technique complet + démo UX isolée derrière un feature flag.

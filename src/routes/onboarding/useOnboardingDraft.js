@@ -155,6 +155,13 @@ export function useOnboardingDraft(user, userProfile) {
     setDraft((prev) => ({ ...prev, selectedEquipment: prev.selectedEquipment.filter((e) => e.id !== id) }));
   }, []);
 
+  const updateEquipment = useCallback((id, patch) => {
+    setDraft((prev) => ({
+      ...prev,
+      selectedEquipment: prev.selectedEquipment.map((e) => e.id === id ? { ...e, ...patch } : e),
+    }));
+  }, []);
+
   const hasEquipment = useCallback(
     (brand, model) => {
       const key = `${(brand || '').toLowerCase()}|${(model || '').toLowerCase()}`;
@@ -179,6 +186,7 @@ export function useOnboardingDraft(user, userProfile) {
     addCustomActivity,
     addEquipment,
     removeEquipment,
+    updateEquipment,
     hasEquipment,
     reset,
   };

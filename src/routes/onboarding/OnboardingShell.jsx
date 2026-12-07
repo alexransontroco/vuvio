@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -45,6 +45,7 @@ export default function OnboardingShell() {
     addCustomActivity,
     addEquipment,
     removeEquipment,
+    updateEquipment,
     hasEquipment,
     reset,
   } = useOnboardingDraft(user, userProfile);
@@ -52,6 +53,13 @@ export default function OnboardingShell() {
   const [direction, setDirection] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [equipmentPanelOpen, setEquipmentPanelOpen] = useState(false);
+
+  const bodyRef = useRef(null);
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [draft.step]);
 
   const companionState = getCompanionState(draft);
   const companionMsg = companionState ? t(companionState.messageKey, companionState.params || {}) : null;
@@ -176,8 +184,10 @@ export default function OnboardingShell() {
       break;
     case 3: {
       ctaLabel = t('onboarding.ctaContinue');
-      ctaSecondaryLabel = t('onboarding.equipment.skipCta');
-      ctaSecondaryHandler = goNext;
+      if (draft.selectedEquipment.length === 0) {
+        ctaSecondaryLabel = t('onboarding.equipment.skipCta');
+        ctaSecondaryHandler = goNext;
+      }
       break;
     }
     case 5:
@@ -207,7 +217,9 @@ export default function OnboardingShell() {
           draft={draft}
           addEquipment={addEquipment}
           removeEquipment={removeEquipment}
+          updateEquipment={updateEquipment}
           hasEquipment={hasEquipment}
+          onPanelOpenChange={setEquipmentPanelOpen}
         />
       );
       break;
@@ -246,7 +258,7 @@ export default function OnboardingShell() {
         </div>
       )}
 
-      <main className="ob-body">
+      <main className="ob-body" ref={bodyRef}>
         <div className="ob-companion-host">
           <VuvioCompanionMessage
             message={companionMsg}
@@ -270,7 +282,7 @@ export default function OnboardingShell() {
         </AnimatePresence>
       </main>
 
-      <footer className="ob-cta">
+      <footer className={`ob-cta${equipmentPanelOpen ? ' ob-cta--hidden' : ''}`}>
         {error ? <p className="ob-cta__error" role="alert">{error}</p> : null}
         <button type="button" className="ob-cta__btn" onClick={ctaHandler} disabled={ctaDisabled}>
           {busy ? (

@@ -8,8 +8,8 @@ const MAX_BIO = 160;
 export default function StepBio({ draft, patch }) {
   const { t } = useTranslation();
   const suggestions = useMemo(
-    () => suggestionsForCategories(draft.selectedCategories),
-    [draft.selectedCategories],
+    () => suggestionsForCategories(draft.selectedCategories, draft.activities),
+    [draft.selectedCategories, draft.activities],
   );
 
   const apply = (key) => patch({ bio: t(`onboarding.bio.suggestions.${key}`) });
@@ -29,7 +29,7 @@ export default function StepBio({ draft, patch }) {
           onChange={(e) => patch({ bio: e.target.value.slice(0, MAX_BIO) })}
           placeholder={t('onboarding.bio.placeholder')}
           maxLength={MAX_BIO}
-          rows={5}
+          rows={3}
         />
         <p className="ob-bio__counter">{draft.bio.length} / {MAX_BIO}</p>
       </div>

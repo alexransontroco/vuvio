@@ -16,17 +16,45 @@ export const BIO_SUGGESTION_KEYS_BY_CATEGORY = {
   energy: 'energy',
 };
 
-export const BIO_FALLBACK_KEYS = ['outdoor', 'music', 'crafts'];
+// Activities → bio key when no matching category exists
+const BIO_KEY_BY_ACTIVITY = {
+  Cooking: 'food',
+  Drawing: 'crafts',
+  Work: 'crafts',
+  Construction: 'crafts',
+  Hiking: 'outdoor',
+  Walking: 'outdoor',
+  Bicycle: 'cycling',
+  'Mountain bike': 'cycling',
+  Drone: 'aviation',
+  Airplane: 'aviation',
+  Paragliding: 'aviation',
+  Sailing: 'sailing',
+  Surfing: 'watersports',
+  Kayaking: 'watersports',
+  Fishing: 'fishing',
+  Agriculture: 'farming',
+  Transport: 'transport',
+  Music: 'music',
+};
 
-export function suggestionsForCategories(selectedCategories = []) {
-  const keys = selectedCategories
+export function suggestionsForCategories(selectedCategories = [], activities = []) {
+  // 1. map selected categories
+  const fromCategories = selectedCategories
     .map((id) => BIO_SUGGESTION_KEYS_BY_CATEGORY[id])
     .filter(Boolean);
-  const uniq = [...new Set(keys)];
-  if (uniq.length >= 3) return uniq.slice(0, 3);
-  for (const fallback of BIO_FALLBACK_KEYS) {
-    if (uniq.length >= 3) break;
-    if (!uniq.includes(fallback)) uniq.push(fallback);
+
+  // 2. add keys derived from activities (avoid duplicates)
+  const fromActivities = activities
+    .map((a) => BIO_KEY_BY_ACTIVITY[a])
+    .filter(Boolean);
+
+  const combined = [...new Set([...fromCategories, ...fromActivities])];
+
+  // 3. Only use generic fallbacks when nothing was matched at all
+  if (combined.length === 0) {
+    return ['outdoor', 'music', 'crafts'];
   }
-  return uniq.slice(0, 3);
+
+  return combined.slice(0, 3);
 }
