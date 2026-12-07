@@ -58,4 +58,17 @@ describe('shared workspace synchronization', () => {
     expect(versions).toEqual([0, 2]);
     expect(sync.pending()).toEqual({});
   });
+
+  it('does not turn a newer edit into an error when an older request fails', async () => {
+    const storage = memoryStorage();
+    const pendingRequests = [];
+    const sync = createWorkspaceSync({ storage, enabled: true, isOnline: () => true, transport: { put: () => new Promise((resolve, reject) => pendingRequests.push({ resolve, reject })) } });
+    const first = sync.save({ kind: 'roadmap', legacyId: 'A01', data: { status: 'À vérifier' } });
+    const second = sync.save({ kind: 'roadmap', legacyId: 'A01', data: { status: 'En cours' } });
+    pendingRequests[0].reject(new Error('Network'));
+    expect((await first).status).toBe('unsaved');
+    expect(sync.pending()['roadmap:A01'].data.status).toBe('En cours');
+    pendingRequests[1].resolve({ version: 1 });
+    expect((await second).status).toBe('synced');
+  });
 });

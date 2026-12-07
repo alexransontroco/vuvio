@@ -43,6 +43,7 @@ export function createWorkspaceSync({ storage, transport, enabled = sharedWorksp
       onState(id, 'unsaved');
       return { id, status: 'unsaved', remote };
     } catch (error) {
+      if (pending()[id]?.mutationId !== entry.mutationId) { onState(id, 'unsaved'); return { id, status: 'unsaved', error, entry }; }
       const status = error.code === 'conflict' ? 'conflict' : 'error';
       onState(id, status);
       return { id, status, error, entry };
