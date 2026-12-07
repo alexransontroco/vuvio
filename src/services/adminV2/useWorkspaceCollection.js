@@ -8,6 +8,7 @@ export function useWorkspaceCollection(kind) {
   const [status, setStatus] = useState(sharedWorkspaceEnabled ? 'not-checked' : 'local-only');
   const [itemStates, setItemStates] = useState({});
   const [error, setError] = useState('');
+  useEffect(() => { setRecords([]); setStatus(sharedWorkspaceEnabled ? 'not-checked' : 'local-only'); setError(''); }, [kind]);
   const transport = useMemo(() => createWorkspaceTransport(user), [user]);
   const sync = useMemo(() => createWorkspaceSync({ storage: localStorage, transport, onState: (id, value) => setItemStates(current => ({ ...current, [id]: value })) }), [transport]);
   const load = useCallback(async () => {
