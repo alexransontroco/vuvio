@@ -31,9 +31,9 @@ export function createWorkspaceSync({ storage, transport, enabled = sharedWorksp
     const id = recordId(kind, legacyId);
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) throw new Error('Version attendue invalide.');
     const entry = { kind, legacyId, data, expectedVersion, savedLocallyAt: new Date().toISOString(), mutationId: crypto.randomUUID() };
+    if (!enabled) { onState(id, 'local-only'); return { id, status: 'local-only', entry }; }
     writeQueue(storage, { ...pending(), [id]: entry });
     onState(id, 'unsaved');
-    if (!enabled) { onState(id, 'local-only'); return { id, status: 'local-only', entry }; }
     if (!isOnline()) { onState(id, 'offline'); return { id, status: 'offline', entry }; }
     onState(id, 'saving');
     try {

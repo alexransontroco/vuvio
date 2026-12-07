@@ -7,12 +7,12 @@ const memoryStorage = () => {
 };
 
 describe('shared workspace synchronization', () => {
-  it('keeps a durable local draft while sharing is disabled', async () => {
+  it('does not queue a local draft for a future automatic upload while sharing is disabled', async () => {
     const storage = memoryStorage();
     const sync = createWorkspaceSync({ storage, transport: { put: () => { throw new Error('should not call'); } }, enabled: false });
     const result = await sync.save({ kind: 'roadmap', legacyId: 'A01', data: { status: 'En cours' } });
     expect(result.status).toBe('local-only');
-    expect(sync.pending()['roadmap:A01'].data.status).toBe('En cours');
+    expect(sync.pending()).toEqual({});
   });
 
   it('preserves edits on conflict and does not overwrite the remote version', async () => {
