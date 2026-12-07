@@ -45,6 +45,7 @@ import { notifyNewMessage } from './notifications/notifyNewMessage.js';
 import { deleteOwnAccount } from './users/deleteOwnAccount.js';
 import { syncFinancialDataHandler, getFinancialDataHandler } from './admin/syncFinancialDataHandler.js';
 import { getReplayDownload } from './streams/getReplayDownload.js';
+import { getAdminWorkspaceRecord, getAdminWorkspaceHistory, listAdminWorkspaceRecords, putAdminWorkspaceRecord } from './admin/adminWorkspaceHandlers.js';
 import { deleteReplay, retryPendingReplayDeletions } from './streams/deleteReplay.js';
 
 function pathParts(path = '') {
@@ -54,7 +55,7 @@ function pathParts(path = '') {
 function sendCors(res: { set: (key: string, value: string) => void }) {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, cf-webhook-signature, webhook-signature, x-cloudflare-signature');
-  res.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
 }
 
 export const api = onRequest({
@@ -115,6 +116,16 @@ export const api = onRequest({
     // Admin financial routes
     if (req.method === 'POST' && parts[0] === 'admin' && parts[1] === 'financial' && parts[2] === 'sync') return await syncFinancialDataHandler(req, res);
     if (req.method === 'GET' && parts[0] === 'admin' && parts[1] === 'financial' && parts[2] === 'data') return await getFinancialDataHandler(req, res);
+
+    if (process.env.ADMIN_WORKSPACE_API_ENABLED === 'true' && parts[0] === 'admin' && parts[1] === 'workspace' && parts[2] === 'records') {
+      const kind = req.query.kind;
+      if (req.method === 'GET' && parts.length === 3) return await listAdminWorkspaceRecords(req, res, typeof kind === 'string' ? kind : '');
+      let recordId = '';
+      try { recordId = decodeURIComponent(parts[3] || ''); } catch { throw new ApiError('bad_request', 'Invalid workspace record ID'); }
+      if (req.method === 'GET' && parts.length === 5 && parts[4] === 'versions') return await getAdminWorkspaceHistory(req, res, recordId);
+      if (req.method === 'GET' && parts.length === 4) return await getAdminWorkspaceRecord(req, res, recordId);
+      if (req.method === 'PUT' && parts.length === 4) return await putAdminWorkspaceRecord(req, res, recordId);
+    }
 
     // Highlight generation routes
     if (req.method === 'POST' && parts[0] === 'lives' && parts[2] === 'highlight') return await requestHighlight(req, res, parts[1]);
