@@ -38,4 +38,11 @@ describe('Admin V2 local backup', () => {
     expect(restoreAdminBackup(backup, target).status).toBe('error');
     expect(target.getItem('vuvio-admin-v2-roadmap-tracking')).toBeNull();
   });
+
+  it('refuses to replace an unreadable existing local store', () => {
+    const backup = prepareAdminMigration(memoryStorage({ 'vuvio-admin-v2-roadmap-tracking': JSON.stringify({ A01: { status: 'Testé' } }) }));
+    const target = memoryStorage({ 'vuvio-admin-v2-roadmap-tracking': '{broken-json' });
+    expect(restoreAdminBackup(backup, target).status).toBe('invalid');
+    expect(target.getItem('vuvio-admin-v2-roadmap-tracking')).toBe('{broken-json');
+  });
 });

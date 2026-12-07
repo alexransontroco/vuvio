@@ -53,10 +53,19 @@ export function previewAdminBackup(input, storage) {
   const backup = validateAdminBackup(input);
   if (!backup.valid) return { ...backup, create: [], duplicates: [], conflicts: [] };
   const create = [], duplicates = [], conflicts = [];
+  const existingStores = {};
+  const issues = [];
+  for (const store of localAdminStores) {
+    const raw = storage.getItem(store.key);
+    if (raw === null) { existingStores[store.key] = store.shape === 'array' ? [] : {}; continue; }
+    try { existingStores[store.key] = JSON.parse(raw); } catch { issues.push(`${store.key} : données locales illisibles, restauration interrompue`); continue; }
+    const value = existingStores[store.key];
+    if (store.shape === 'array' ? !Array.isArray(value) : !value || typeof value !== 'object' || Array.isArray(value)) issues.push(`${store.key} : format local inattendu, restauration interrompue`);
+  }
+  if (issues.length) return { ...backup, valid: false, issues, create, duplicates, conflicts };
   for (const record of backup.records) {
     const store = localAdminStores.find(item => item.kind === record.kind);
-    let current;
-    try { current = JSON.parse(storage.getItem(store.key)); } catch { current = null; }
+    const current = existingStores[store.key];
     const existing = store.shape === 'array' ? (Array.isArray(current) ? current.find(item => item.id === record.legacyId) : null) : current && typeof current === 'object' && !Array.isArray(current) ? current[record.legacyId] : null;
     if (!existing) create.push(record);
     else if (JSON.stringify(pick(existing, fields[record.kind])) === JSON.stringify(record.data)) duplicates.push(record);
