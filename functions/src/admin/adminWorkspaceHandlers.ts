@@ -3,61 +3,87 @@ import type { Response } from 'express';
 import { authenticateUser } from '../middleware/authenticateUser.js';
 import { db } from '../shared/firestore.js';
 import { ApiError, sendError } from '../shared/errors.js';
+import { isWorkspaceKind, parseWorkspaceWrite, recordIdFor, workspaceAccess, WorkspaceModelError, type WorkspaceKind } from './adminWorkspaceModel.js';
 
-const allowedFields = {
-  investor: ['name', 'organization', 'email', 'status', 'notes', 'nextAction', 'dueDate', 'createdAt', 'updatedAt', 'history'],
-  roadmap: ['status', 'priority', 'branch', 'tests', 'blocker', 'nextAction', 'updatedAt'],
-  experiment: ['status', 'priority', 'branch', 'tests', 'blocker', 'nextAction', 'updatedAt'],
-  knowledge: ['content', 'validationStatus', 'author', 'updatedAt', 'source', 'relatedDocuments', 'consumers'],
-} as const;
-type RecordKind = keyof typeof allowedFields;
+const records = () => db.collection('adminWorkspaceRecords');
 
-async function editor(req: Request) {
+function kindFromId(recordId: string): WorkspaceKind {
+  const split = recordId.indexOf(':');
+  const kind = recordId.slice(0, split);
+  if (split < 1 || !isWorkspaceKind(kind)) throw new ApiError('bad_request', 'Unknown record kind');
+  let legacyId: string;
+  try { legacyId = decodeURIComponent(recordId.slice(split + 1)); } catch { throw new ApiError('bad_request', 'Invalid record ID'); }
+  if (recordIdFor(kind, legacyId) !== recordId) throw new ApiError('bad_request', 'Invalid record ID');
+  return kind;
+}
+
+async function authorized(req: Request, kind: WorkspaceKind, operation: 'read' | 'write') {
   const identity = await authenticateUser(req);
-  if (identity.token.email_verified !== true || identity.token.admin !== true || identity.token.adminWorkspaceEditor !== true) throw new ApiError('forbidden', 'Workspace editor claim required');
+  workspaceAccess(identity.token as unknown as Record<string, unknown>, kind, operation);
   return identity.uid;
 }
 
-function parseBody(body: unknown) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError('bad_request', 'Record body required');
-  const input = body as Record<string, unknown>;
-  if (typeof input.kind !== 'string' || !(input.kind in allowedFields)) throw new ApiError('bad_request', 'Unknown record kind');
-  const kind = input.kind as RecordKind;
-  if (typeof input.legacyId !== 'string' || !input.legacyId || input.legacyId.length > 200) throw new ApiError('bad_request', 'Stable legacy ID required');
-  if (!Number.isSafeInteger(input.expectedVersion) || (input.expectedVersion as number) < 0) throw new ApiError('bad_request', 'Expected version required');
-  if (!input.data || typeof input.data !== 'object' || Array.isArray(input.data)) throw new ApiError('bad_request', 'Record data required');
-  const data = input.data as Record<string, unknown>;
-  if (Object.keys(data).some(key => !(allowedFields[kind] as readonly string[]).includes(key))) throw new ApiError('bad_request', 'Unexpected record field');
-  if (JSON.stringify(data).length > 120_000) throw new ApiError('bad_request', 'Record too large');
-  return { kind, legacyId: input.legacyId, expectedVersion: input.expectedVersion as number, data };
+function handleError(res: Response, error: unknown) {
+  if (error instanceof WorkspaceModelError) return sendError(res, new ApiError(error.code, error.message));
+  return sendError(res, error);
+}
+
+export async function listAdminWorkspaceRecords(req: Request, res: Response, kind: string) {
+  try {
+    if (!isWorkspaceKind(kind)) throw new ApiError('bad_request', 'Unknown record kind');
+    await authorized(req, kind, 'read');
+    const cursor = req.query.cursor;
+    if (cursor != null && (typeof cursor !== 'string' || !cursor.startsWith(`${kind}:`) || cursor.length > 700)) throw new ApiError('bad_request', 'Invalid cursor');
+    const prefix = `${kind}:`;
+    let query = records().orderBy('__name__').startAt(prefix).endAt(`${prefix}\uf8ff`).limit(51);
+    if (cursor) query = query.startAfter(cursor);
+    const snapshot = await query.get();
+    const page = snapshot.docs.slice(0, 50);
+    res.json({ kind, records: page.map(doc => ({ id: doc.id, ...doc.data() })), nextCursor: snapshot.docs.length > 50 ? page.at(-1)?.id : null });
+  } catch (error) { handleError(res, error); }
 }
 
 export async function getAdminWorkspaceRecord(req: Request, res: Response, recordId: string) {
   try {
-    await editor(req);
-    const snapshot = await db.collection('adminWorkspaceRecords').doc(recordId).get();
+    await authorized(req, kindFromId(recordId), 'read');
+    const snapshot = await records().doc(recordId).get();
     if (!snapshot.exists) throw new ApiError('not_found', 'Record not found');
     res.json({ id: snapshot.id, ...snapshot.data() });
-  } catch (error) { sendError(res, error); }
+  } catch (error) { handleError(res, error); }
+}
+
+export async function getAdminWorkspaceHistory(req: Request, res: Response, recordId: string) {
+  try {
+    await authorized(req, kindFromId(recordId), 'read');
+    const ref = records().doc(recordId);
+    if (!(await ref.get()).exists) throw new ApiError('not_found', 'Record not found');
+    const cursor = req.query.before;
+    if (cursor != null && (!Number.isSafeInteger(Number(cursor)) || Number(cursor) < 1)) throw new ApiError('bad_request', 'Invalid history cursor');
+    let query = ref.collection('versions').orderBy('version', 'desc').limit(51);
+    if (cursor) query = query.startAfter(Number(cursor));
+    const snapshot = await query.get();
+    const page = snapshot.docs.slice(0, 50);
+    res.json({ id: recordId, versions: page.map(doc => doc.data()), nextBefore: snapshot.docs.length > 50 ? page.at(-1)?.data().version : null });
+  } catch (error) { handleError(res, error); }
 }
 
 export async function putAdminWorkspaceRecord(req: Request, res: Response, recordId: string) {
   try {
-    const uid = await editor(req);
-    const input = parseBody(req.body);
-    if (recordId !== `${input.kind}:${encodeURIComponent(input.legacyId)}`) throw new ApiError('bad_request', 'Record ID mismatch');
-    const ref = db.collection('adminWorkspaceRecords').doc(recordId);
+    const input = parseWorkspaceWrite(req.body);
+    if (recordId !== input.id) throw new ApiError('bad_request', 'Record ID mismatch');
+    const uid = await authorized(req, input.kind, 'write');
+    const ref = records().doc(recordId);
     const result = await db.runTransaction(async tx => {
       const current = await tx.get(ref);
       const previousVersion = current.exists ? current.data()?.version : 0;
       if (previousVersion !== input.expectedVersion) throw new ApiError('conflict', 'Record changed since last read', { currentVersion: previousVersion });
       const version = previousVersion + 1;
       const at = new Date().toISOString();
-      const next = { kind: input.kind, legacyId: input.legacyId, data: input.data, version, updatedAt: at, updatedBy: uid, createdAt: current.data()?.createdAt || at };
+      const next = { kind: input.kind, legacyId: input.legacyId, data: input.data, version, status: input.data.status || null, ownerUid: input.data.ownerUid || null, dueDate: input.data.dueDate || null, relatedIds: input.data.relatedIds || [], modules: input.data.modules || [], createdAt: current.data()?.createdAt || at, createdBy: current.data()?.createdBy || uid, updatedAt: at, updatedBy: uid };
       tx.set(ref, next);
       tx.create(ref.collection('versions').doc(String(version).padStart(8, '0')), { data: input.data, version, at, authorUid: uid });
       return next;
     });
     res.json({ id: recordId, ...result });
-  } catch (error) { sendError(res, error); }
+  } catch (error) { handleError(res, error); }
 }
