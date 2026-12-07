@@ -85,7 +85,7 @@ function RevenueChart({ rows }) {
   );
 }
 
-function SheetTable({ title, sheetData }) {
+export function SheetTable({ title, sheetData }) {
   const rows = (sheetData || []).filter((r) => r?.length && r.some((c) => c != null && c !== ''));
   if (!rows.length) return null;
   const colCount = Math.max(...rows.map((r) => r.length));
@@ -121,8 +121,7 @@ function SheetTable({ title, sheetData }) {
 export default function AdminBusinessPage() {
   const { user, authLoading } = useAuth();
   const navigate = useNavigate();
-  const isLocalDev = import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const isAdmin = isLocalDev || isAdminEmail(user?.email);
+  const isAdmin = isAdminEmail(user?.email);
 
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -189,8 +188,8 @@ export default function AdminBusinessPage() {
     );
   };
 
-  if (authLoading && !isLocalDev) return null;
-  if (!user && !isLocalDev) return <Navigate to="/login" replace />;
+  if (authLoading) return null;
+  if (!user) return <Navigate to="/login" replace />;
   if (!isAdmin) return <Navigate to="/watch" replace />;
 
   // Skip title/meta rows at the top of the Dashboard sheet (same as before)

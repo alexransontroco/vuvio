@@ -77,6 +77,7 @@ const buildGroups = (t, userEmail, languageLabel, isAdmin) => [
     id: 'admin',
     title: 'Admin',
     items: [
+      { label: 'Admin V2', value: 'Workspace collaboratif · pilotage unifié', icon: ShieldCheck, to: '/admin-v2' },
       { label: 'Admin console', value: 'Internal tools, docs & analytics', icon: ShieldCheck, to: '/admin' },
       { label: 'Financial dashboard', value: 'Forecast 2027–2029', icon: BriefcaseBusiness, to: '/admin/business' },
     ],

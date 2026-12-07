@@ -1193,6 +1193,8 @@ function LiveLocationGlobe({ live, onOpen }) {
 
 function LiveUserSheet({ live, onClose, onViewProfile, onViewGear, onMessage }) {
   const { t } = useTranslation();
+  const liveUrl = `https://vuvio.app/watch?live=${encodeURIComponent(live.id)}`;
+  const reportUrl = `mailto:hello@vuvio.app?subject=${encodeURIComponent(`Report live ${live.id}`)}&body=${encodeURIComponent(`Live: ${liveUrl}\nReason: `)}`;
 
   return (
     <div className="live-user-sheet" role="dialog" aria-modal="true" aria-label={`Actions for ${live.streamer}`}>
@@ -1216,22 +1218,14 @@ function LiveUserSheet({ live, onClose, onViewProfile, onViewGear, onMessage }) 
           <Backpack size={18} strokeWidth={1.8} />
           Gear
         </button>
-        <button type="button" onClick={onClose}>
-          <UserPlus size={18} strokeWidth={1.8} />
-          {t('common.follow')}
-        </button>
         <button type="button" className="is-message" onClick={onMessage}>
           <MessageCircle size={18} strokeWidth={1.8} />
           {t('common.sendMessage')}
         </button>
-        <button type="button" className="is-danger" onClick={onClose}>
+        <a className="is-danger" href={reportUrl} onClick={onClose}>
           <Flag size={18} strokeWidth={1.8} />
-          {t('common.report')}
-        </button>
-        <button type="button" className="is-danger" onClick={onClose}>
-          <ShieldBan size={18} strokeWidth={1.8} />
-          {t('common.block')}
-        </button>
+          {t('live.reportByEmail')}
+        </a>
       </div>
     </div>
   );

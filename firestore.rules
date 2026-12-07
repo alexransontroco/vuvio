@@ -106,7 +106,8 @@ service cloud.firestore {
         'replayCleanupPending', 'highlightStatus',
         'highlightUrl', 'highlightThumbnailUrl', 'highlightDurationSeconds',
         'endReason', 'currentViewerCount',
-        'liveStatus', 'pauseStartedAt', 'pauseExpectedEndAt'
+        'liveStatus', 'pauseStartedAt', 'pauseExpectedEndAt',
+        'broadcastDurationSeconds', 'totalPausedSeconds', 'pauseCount', 'pauseSegments'
       ];
     }
 
@@ -365,13 +366,19 @@ service cloud.firestore {
 
     // ── Product catalog ────────────────────────────
     match /products/{productId} {
-      // Public product catalog
       allow read: if true;
-
-      // Authenticated users can create/update products (for seeding and management)
-      // In production, restrict to admins only via backend
-      allow create, update: if request.auth != null;
+      allow create, update: if isAdmin();
       allow delete: if false;
+    }
+
+    // ── Admin workspace records (server-only via Admin SDK + Cloud Functions) ──
+    // No client can read or write directly; all access goes through the
+    // authenticated API guarded by adminWorkspaceRole claims.
+    match /adminWorkspaceRecords/{docId} {
+      allow read, write: if false;
+    }
+    match /adminWorkspaceRecords/{docId}/versions/{versionId} {
+      allow read, write: if false;
     }
   }
 }

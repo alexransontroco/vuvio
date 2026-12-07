@@ -39,6 +39,12 @@ export function AuthProvider({ children }) {
 
     const uid = firebaseUser.uid;
     setCurrentAuthUid(uid);
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+      setUserProfile(null);
+      setCurrentUid(uid);
+      setProfileLoading(false);
+      return;
+    }
     console.count('[Auth] loadProfile called');
     console.time('[Auth] profile Firestore read');
     setProfileLoading(true);
@@ -145,21 +151,21 @@ export function AuthProvider({ children }) {
           if (mounted) {
             setUser(firebaseUser);
             analyticsService.setUserId(firebaseUser?.uid ?? null);
-            await loadProfile(firebaseUser);
+            if (!authStateListenerReady) {
+              setAuthLoading(false);
+              authStateListenerReady = true;
+              const elapsed = performance.now() - startTime;
+              console.log(`[Auth] restore session: ${elapsed.toFixed(2)}ms`);
+            }
+            loadProfile(firebaseUser);
 
             // Seed products collection on first auth (background, non-blocking)
-            if (firebaseUser) {
+            if (firebaseUser && !window.location.pathname.startsWith('/admin')) {
               seedProductsCollection().catch(err => {
                 console.error('[Auth] Product seeding error:', err);
               });
             }
 
-            if (!authStateListenerReady) {
-              setAuthLoading(false);
-              const elapsed = performance.now() - startTime;
-              console.log(`[Auth] restore session: ${elapsed.toFixed(2)}ms`);
-            }
-            authStateListenerReady = true;
           }
         }, (err) => {
           console.error('[Auth] onAuthStateChanged error:', err);
@@ -206,7 +212,7 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(async (email, password) => {
     try {
       const firebaseUser = await signInWithEmail(email, password);
-      await loadProfile(firebaseUser);
+      if (!window.location.pathname.startsWith('/admin')) await loadProfile(firebaseUser);
       return { success: true };
     } catch (err) {
       return { success: false, error: parseAuthError(err) };
@@ -216,7 +222,7 @@ export function AuthProvider({ children }) {
   const googleSignIn = useCallback(async () => {
     try {
       const firebaseUser = await signInWithGoogle();
-      await loadProfile(firebaseUser);
+      if (!window.location.pathname.startsWith('/admin')) await loadProfile(firebaseUser);
       return firebaseUser;
     } catch (err) {
       const message = parseAuthError(err);

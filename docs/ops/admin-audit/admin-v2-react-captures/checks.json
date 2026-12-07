@@ -1,0 +1,58 @@
+[
+  {
+    "name": "overview React",
+    "pass": true
+  },
+  {
+    "name": "KPI sans chiffres fictifs",
+    "pass": true
+  },
+  {
+    "name": "période 7 jours",
+    "pass": true
+  },
+  {
+    "name": "ajout action locale",
+    "pass": true
+  },
+  {
+    "name": "menu mobile",
+    "pass": true
+  },
+  {
+    "name": "Pitch Factory",
+    "pass": true
+  },
+  {
+    "name": "INCO documenté",
+    "pass": true
+  },
+  {
+    "name": "éditeur INCO",
+    "pass": true
+  },
+  {
+    "name": "navigation slides",
+    "pass": true
+  },
+  {
+    "name": "ajout slide locale",
+    "pass": true
+  },
+  {
+    "name": "suppression slide locale",
+    "pass": true
+  },
+  {
+    "name": "présentation isolée",
+    "pass": true
+  },
+  {
+    "name": "répétition avec script",
+    "pass": true
+  },
+  {
+    "name": "historique répétition local",
+    "pass": true
+  }
+]

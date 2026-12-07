@@ -73,7 +73,7 @@ const segments = [
   'À écarter / faible priorité',
 ];
 
-const statuses = [
+export const investorStatuses = [
   'À qualifier',
   'Introduction à trouver',
   'Prêt à contacter',
@@ -294,7 +294,7 @@ export default function AdminInvestorCrmPage() {
                 <article>
                   <h3>Statuts recommandés</h3>
                   <div className="crm-chip-grid">
-                    {statuses.map((status) => <span key={status}>{status}</span>)}
+                    {investorStatuses.map((status) => <span key={status}>{status}</span>)}
                   </div>
                 </article>
               </div>
