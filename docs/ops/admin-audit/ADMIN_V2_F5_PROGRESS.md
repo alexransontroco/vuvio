@@ -40,3 +40,15 @@
 - Validation locale : 9 tests Vitest ciblés PASS, syntaxe frontend par esbuild PASS, compilation Functions et 10 tests existants PASS, deux tests HTTP émulateur PASS. Émulateurs arrêtés.
 - Limite de sécurité avant activation : les Markdown techniques sont encore incorporés dans des assets Vite et certaines données `users` sont lisibles par les règles Firestore existantes. Le filtrage de navigation ne protège pas ces ressources. Ne pas donner de rôle Workspace réel tant que la distribution des assets et les règles de lecture des données personnelles ne sont pas revues.
 - Prochaine action : tests Chrome de collaboration à deux sessions sur `demo-vuvio-f52`, puis Connections, activation/rollback et rapport final.
+
+## Session 7 décembre 2026 — Team, Settings, Plan production
+
+- HEAD de reprise : `4354ef7d`. État F5 complet relu.
+- **Team & Permissions** (`AdminV2Team.jsx`) : page sensitiveAdmin-only créée avec 3 membres définis (Alexandre/Owner/sensitiveAdmin, Cécilia/Co-Founder, Douglas/Technical Collaborator), matrice de permissions interactive par rôle×module, détail par membre, instructions d'attribution des claims Firebase, et notes de sécurité pré-activation (assets Vite docs, règles Firestore users). Module `team` ajouté à `adminModules` (réservé Admin).
+- **Navigation** : `team` ("Équipe & Permissions") ajouté dans le groupe Administration · Membres. Import `ShieldAlert` ajouté.
+- **Entrée Settings** : lien `Admin V2` ajouté dans `SettingsPage.jsx` pour les comptes allowlist, au-dessus de l'entrée Admin console existante.
+- **Build** : `npx vite build` PASS (57 s, 2949 modules). `permissions.test.js` 3/3 PASS.
+- **Commit** : `266bfff0`.
+- **Plan de mise en production** créé : `docs/ops/admin-audit/ADMIN_V2_PRODUCTION_PLAN.md` — deux niveaux distincts (déploiement initial sans backend partagé, activation workspace avec checklist complète et rollback).
+- **Tests Chrome 2 sessions** : scénario HTTP déjà couvert par `adminWorkspace.http.emulator.test.mjs` (Owner crée, Co-Founder lit+modifie, conflit 409, historique 2 versions, auteurs serveur). La validation UI à deux sessions dans le navigateur requiert `VITE_ADMIN_V2_SHARED_WORKSPACE=true` et l'attribution des claims — documentée dans le plan de production, non exécutée (backend non activé par politique de sécurité).
+- **État final F5** : toutes les fonctionnalités préparées, non activées en production. Prêt pour déploiement initial (pages locales). Activation workspace partagé soumise à checklist `ADMIN_V2_PRODUCTION_PLAN.md`.
