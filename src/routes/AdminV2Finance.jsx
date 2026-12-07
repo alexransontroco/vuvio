@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { loadFinancialData, syncFinancialData } from '../services/adminV2/finance.js';
 import { SheetTable } from './AdminBusinessPage.jsx';
+import { useAdminV2Permissions } from '../context/AdminV2PermissionContext.jsx';
 
 const years = ['2027', '2028', '2029'];
 const metrics = ['revenue', 'netResult', 'closingCash', 'fundingNeed'];
@@ -16,6 +17,7 @@ function ForecastChart({ indicators }) {
 }
 
 export default function AdminV2Finance({ funding = false }) {
+  const permissions = useAdminV2Permissions();
   const { user } = useAuth();
   const [state, setState] = useState({ status: 'loading', indicators: {}, data: null });
   const [year, setYear] = useState('2027');
@@ -30,7 +32,7 @@ export default function AdminV2Finance({ funding = false }) {
   };
   const selected = metrics.map(key => state.indicators[`finance.${key}.${year}`]).filter(Boolean);
   return <div className="av2-finance">
-    <div className="av2-heading"><div><h1>{funding ? 'Financement' : 'Business Plan'}</h1><p>Prévisionnel Google Sheets · cache Firestore · aucune valeur réalisée déduite des prévisions</p></div><div><button onClick={sync} disabled={syncing}>{syncing ? 'Synchronisation…' : 'Sync Now'}</button></div></div>
+    <div className="av2-heading"><div><h1>{funding ? 'Financement' : 'Business Plan'}</h1><p>Prévisionnel Google Sheets · cache Firestore · aucune valeur réalisée déduite des prévisions</p></div>{permissions.sensitiveAdmin && <div><button onClick={sync} disabled={syncing}>{syncing ? 'Synchronisation…' : 'Sync Now'}</button></div>}</div>
     <p>Dernière synchronisation : {state.lastSync ? new Date(state.lastSync).toLocaleString('fr-FR') : 'inconnue'} · scénario : {state.scenario || 'non indiqué'} · état : {state.status}</p>
     {(error || state.error) && <p role="alert" className="av2-analytics-error">{error || state.error}</p>}
     <div className="av2-period">{years.map(option => <button key={option} className={year === option ? 'active' : ''} onClick={() => setYear(option)}>{option}</button>)}</div>

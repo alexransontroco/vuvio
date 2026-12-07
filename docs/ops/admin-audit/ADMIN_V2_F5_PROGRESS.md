@@ -31,3 +31,12 @@
 - Isolation frontend préparée : projet et ports Firebase émulés paramétrables, proxy `/api/waitlist` redirigé vers l'émulateur quand `VITE_USE_FIREBASE_EMULATORS=true`. Vite 5191 existant conservé.
 - Risque sécurité confirmé : `AdminDocsPage.jsx` embarque des Markdown en bundle statique ; les rôles non Admin ne doivent pas recevoir cet écran avant une distribution autorisée côté serveur. Les règles `users` actuelles rendent les profils publics ; aucun écran User Directory n'est ouvert aux rôles Workspace sans droit Admin sensible.
 - Prochaine action : matrice de permissions et garde UI des modules, puis deux sessions Chrome sur l'application isolée.
+
+## F5.2 — séparation Administration / Workspace et cache financier
+
+- L'interface distingue les groupes Workspace et Administration. Les claims Firebase explicites sont lus quand le drapeau partagé est actif ; les URLs sont gardées avant de monter le module. Un rôle Workspace ne charge pas les pages Utilisateurs, Créateurs, Lives, Modération, Infrastructure, Diagnostics, Analytics brutes, Connections ou documents Git.
+- Cofondateur et Owner Workspace lisent les registres de travail ; Collaborateur est limité à ses types autorisés ; Lecture seule ne dispose pas des commandes d'édition CRM. Les vues Roadmap, Expérimentations, Knowledge Hub, Hypothèses et Décisions des non-Admins passent par l'API partagée sans afficher les Markdown techniques. Le droit Admin sensible reste distinct.
+- Cache financier : GET autorisé aux rôles Workspace vérifiés selon `finance` uniquement quand le backend partagé est activé ; POST de synchronisation Google Sheets reste Admin uniquement. Test HTTP émulateur `demo-vuvio-f52` PASS : cache fictif lu par Owner et Viewer autorisé, refus Collaborateur sans module, refus POST Viewer. Aucun appel Sheets.
+- Validation locale : 9 tests Vitest ciblés PASS, syntaxe frontend par esbuild PASS, compilation Functions et 10 tests existants PASS, deux tests HTTP émulateur PASS. Émulateurs arrêtés.
+- Limite de sécurité avant activation : les Markdown techniques sont encore incorporés dans des assets Vite et certaines données `users` sont lisibles par les règles Firestore existantes. Le filtrage de navigation ne protège pas ces ressources. Ne pas donner de rôle Workspace réel tant que la distribution des assets et les règles de lecture des données personnelles ne sont pas revues.
+- Prochaine action : tests Chrome de collaboration à deux sessions sur `demo-vuvio-f52`, puis Connections, activation/rollback et rapport final.

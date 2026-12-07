@@ -45,7 +45,9 @@ export async function getFinancialDataHandler(req: Request, res: Response) {
   try {
     const { token } = await authenticateUser(req);
 
-    if (!isAdminEmail(token.email)) {
+    const role = token.adminWorkspaceRole;
+    const workspaceReader = process.env.ADMIN_WORKSPACE_API_ENABLED === 'true' && token.email_verified === true && (role === 'owner' || role === 'cofounder' || ((role === 'viewer' || role === 'collaborator') && Array.isArray(token.adminWorkspaceModules) && token.adminWorkspaceModules.includes('finance')));
+    if (!isAdminEmail(token.email) && !workspaceReader) {
       throw new ApiError('forbidden', 'Admin access required');
     }
 

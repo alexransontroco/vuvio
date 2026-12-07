@@ -9,6 +9,7 @@ export function useWorkspaceCollection(kind) {
   const [itemStates, setItemStates] = useState({});
   const [conflicts, setConflicts] = useState({});
   const [error, setError] = useState('');
+  const [history, setHistory] = useState({});
   useEffect(() => { setRecords([]); setConflicts({}); setStatus(sharedWorkspaceEnabled ? 'not-checked' : 'local-only'); setError(''); }, [kind]);
   const transport = useMemo(() => createWorkspaceTransport(user), [user]);
   const sync = useMemo(() => createWorkspaceSync({ storage: localStorage, transport, onState: (id, value) => setItemStates(current => ({ ...current, [id]: value })) }), [transport]);
@@ -66,11 +67,16 @@ export function useWorkspaceCollection(kind) {
     setError('La version distante est conservée ; votre brouillon local reste sur cet appareil.');
   }, [kind, sync, conflicts]);
   const markUnsaved = useCallback(legacyId => setItemStates(current => ({ ...current, [sync.recordId(kind, legacyId)]: sharedWorkspaceEnabled ? 'unsaved' : 'local-only' })), [kind, sync]);
+  const loadHistory = useCallback(async legacyId => {
+    const id = sync.recordId(kind, legacyId);
+    try { const result = await transport.history(id); setHistory(current => ({ ...current, [id]: result })); return result; }
+    catch (cause) { setError(cause.message || 'Historique partagé indisponible.'); return null; }
+  }, [kind, sync, transport]);
   useEffect(() => {
     if (!sharedWorkspaceEnabled) return;
     const reconnect = () => sync.resume().then(result => { if (result.status === 'synced') load(); });
     window.addEventListener('online', reconnect);
     return () => window.removeEventListener('online', reconnect);
   }, [sync, load]);
-  return { enabled: sharedWorkspaceEnabled, records, status, itemStates, conflicts, error, load, publish, resolve, keepRemote, markUnsaved, pending: sync.pending };
+  return { enabled: sharedWorkspaceEnabled, records, status, itemStates, conflicts, history, error, load, loadHistory, publish, resolve, keepRemote, markUnsaved, pending: sync.pending };
 }

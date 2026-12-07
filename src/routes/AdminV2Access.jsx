@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isAdminEmail } from '../constants/adminEmails.js';
 import { adminV2LocalKeys, copyMissingAdminV2Keys } from '../services/adminV2/localDraftTransfer.js';
+import { AdminV2PermissionContext } from '../context/AdminV2PermissionContext.jsx';
+import { resolveAdminV2Permissions } from '../services/adminV2/permissions.js';
+import { sharedWorkspaceEnabled } from '../services/adminV2/sharedWorkspace.js';
 
 export default function AdminV2Access({ children }) {
   const { user, authLoading, signIn, signInWithGoogle, logout } = useAuth();
@@ -10,8 +13,19 @@ export default function AdminV2Access({ children }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [transferStatus, setTransferStatus] = useState('');
-  const authenticatedAdmin = user && isAdminEmail(user.email);
+  const [claims, setClaims] = useState(null);
+  const legacyAdmin = Boolean(user && isAdminEmail(user.email));
+  const permissions = resolveAdminV2Permissions({ claims: claims || {}, email: user?.email, legacyAdmin });
+  const authenticatedAdmin = Boolean(user && (legacyAdmin || (sharedWorkspaceEnabled && permissions.role)));
   const onIpOrigin = window.location.hostname === '127.0.0.1';
+
+  useEffect(() => {
+    if (!user || !sharedWorkspaceEnabled) { setClaims({}); return; }
+    let active = true;
+    setClaims(null);
+    user.getIdTokenResult().then(result => { if (active) setClaims(result.claims || {}); }).catch(() => { if (active) setClaims({}); });
+    return () => { active = false; };
+  }, [user?.uid]);
 
   useEffect(() => {
     const onMessage = event => {
@@ -29,8 +43,8 @@ export default function AdminV2Access({ children }) {
     return () => window.removeEventListener('message', onMessage);
   }, [onIpOrigin]);
 
-  if (authLoading) return <div className="av2-access" role="status">Restauration de la session Firebase…</div>;
-  if (authenticatedAdmin) return children;
+  if (authLoading || (sharedWorkspaceEnabled && user && claims === null)) return <div className="av2-access" role="status">Restauration de la session Firebase…</div>;
+  if (authenticatedAdmin) return <AdminV2PermissionContext.Provider value={permissions}>{children}</AdminV2PermissionContext.Provider>;
 
   const google = async () => {
     setBusy(true); setError('');

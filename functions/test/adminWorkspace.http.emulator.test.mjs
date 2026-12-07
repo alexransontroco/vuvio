@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { adminAuth } from '../lib/shared/firestore.js';
+import { adminAuth, db } from '../lib/shared/firestore.js';
 
 const project = 'demo-vuvio-f52';
 const base = `http://127.0.0.1:15001/${project}/europe-west1/api/admin/workspace/records`;
@@ -63,4 +63,20 @@ test('real Workspace HTTP routes enforce identity, roles, validation, versioning
   assert.equal((await request(`${path}/versions`, collaborator.token)).status, 403);
   assert.equal((await request('?kind=investor', collaborator.token)).status, 403);
   assert.equal((await request('?kind=roadmap', collaborator.token)).status, 200);
+});
+
+test('finance cache GET follows Workspace roles while sync POST stays Admin only', async () => {
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
+  const owner = await account('owner');
+  const viewer = await account('viewer', ['finance']);
+  const denied = await account('collaborator', ['roadmap']);
+  await db.collection('adminFinancialData').doc('forecast').set({ last_sync: new Date().toISOString(), test_marker: 'demo-vuvio-f52' });
+  const url = `http://127.0.0.1:15001/${project}/europe-west1/api/admin/financial`;
+  const call = (path, token, method = 'GET') => fetch(`${url}/${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
+  assert.equal((await call('data', denied.token)).status, 403);
+  const read = await call('data', owner.token);
+  assert.equal(read.status, 200);
+  assert.equal((await read.json()).data.test_marker, 'demo-vuvio-f52');
+  assert.equal((await call('data', viewer.token)).status, 200);
+  assert.equal((await call('sync', viewer.token, 'POST')).status, 403);
 });
