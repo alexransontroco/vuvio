@@ -47,4 +47,15 @@ describe('shared workspace synchronization', () => {
     pendingRequests[1]({ version: 2 });
     expect((await second).status).toBe('synced');
   });
+
+  it('resolves a conflict only with an explicitly chosen remote version', async () => {
+    const storage = memoryStorage();
+    const versions = [];
+    const sync = createWorkspaceSync({ storage, enabled: true, isOnline: () => true, transport: { put: async (id, body) => { versions.push(body.expectedVersion); if (body.expectedVersion === 0) throw Object.assign(new Error('Conflict'), { code: 'conflict' }); return { id, version: 3 }; } } });
+    expect((await sync.save({ kind: 'knowledge', legacyId: 'vision', data: { content: 'Brouillon' } })).status).toBe('conflict');
+    expect(sync.pending()['knowledge:vision']).toBeTruthy();
+    expect((await sync.resolveConflict({ kind: 'knowledge', legacyId: 'vision', data: { content: 'Brouillon' }, remoteVersion: 2 })).status).toBe('synced');
+    expect(versions).toEqual([0, 2]);
+    expect(sync.pending()).toEqual({});
+  });
 });

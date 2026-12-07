@@ -56,5 +56,12 @@ export function createWorkspaceSync({ storage, transport, enabled = sharedWorksp
     return { status: results.some(item => item.status === 'conflict') ? 'conflict' : results.some(item => item.status === 'error') ? 'error' : 'synced', results };
   };
   const resolveConflict = ({ kind, legacyId, data, remoteVersion }) => save({ kind, legacyId, data, expectedVersion: remoteVersion });
-  return { pending, save, resume, resolveConflict, recordId };
+  const discardPending = (kind, legacyId) => {
+    const id = recordId(kind, legacyId);
+    const queue = pending();
+    delete queue[id];
+    writeQueue(storage, queue);
+    onState(id, 'local-only');
+  };
+  return { pending, save, resume, resolveConflict, discardPending, recordId };
 }

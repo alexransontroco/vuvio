@@ -7,8 +7,9 @@ export function useWorkspaceCollection(kind) {
   const [records, setRecords] = useState([]);
   const [status, setStatus] = useState(sharedWorkspaceEnabled ? 'not-checked' : 'local-only');
   const [itemStates, setItemStates] = useState({});
+  const [conflicts, setConflicts] = useState({});
   const [error, setError] = useState('');
-  useEffect(() => { setRecords([]); setStatus(sharedWorkspaceEnabled ? 'not-checked' : 'local-only'); setError(''); }, [kind]);
+  useEffect(() => { setRecords([]); setConflicts({}); setStatus(sharedWorkspaceEnabled ? 'not-checked' : 'local-only'); setError(''); }, [kind]);
   const transport = useMemo(() => createWorkspaceTransport(user), [user]);
   const sync = useMemo(() => createWorkspaceSync({ storage: localStorage, transport, onState: (id, value) => setItemStates(current => ({ ...current, [id]: value })) }), [transport]);
   const load = useCallback(async () => {
@@ -31,10 +32,39 @@ export function useWorkspaceCollection(kind) {
     const expectedVersion = records.find(item => item.id === id)?.version || 0;
     const result = await sync.save({ kind, legacyId, data, expectedVersion });
     if (result.status === 'synced') setRecords(current => [result.remote, ...current.filter(item => item.id !== id)]);
-    if (result.status === 'conflict') setError('Conflit de version : votre brouillon local est conservé. Rechargez la fiche partagée avant de résoudre le conflit.');
+    if (result.status === 'conflict') {
+      setError('Conflit de version : votre brouillon local est conservé. Comparez les versions avant toute résolution.');
+      try { const remote = await transport.get(id); setConflicts(current => ({ ...current, [id]: remote })); }
+      catch { setError('Conflit de version : brouillon conservé, mais lecture de la version distante impossible.'); }
+    }
     if (result.status === 'error') setError(result.error?.message || 'Échec de synchronisation ; brouillon local conservé.');
     return result;
-  }, [kind, records, sync]);
+  }, [kind, records, sync, transport]);
+  const resolve = useCallback(async (legacyId, data) => {
+    const id = sync.recordId(kind, legacyId);
+    const remote = conflicts[id];
+    if (!remote) return { id, status: 'conflict', error: new Error('Version distante non chargée.') };
+    const result = await sync.resolveConflict({ kind, legacyId, data, remoteVersion: remote.version });
+    if (result.status === 'synced') {
+      setRecords(current => [result.remote, ...current.filter(item => item.id !== id)]);
+      setConflicts(current => { const next = { ...current }; delete next[id]; return next; });
+      setError('');
+    }
+    if (result.status === 'conflict') {
+      try { const latest = await transport.get(id); setConflicts(current => ({ ...current, [id]: latest })); }
+      catch { setError('Nouveau conflit ; version distante indisponible.'); }
+    }
+    return result;
+  }, [kind, sync, conflicts, transport]);
+  const keepRemote = useCallback(legacyId => {
+    const id = sync.recordId(kind, legacyId);
+    const remote = conflicts[id];
+    if (!remote) return;
+    sync.discardPending(kind, legacyId);
+    setRecords(current => [remote, ...current.filter(item => item.id !== id)]);
+    setConflicts(current => { const next = { ...current }; delete next[id]; return next; });
+    setError('La version distante est conservée ; votre brouillon local reste sur cet appareil.');
+  }, [kind, sync, conflicts]);
   const markUnsaved = useCallback(legacyId => setItemStates(current => ({ ...current, [sync.recordId(kind, legacyId)]: sharedWorkspaceEnabled ? 'unsaved' : 'local-only' })), [kind, sync]);
   useEffect(() => {
     if (!sharedWorkspaceEnabled) return;
@@ -42,5 +72,5 @@ export function useWorkspaceCollection(kind) {
     window.addEventListener('online', reconnect);
     return () => window.removeEventListener('online', reconnect);
   }, [sync, load]);
-  return { enabled: sharedWorkspaceEnabled, records, status, itemStates, error, load, publish, markUnsaved, pending: sync.pending };
+  return { enabled: sharedWorkspaceEnabled, records, status, itemStates, conflicts, error, load, publish, resolve, keepRemote, markUnsaved, pending: sync.pending };
 }
