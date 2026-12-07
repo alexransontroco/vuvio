@@ -6,9 +6,10 @@ import { dirname, join, relative, resolve } from 'node:path';
 const isDiagBuild = process.env.VITE_DIAG_BUILD === '1';
 const disableCopyPublic = process.env.VITE_DISABLE_COPY_PUBLIC === '1';
 const forceDevHttp = process.env.VITE_DEV_HTTP === '1';
-const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'https://api-4clo52m3sq-ew.a.run.app';
-const useLocalFunctionsProxy = apiProxyTarget.includes('127.0.0.1:5001') || apiProxyTarget.includes('localhost:5001');
-const localFunctionsProject = process.env.VITE_USE_FIREBASE_EMULATORS === 'true' ? 'demo-vuvio-e2e' : 'vuvio-bf328';
+const useFirebaseEmulators = process.env.VITE_USE_FIREBASE_EMULATORS === 'true';
+const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || (useFirebaseEmulators ? 'http://127.0.0.1:5001' : 'https://api-4clo52m3sq-ew.a.run.app');
+const useLocalFunctionsProxy = apiProxyTarget.includes('127.0.0.1:5001') || apiProxyTarget.includes('localhost:5001') || (useFirebaseEmulators && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(apiProxyTarget));
+const localFunctionsProject = useFirebaseEmulators ? (process.env.VITE_FIREBASE_EMULATOR_PROJECT_ID || 'demo-vuvio-e2e') : 'vuvio-bf328';
 
 const excludedPublicPatterns = [
   /\.DS_Store$/i,
@@ -99,9 +100,11 @@ export default defineConfig(({ command }) => ({
     } : undefined,
     proxy: {
       '/api/waitlist': {
-        target: 'https://europe-west1-vuvio-bf328.cloudfunctions.net',
+        target: useFirebaseEmulators ? apiProxyTarget : 'https://europe-west1-vuvio-bf328.cloudfunctions.net',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/waitlist/, '/waitlist'),
+        rewrite: (path) => useFirebaseEmulators
+          ? `/${localFunctionsProject}/europe-west1/waitlist${path.replace(/^\/api\/waitlist/, '')}`
+          : path.replace(/^\/api\/waitlist/, '/waitlist'),
       },
       '/api': {
         target: apiProxyTarget,

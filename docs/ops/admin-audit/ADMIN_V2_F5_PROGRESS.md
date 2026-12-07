@@ -22,3 +22,12 @@
 - Overview mobile : 390 px de viewport et de document, sept cartes lisibles, capture `f5-overview-mobile.png` ; viewport Chrome restauré.
 - Activation réelle toujours interdite dans ce chantier : `ADMIN_WORKSPACE_API_ENABLED` et `VITE_ADMIN_V2_SHARED_WORKSPACE` absents ; aucune route partagée active, aucun claim réel attribué, aucune écriture de recette en production. Tests HTTP Functions, permissions UI des non-Admins et collaboration Chrome à deux sessions restent requis.
 - Correctifs supplémentaires : `0f5157af` refuse de remplacer un stockage local illisible lors d’une restauration ; `4e97b7f9` conserve un brouillon plus récent si une ancienne requête réseau échoue. Dix tests Vitest ciblés PASS.
+
+## F5.2 — 7 décembre, routes HTTP isolées
+
+- HEAD de reprise : `8a9382b5`; branche `feat/admin-v2-phase-c`. 15 GiB libres au contrôle initial. Caches et `node_modules` non suivis préservés.
+- Routes réelles Functions testées dans `demo-vuvio-f52` sur Auth 19099, Firestore 18080 et Functions 15001, avec `ADMIN_WORKSPACE_API_ENABLED=true` uniquement dans l'émulateur. Vérifiés : 401 sans jeton, 403 sans rôle/lecture seule/Collaborateur hors module, 400 champ inattendu, création et lecture croisée Owner/Cofondateur, liste Lecture seule, écriture autorisée, 409 conflit, historique à deux versions, dates et auteurs serveur. Test code 0 ; émulateurs arrêtés.
+- Premier lancement : découverte Functions limitée à 10 s alors que l'import local prend ~13 s ; relance avec `FUNCTIONS_DISCOVERY_TIMEOUT=90` uniquement dans l'émulateur. Le SDK a tenté de lire neuf secrets du projet fictif et reçu 403 ; aucune requête Workspace n'utilise ces secrets.
+- Isolation frontend préparée : projet et ports Firebase émulés paramétrables, proxy `/api/waitlist` redirigé vers l'émulateur quand `VITE_USE_FIREBASE_EMULATORS=true`. Vite 5191 existant conservé.
+- Risque sécurité confirmé : `AdminDocsPage.jsx` embarque des Markdown en bundle statique ; les rôles non Admin ne doivent pas recevoir cet écran avant une distribution autorisée côté serveur. Les règles `users` actuelles rendent les profils publics ; aucun écran User Directory n'est ouvert aux rôles Workspace sans droit Admin sensible.
+- Prochaine action : matrice de permissions et garde UI des modules, puis deux sessions Chrome sur l'application isolée.
