@@ -22,4 +22,6 @@ test('stable IDs and compare versions are mandatory', () => {
   assert.throws(() => parseWorkspaceWrite({ kind: 'roadmap', legacyId: 'A01', data: {} }), /Expected version required/);
   assert.throws(() => parseWorkspaceWrite({ kind: 'roadmap', legacyId: 'A01', expectedVersion: 0, data: { admin: true } }), /Unexpected record field/);
   assert.throws(() => parseWorkspaceWrite({ kind: 'roadmap', legacyId: 'A01', expectedVersion: 0, data: { relatedIds: [17] } }), /relatedIds/);
+  assert.throws(() => recordIdFor('knowledge', '\uD800'), /Stable record ID/);
+  assert.throws(() => parseWorkspaceWrite({ kind: 'action', legacyId: 'A01', expectedVersion: 0, data: { dueDate: '2026-02-31' } }), /dueDate/);
 });

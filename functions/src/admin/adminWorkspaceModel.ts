@@ -28,7 +28,11 @@ export function isWorkspaceKind(value: unknown): value is WorkspaceKind {
 
 export function recordIdFor(kind: WorkspaceKind, legacyId: string) {
   if (!legacyId || legacyId.length > 200 || /[\u0000-\u001f]/.test(legacyId)) throw new WorkspaceModelError('bad_request', 'Stable record ID required');
-  return `${kind}:${encodeURIComponent(legacyId)}`;
+  try {
+    const encoded = encodeURIComponent(legacyId);
+    if (encoded.length > 1000) throw new WorkspaceModelError('bad_request', 'Stable record ID too long');
+    return `${kind}:${encoded}`;
+  } catch { throw new WorkspaceModelError('bad_request', 'Stable record ID required'); }
 }
 
 export function workspaceAccess(claims: Record<string, unknown>, kind: WorkspaceKind, operation: 'read' | 'write'): WorkspaceRole {
@@ -51,6 +55,10 @@ export function parseWorkspaceWrite(body: unknown) {
   if (Object.keys(data).some(key => !fields[input.kind as WorkspaceKind].includes(key))) throw new WorkspaceModelError('bad_request', 'Unexpected record field');
   if (JSON.stringify(data).length > 120_000) throw new WorkspaceModelError('bad_request', 'Record too large');
   for (const key of ['status', 'ownerUid', 'dueDate']) if (data[key] != null && typeof data[key] !== 'string') throw new WorkspaceModelError('bad_request', `${key} must be a string`);
+  if (typeof data.dueDate === 'string' && data.dueDate) {
+    const parsedDate = new Date(`${data.dueDate}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.dueDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== data.dueDate) throw new WorkspaceModelError('bad_request', 'dueDate must be a valid date');
+  }
   for (const key of ['relatedIds', 'modules']) if (data[key] != null && (!Array.isArray(data[key]) || data[key].length > 50 || data[key].some((value: unknown) => typeof value !== 'string' || value.length > 300))) throw new WorkspaceModelError('bad_request', `${key} must be a short string array`);
   return { id, kind: input.kind as WorkspaceKind, legacyId: input.legacyId, expectedVersion: input.expectedVersion as number, data };
 }
