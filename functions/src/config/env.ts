@@ -15,8 +15,9 @@ export const icecatUsername = defineSecret('ICECAT_USERNAME');
 // ICECAT_PASSWORD is the account password used for Basic Auth.
 // Falls back to ICECAT_API_KEY for backward compatibility.
 export const icecatPassword = defineSecret('ICECAT_PASSWORD');
-export const ebayClientId = defineSecret('EBAY_CLIENT_ID');
-export const ebayClientSecret = defineSecret('EBAY_CLIENT_SECRET');
+// eBay credentials are plain env vars on Cloud Run (not Secret Manager)
+export const ebayClientId = { value: () => process.env.EBAY_CLIENT_ID || '' };
+export const ebayClientSecret = { value: () => process.env.EBAY_CLIENT_SECRET || '' };
 export const icecatLanguage = process.env.ICECAT_LANGUAGE || 'en';
 export const icecatMarket = process.env.ICECAT_MARKET || 'GB';
 export const ebayMarketplaceId = process.env.EBAY_MARKETPLACE_ID || 'EBAY_FR';
