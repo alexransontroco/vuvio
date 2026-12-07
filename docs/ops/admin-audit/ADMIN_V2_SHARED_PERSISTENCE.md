@@ -29,7 +29,7 @@ Les clients Firebase ne peuvent pas écrire directement dans `adminWorkspaceReco
 
 ## Validation acquise
 
-- Node applicatif 20.20.2 : compilation Functions réussie après installation ciblée des dépendances Functions ; trois tests du modèle serveur et cinq tests du client couvrent rôles, versions, file hors ligne, conflit et réponse réseau tardive. Les tests de migration couvrent doublons, conflits et rollback local.
+- Node applicatif 20.20.2 : compilation Functions réussie après installation ciblée des dépendances Functions ; trois tests du modèle serveur et six tests du client couvrent rôles, versions, file hors ligne, conflit et réponse réseau tardive. Les quatre tests de migration couvrent doublons, conflits, stockage local illisible et rollback local. Une erreur réseau tardive ne masque pas un brouillon plus récent.
 - Projet émulé `demo-vuvio-f5`, Auth 19099 et Firestore 18080 : création et modification d'une fiche fictive, lecture par deux comptes distincts, refus sans rôle, refus d'écriture Lecture seule, conflit 409, historique de deux versions et refus `PERMISSION_DENIED` d'une écriture directe du SDK client avec les règles du dépôt. L'émulateur éphémère s'est arrêté avec code 0.
 - Chrome authentifié : mode local visible dans CRM, Roadmap, Expérimentations, Knowledge Hub, Hypothèses, Décisions, Connections et Overview ; aucune publication réelle. Les captures F5 sont dans `docs/ops/admin-audit/`.
 
