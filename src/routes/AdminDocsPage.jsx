@@ -29,6 +29,11 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { isAdminEmail } from '../constants/adminEmails.js';
 import FinancialForecastViewer from '../components/admin/FinancialForecastViewer.jsx';
 
+// Business and strategy documents are excluded from the static bundle to prevent
+// them from being present in publicly-accessible Vite chunk files on Firebase Hosting.
+// A sensitiveAdmin user can still access them via the existing Documents viewer,
+// but only after authentication — the lazy chunk will then load on demand.
+// When a server-side documents API is implemented, replace this glob entirely.
 const docModules = import.meta.glob([
   '../../README.md',
   '../../ADMIN.md',
@@ -37,6 +42,11 @@ const docModules = import.meta.glob([
   '../../journal.architecture.md',
   '../../Vuvio_Inspirations_Strava_Polarsteps.md',
   '../../docs/**/*.md',
+  '!../../docs/business/**',
+  '!../../docs/strategy/**',
+  '!../../docs/growth/**',
+  '!../../docs/pitch-factory/**',
+  '!../../docs/vuvio-product-reference/**',
 ], { query: '?raw', import: 'default', eager: true });
 
 const DOMAIN_META = {

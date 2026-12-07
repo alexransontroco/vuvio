@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, ChevronRight, Lock, Shield, Users, X } from 'lucide-react';
+import { Check, ChevronRight, Lock, RefreshCw, Shield, Trash2, Users, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
 import { adminModules, canAccessAdminV2Module, canEditAdminV2Workspace, restrictedWorkspaceModules } from '../services/adminV2/permissions.js';
 import { sharedWorkspaceEnabled } from '../services/adminV2/sharedWorkspace.js';
 
@@ -204,8 +205,131 @@ function MemberDetail({ member }) {
   );
 }
 
+function ClaimsManager() {
+  const { user } = useAuth();
+  const [memberStates, setMemberStates] = useState({});
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState('');
+
+  const callApi = async (method, body) => {
+    const token = await user.getIdToken();
+    const res = await fetch('/api/admin/workspace/claims', {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+    return data;
+  };
+
+  const checkClaims = async (member) => {
+    setBusy(member.uid); setError('');
+    try {
+      const data = await callApi('GET', null);
+      setMemberStates(s => ({ ...s, [member.uid]: data }));
+    } catch (e) {
+      setMemberStates(s => ({ ...s, [member.uid]: { error: e.message } }));
+    } finally { setBusy(null); }
+  };
+
+  const setClaims = async (member) => {
+    if (!confirm(`Assigner le rôle "${ROLE_LABELS[member.role]}" à ${member.email} ?\n\nCette opération modifie les custom claims Firebase. L'utilisateur devra se déconnecter/reconnecter.`)) return;
+    setBusy(member.uid); setError('');
+    try {
+      const data = await callApi('POST', {
+        targetEmail: member.email,
+        role: member.role,
+        modules: member.modules,
+      });
+      setMemberStates(s => ({ ...s, [member.uid]: { workspaceRole: member.role, workspaceModules: member.modules, ok: true, message: data.message } }));
+    } catch (e) { setError(`${member.email} : ${e.message}`); }
+    finally { setBusy(null); }
+  };
+
+  const revokeClaims = async (member) => {
+    if (member.sensitiveAdmin) return;
+    if (!confirm(`Révoquer les droits Workspace de ${member.email} ?`)) return;
+    setBusy(member.uid); setError('');
+    try {
+      await callApi('DELETE', { targetEmail: member.email });
+      setMemberStates(s => ({ ...s, [member.uid]: { workspaceRole: null, ok: true } }));
+    } catch (e) { setError(`${member.email} : ${e.message}`); }
+    finally { setBusy(null); }
+  };
+
+  return (
+    <section className="av2-card">
+      <div className="av2-card-head">
+        <h2><Shield size={16} />Gestion des claims Workspace</h2>
+        <small style={{ color: '#5a7a8a', fontSize: 11 }}>API POST /admin/workspace/claims</small>
+      </div>
+      {error && <p role="alert" style={{ margin: '8px 16px', padding: '8px 12px', background: '#320c0c', border: '1px solid #8b2222', borderRadius: 8, color: '#ffbdbd', fontSize: 12 }}>{error}</p>}
+      <div style={{ padding: '8px 0' }}>
+        {TEAM.map(member => {
+          const state = memberStates[member.uid];
+          const isBusy = busy === member.uid;
+          return (
+            <div key={member.uid} style={{ padding: '12px 18px', borderBottom: '1px solid #111f2c' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <strong style={{ flex: 1, fontSize: 13 }}>{member.name}</strong>
+                <RoleBadge role={member.role} />
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {member.sensitiveAdmin ? (
+                  <span style={{ fontSize: 11, color: '#5dcf5d' }}>Accès Admin via allowlist — aucun claim requis</span>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => setClaims(member)}
+                      disabled={isBusy}
+                      style={{ background: '#0b3341', color: '#31e6ea', border: '1px solid #17cbd3', borderRadius: 7, padding: '5px 10px', fontSize: 11, cursor: 'pointer' }}
+                    >
+                      {isBusy ? '…' : `Assigner rôle ${ROLE_LABELS[member.role]}`}
+                    </button>
+                    <button
+                      onClick={() => revokeClaims(member)}
+                      disabled={isBusy}
+                      style={{ background: '#1a0a0a', color: '#ff9b9b', border: '1px solid #5a2020', borderRadius: 7, padding: '5px 10px', fontSize: 11, cursor: 'pointer' }}
+                    >
+                      Révoquer
+                    </button>
+                    <button
+                      onClick={() => checkClaims(member)}
+                      disabled={isBusy}
+                      title="Vérifier les claims actuels"
+                      style={{ background: '#091723', color: '#7a9db0', border: '1px solid #1d3548', borderRadius: 7, padding: '5px 8px', fontSize: 11, cursor: 'pointer' }}
+                    >
+                      <RefreshCw size={11} />
+                    </button>
+                  </>
+                )}
+              </div>
+              {state && (
+                <div style={{ marginTop: 6, fontSize: 11, padding: '6px 10px', background: state.error ? '#1a0808' : state.ok ? '#091a0e' : '#091723', borderRadius: 6, color: state.error ? '#ff9b9b' : state.ok ? '#5dcf5d' : '#7a9db0' }}>
+                  {state.error
+                    ? `Erreur : ${state.error}`
+                    : state.ok && !state.workspaceRole
+                    ? "Claims révoqués. L'utilisateur doit se reconnecter."
+                    : state.workspaceRole
+                    ? `Rôle actif : ${state.workspaceRole}${state.workspaceModules?.length ? ` · modules : ${state.workspaceModules.join(', ')}` : ''}`
+                    : state.message || 'Vérifié'}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p style={{ padding: '10px 18px', fontSize: 11, color: '#3a5a6e', margin: 0 }}>
+        Après attribution, l'utilisateur doit se déconnecter et se reconnecter pour que le rôle soit actif. Vérifiez avec le bouton ↺ avant de confirmer l'accès.
+      </p>
+    </section>
+  );
+}
+
 export default function AdminV2Team() {
   const [selected, setSelected] = useState(null);
+  const { user } = useAuth();
 
   const selectedMember = TEAM.find(m => m.uid === selected);
 
@@ -222,8 +346,8 @@ export default function AdminV2Team() {
       {!sharedWorkspaceEnabled && (
         <div style={{ background: '#1a1200', border: '1px solid #4a3800', borderRadius: 10, padding: '12px 16px' }}>
           <p style={{ margin: 0, fontSize: 12, color: '#e5b56a', lineHeight: 1.5 }}>
-            <strong>Backend partagé non activé.</strong> Les rôles ci-dessous sont préparés mais ne sont pas encore assignés comme custom claims Firebase.
-            L'activation requiert <code>ADMIN_WORKSPACE_API_ENABLED=true</code> côté Functions et <code>VITE_ADMIN_V2_SHARED_WORKSPACE=true</code> côté frontend, plus une attribution manuelle des claims via la console Firebase Admin SDK.
+            <strong>Backend partagé non activé.</strong> L'assignation de claims fonctionne dès maintenant via l'API (voir ci-dessous).
+            Pour activer le workspace partagé : ajouter <code>ADMIN_WORKSPACE_API_ENABLED=true</code> (Functions) et <code>VITE_ADMIN_V2_SHARED_WORKSPACE=true</code> (hosting).
           </p>
         </div>
       )}
@@ -253,38 +377,16 @@ export default function AdminV2Team() {
           ? <MemberDetail member={selectedMember} />
           : (
             <section className="av2-card av2-section">
-              <h2>Comment assigner les rôles</h2>
-              <p>Les rôles Workspace sont des <strong>Firebase custom claims</strong> assignés manuellement via le SDK Admin :</p>
-              <ol style={{ fontSize: 12, color: '#a0bac8', paddingLeft: 18, lineHeight: 2 }}>
-                <li>Récupérer l'UID Firebase du compte cible (Console Firebase Auth)</li>
-                <li>Exécuter <code>admin.auth().setCustomUserClaims(uid, {'{'} adminWorkspaceRole: 'cofounder', email_verified: true {'}'})</code></li>
-                <li>L'utilisateur doit se déconnecter et se reconnecter pour rafraîchir le token</li>
-                <li>Activer <code>ADMIN_WORKSPACE_API_ENABLED</code> et <code>VITE_ADMIN_V2_SHARED_WORKSPACE</code> en même temps</li>
-              </ol>
-              <p style={{ marginTop: 12 }}>Sélectionner un membre pour voir ses permissions détaillées.</p>
+              <h2>Sélectionner un membre</h2>
+              <p>Cliquer sur un membre dans la liste pour voir ses permissions détaillées par module.</p>
+              <p style={{ marginTop: 8 }}>Pour assigner ou révoquer un rôle Workspace, utiliser le panneau de gestion des claims ci-dessous.</p>
             </section>
           )}
       </div>
 
-      <PermMatrix />
+      <ClaimsManager />
 
-      <section className="av2-card av2-section">
-        <h2>Sécurité — points d'attention avant activation</h2>
-        <ul style={{ fontSize: 12, color: '#a0bac8', paddingLeft: 18, lineHeight: 2 }}>
-          <li>
-            <strong>Bundle Vite (documents) :</strong> <code>AdminDocsPage.jsx</code> inclut les Markdown du dépôt dans un chunk lazy.
-            Ce chunk est inaccessible via l'UI pour les rôles Workspace (guard <code>canAccessAdminV2Module</code>), mais son hash est public.
-            <strong> Mitigation production :</strong> servir les documents via Cloud Function authentifiée au lieu de <code>import.meta.glob</code>.
-          </li>
-          <li>
-            <strong>Règles Firestore <code>users</code> :</strong> les profils utilisateurs sont lisibles par tout compte authentifié.
-            Ne pas exposer le répertoire d'utilisateurs dans les modules Workspace avant revue des règles.
-          </li>
-          <li>
-            <strong>Pas de déploiement automatique :</strong> l'activation requiert une décision explicite (voir plan de mise en production).
-          </li>
-        </ul>
-      </section>
+      <PermMatrix />
     </div>
   );
 }

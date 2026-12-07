@@ -46,6 +46,7 @@ import { deleteOwnAccount } from './users/deleteOwnAccount.js';
 import { syncFinancialDataHandler, getFinancialDataHandler } from './admin/syncFinancialDataHandler.js';
 import { getReplayDownload } from './streams/getReplayDownload.js';
 import { getAdminWorkspaceRecord, getAdminWorkspaceHistory, listAdminWorkspaceRecords, putAdminWorkspaceRecord } from './admin/adminWorkspaceHandlers.js';
+import { setAdminWorkspaceClaimsHandler, getAdminWorkspaceClaimsHandler, revokeAdminWorkspaceClaimsHandler } from './admin/adminWorkspaceClaimsHandler.js';
 import { deleteReplay, retryPendingReplayDeletions } from './streams/deleteReplay.js';
 
 function pathParts(path = '') {
@@ -116,6 +117,13 @@ export const api = onRequest({
     // Admin financial routes
     if (req.method === 'POST' && parts[0] === 'admin' && parts[1] === 'financial' && parts[2] === 'sync') return await syncFinancialDataHandler(req, res);
     if (req.method === 'GET' && parts[0] === 'admin' && parts[1] === 'financial' && parts[2] === 'data') return await getFinancialDataHandler(req, res);
+
+    // Admin workspace claims management (sensitiveAdmin only)
+    if (parts[0] === 'admin' && parts[1] === 'workspace' && parts[2] === 'claims') {
+      if (req.method === 'POST') return await setAdminWorkspaceClaimsHandler(req, res);
+      if (req.method === 'GET') return await getAdminWorkspaceClaimsHandler(req, res);
+      if (req.method === 'DELETE') return await revokeAdminWorkspaceClaimsHandler(req, res);
+    }
 
     if (process.env.ADMIN_WORKSPACE_API_ENABLED === 'true' && parts[0] === 'admin' && parts[1] === 'workspace' && parts[2] === 'records') {
       const kind = req.query.kind;
