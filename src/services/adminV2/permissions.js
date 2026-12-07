@@ -1,4 +1,4 @@
-export const adminModules = new Set(['users', 'creators', 'lives', 'moderation', 'infrastructure', 'streams', 'realtime', 'health', 'diagnostics', 'audits']);
+export const adminModules = new Set(['users', 'creators', 'lives', 'moderation', 'infrastructure', 'streams', 'realtime', 'health', 'diagnostics', 'audits', 'team']);
 export const restrictedWorkspaceModules = new Set(['analytics', 'marketing', 'acquisition', 'documents', 'connections', 'product']);
 const modulePermission = {
   product: 'product', roadmap: 'roadmap', experiments: 'experiment',
