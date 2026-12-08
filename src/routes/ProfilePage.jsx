@@ -248,7 +248,7 @@ function ProfileIdentity({ profile, isOwnProfile, userId }) {
           ) : null}
         </h1>
         {showAdminBadge ? (
-          <Link to="/admin" className="profile-admin-badge" aria-label={t('profile.adminPanel')}>
+          <Link to="/admin-v2" className="profile-admin-badge" aria-label={t('profile.adminPanel')}>
             <svg width="13" height="13" viewBox="0 0 96 96" fill="none" aria-hidden="true">
               <defs>
                 <linearGradient id="pb-grad" x1="16" y1="34" x2="80" y2="34" gradientUnits="userSpaceOnUse">
