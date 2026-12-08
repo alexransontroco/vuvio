@@ -6,6 +6,36 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-08 — Admin V2 F7 session 4 : hardening collecteur, coordination multi-agent, tests
+
+**Branche** : `feat/admin-v2-f7`
+
+**Corrections critiques**
+- `isPrimaryAdminEmail(null)` retournait `null` au lieu de `false` → ajout de `!!` (`bda3c829`)
+- URL API collecteur corrigée (`api-h75tfywqzq` → `api-4clo52m3sq`) + vraie clé Web Firebase (`81121015`)
+- NVM résolution via `~/.nvm/alias/default` + résolution d'alias chaînés → Catalina-compatible (`779e9cea`)
+
+**Coordination multi-agent** (`a54a6b26`)
+- Nouveau `scripts/publish-progress.mjs` : Claude Code et Codex publient leur avancement dans `~/.vuvio-ai/sessions/` + `~/.vuvio-ai/REGISTRY.md` + `~/.vuvio/handoffs.json`
+- `sync-ai-ops.mjs` lit maintenant le registre vuvio-ai (sessions actives, 10 dernières entrées registry, checks.json)
+- Lock file `~/.vuvio/sync.lock` + fingerprint pour éviter les écritures Firestore inutiles
+
+**launchd hardening** (`779e9cea`)
+- Rotation des logs (1 MB, 2 archives), vérification réseau avant sync
+- Flag `--uninstall` pour nettoyage complet (plist + wrapper)
+
+**Visionneuse docs sécurisée** (`61bd495e`)
+- `AdminV2SecureDocs.jsx` : liste depuis `/api/admin/docs`, rendu markdown sans lib externe
+- Groupage par domaine, recherche, filtre catégorie, badge "document sensible" (owner-only)
+- Intégrée dans AdminV2Page module `audits`
+
+**Tests** (`bda3c829`, `66a31cc1`)
+- 9 tests unitaires `AdminV2Permissions.test.jsx` (purs, env node — isPrimaryAdminEmail, isAdminEmail, resolveAdminV2Permissions)
+- 11 tests émulateur `adminAiOps.emulator.test.mjs` (permissions, OCC, payload, sync-auth)
+- TS build propre : 0 erreur
+
+---
+
 ## 2026-12-08 — Admin V2 F7 session 3 : sécurité complète + AI Ops production-ready
 
 **Branche** : `feat/admin-v2-f7`

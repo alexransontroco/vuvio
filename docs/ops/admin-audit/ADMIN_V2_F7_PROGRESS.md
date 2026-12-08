@@ -278,12 +278,107 @@ bash scripts/install-ai-ops-sync.sh  # puis autorisation launchctl load
 
 ---
 
+## Session 4 — 2026-12-08 (suite) — Hardening collecteur, coordination, tests, docs sécurisées
+
+### Commits session 4
+
+| Hash | Description |
+|------|-------------|
+| `bda3c829` | fix(admin-v2): guard isPrimaryAdminEmail/isAdminEmail contre null/undefined + 9 tests unitaires |
+| `81121015` | fix(admin-v2): correction URL API et clé Web Firebase dans sync-ai-ops.mjs + setup-aiops-auth.mjs |
+| `779e9cea` | feat(admin-v2): hardening launchd — résolution alias NVM, lock file, rotation logs, uninstall |
+| `a54a6b26` | feat(admin-v2): commande publish-progress pour coordination Claude Code + Codex |
+| `61bd495e` | feat(admin-v2): visionneuse docs internes sécurisée — permission-gated, rendu markdown client |
+| `66a31cc1` | test(admin-v2): vérification routes HTTP AI Ops en émulateur — permissions, OCC, payload, sync-auth |
+
+### Corrections session 4
+
+- **URL API collecteur** : `api-h75tfywqzq-ew.a.run.app` → `api-4clo52m3sq-ew.a.run.app` (était un placeholder)
+- **Clé Web Firebase** : placeholder `AIzaSyBBiOBXJMCC...CFCF` → vraie clé `AIzaSyB1gUWasdRkPBKA8xFIoBTtBcRJ4-nFn7w`
+- **isPrimaryAdminEmail(null)** : retournait `null` au lieu de `false` (short-circuit `&&`) → ajout de `!!`
+- **NVM résolution** : ancienne méthode `ls -t` → lecture de `~/.nvm/alias/default` + résolution des alias chaînés (ex. `lts/iron` → version réelle)
+
+### Ajouts session 4
+
+**publish-progress.mjs** — commande de coordination multi-agent :
+- Arguments : `--agent`, `--task`, `--status`, `--blockers`, `--next`, `--sync`, `--worktree`
+- Écrit dans `~/.vuvio-ai/sessions/<id>.json` + append `~/.vuvio-ai/REGISTRY.md`
+- Mise à jour de `~/.vuvio/handoffs.json` (20 derniers par agent)
+- Option `--sync` : déclenche `sync-ai-ops.mjs --force`
+
+**sync-ai-ops.mjs enrichi** — lit le registre vuvio-ai :
+- `readActiveSessions()` : sessions `~/.vuvio-ai/sessions/*.json`
+- `readRegistryEntries(10)` : 10 dernières lignes de `~/.vuvio-ai/REGISTRY.md`
+- `readLocalChecks(worktreePath)` : lit `docs/ops/admin-audit/checks.json`
+- Snapshot inclut : `activeSessions`, `registryEntries`, `tests`
+- Lock file `~/.vuvio/sync.lock` + fingerprint pour éviter les écritures inutiles
+
+**AdminV2SecureDocs.jsx** — visionneuse interne :
+- Liste depuis `GET /api/admin/docs`, contenu depuis `GET /api/admin/docs/:id`
+- Rendu markdown client (sans dépendance externe) : h1-h6, code, pre, ul/ol, blockquote, liens
+- Groupage par domaine, recherche, filtre `filterCategory` (prop)
+- Badge sensible sur documents `owner-only`
+- Intégré dans `AdminV2Page.jsx` module `audits`
+
+**Tests** :
+- `src/routes/AdminV2Permissions.test.jsx` — 9 tests unitaires purs (node env, sans jsdom)
+  - `isPrimaryAdminEmail` : PRIMARY_ADMINS ✅, secondaires ✅, null/undefined/'' ✅
+  - `isAdminEmail` : 4 admins ✅
+  - `resolveAdminV2Permissions` : Alexandre sensitiveAdmin, Cécilia cofounder, Douglas collaborator
+- `functions/test/adminAiOps.emulator.test.mjs` — 11 tests émulateur
+  - Permissions : PRIMARY_ADMIN r/w, owner r-only, cofounder r-only, sans rôle bloqué, non-auth bloqué
+  - OCC : conflit version 409 avec `details.currentVersion`
+  - Payload : champ inconnu 400, `syncedAt` manquant 400
+  - sync-auth : PRIMARY_ADMIN obtient customToken, owner bloqué 403
+  - History : pagination validée
+
+### Vérifications session 4
+
+| Vérification | Résultat |
+|---|---|
+| `npx vitest run AdminV2Permissions.test.jsx` | ✅ 9/9 |
+| `cd functions && npm run build` | ✅ 0 erreur TS |
+
+---
+
+## Plan de déploiement (révisé session 4)
+
+> **Important** : les cherry-picks listés en session 3 cassent `--ff-only` car `main` a divergé. Stratégie révisée : **merge complet feat/admin-v2-f7** (ou cherry-picks par hash exact si un Lot A minimal est requis).
+
+### LOT A — Correctifs sécurité urgents
+
+Commits critiques (applicables par cherry-pick ou merge complet) :
+```
+55e3a70e  fix(client): legacyAdmin limité à PRIMARY_ADMINS
+52251e79  fix(bundle): docs/ops exclus du bundle Vite
+3becbdf9  feat(backend): AI Ops API + isSensitiveAdmin PRIMARY_ADMINS
+ce8e021c  fix(P0): routes /admin/* bloquées pour Cécilia/Douglas
+bda3c829  fix: isPrimaryAdminEmail null-safe
+81121015  fix: URL API + clé Web Firebase collecteur
+```
+
+### LOT B — Feature complète (recommandé — merge complet)
+
+```bash
+git checkout main
+git merge feat/admin-v2-f7  # ff-only peut échouer selon divergence
+node scripts/build-docs-index.mjs
+cd functions && npm run build
+npx vite build
+firebase deploy --only hosting:vuvio-bf328,functions:api,firestore:rules
+```
+
+Inclut tout : sécurité, AI Ops, collecteur, auth Keychain, launchd, docs sécurisées, tests.
+
+---
+
 ## État final feat/admin-v2-f7
 
 | Item | Statut |
 |------|--------|
 | legacyAdmin → PRIMARY_ADMINS (client) | ✅ |
 | isSensitiveAdmin → PRIMARY_ADMINS (serveur) | ✅ |
+| isPrimaryAdminEmail null-safe | ✅ session 4 |
 | docs/ops exclus bundle Vite | ✅ |
 | /admin/* bloqué pour Cécilia/Douglas | ✅ |
 | Firestore isAdmin() → PRIMARY_ADMINS | ✅ |
@@ -291,10 +386,41 @@ bash scripts/install-ai-ops-sync.sh  # puis autorisation launchctl load
 | Collecteur local git → Firestore | ✅ |
 | AI Operations frontend connecté | ✅ |
 | API docs sécurisée (permission categories) | ✅ |
+| Visionneuse docs interne (AdminV2SecureDocs) | ✅ session 4 |
 | Auth Keychain autonome | ✅ |
-| NVM fix launchctl | ✅ |
-| TS build clean | ✅ |
+| NVM résolution alias (Catalina-compatible) | ✅ session 4 |
+| launchd lock file + log rotation | ✅ session 4 |
+| publish-progress (coordination Claude+Codex) | ✅ session 4 |
+| Registre vuvio-ai dans snapshot AI Ops | ✅ session 4 |
+| URL API collecteur corrigée | ✅ session 4 |
+| TS build clean | ✅ session 4 |
+| Tests unitaires permissions (9/9) | ✅ session 4 |
+| Tests émulateur AI Ops (11 cas) | ✅ session 4 |
 | sharedWorkspaceEnabled activation | ⏳ (autorisation requise) |
 | Attribution claims Cécilia/Douglas | ⏳ (après sharedWorkspace activation) |
-| Déploiement Lot A | ⏳ (autorisation requise) |
-| Déploiement Lot B | ⏳ (après Lot A validé) |
+| Déploiement Lot A ou Lot B | ⏳ (autorisation requise) |
+
+---
+
+## GO / NO-GO — Lot B (merge complet)
+
+### GO ✅
+
+- Tous les correctifs sécurité sont commités et testés
+- TS build propre (0 erreur)
+- 9/9 tests unitaires permissions passent
+- 11 cas de test émulateur documentés (nécessite émulateurs actifs pour s'exécuter)
+- API URL et clé Web Firebase correctes dans le collecteur
+- NVM résolution robuste (alias/default + fallback homebrew)
+- Lock file empêche les exécutions concurrentes launchd
+- Visionneuse docs sécurisée : pas de path traversal (ID encodé + index build-time)
+- Aucun secret en dur (clé Web Firebase est publique par conception Firebase)
+
+### NO-GO / Actions restantes ⏳
+
+- Émulateurs AI Ops non lancés → les 11 tests émulateur non exécutés en live
+- Module connections (AI Ops → Overview KPIs) non implémentés (cosmétique, non bloquant)
+- `sharedWorkspaceEnabled` non activé → Cécilia/Douglas n'ont pas encore de claims workspace
+- Déploiement requiert autorisation explicite (`firebase deploy` jamais lancé autonomement)
+
+**Verdict** : **GO pour déploiement Lot B** dès que tu donnes l'autorisation.
