@@ -6,6 +6,35 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-08 — Admin V2 F7 : déploiement Lot B — production
+
+**Commits déployés** : `9b225374` → `99348ff7` (19 commits, merge ff-only)  
+**Heure de déploiement** : 2026-12-08T17:08Z  
+**Services** : Firebase Hosting + Cloud Function `api` (Node 22, europe-west1) + Firestore Rules
+
+**Ce qui est en production :**
+- Permissions P0 : Cécilia et Douglas bloqués sur toutes les routes Admin V1 (`/admin/*`)
+- Firestore `isAdmin()` restreint aux PRIMARY_ADMINS (alexandre + christophe uniquement)
+- `isPrimaryAdminEmail(null)` → `false` (fix null-safety)
+- Docs internes exclues du bundle public (Vite glob exclus)
+- API docs sécurisée : `GET /api/admin/docs` + `GET /api/admin/docs/:id` — 106 documents, 5 catégories
+- AI Operations : module complet connecté à Firestore (8 onglets + fallback statique)
+- UserChip : menu compact en haut à droite (initiales, rôle, "Copier token sync" pour PRIMARY_ADMINS)
+- Auth Keychain autonome : `setup-aiops-auth.mjs` — refresh_token Keychain, plus d'expiry 1h
+- Collecteur `sync-ai-ops.mjs` : lit git, worktrees, registre vuvio-ai, sessions agents
+- Visionneuse docs sécurisée (`/admin-v2/audits`) : permission-gated, markdown sans lib externe
+- `publish-progress.mjs` : commande de coordination Claude Code + Codex
+
+**Collecteur launchd** : plist installé (v18.20.8, 15 min), **activation en attente auth interactive** (voir ci-dessous)
+
+**Action requise pour la sync automatique** :
+1. `https://vuvio.app/admin-v2` → UserChip → "Copier token sync"
+2. `! pbpaste > ~/.vuvio/sync-token`
+3. `! node ~/Desktop/vuvio-admin-v2/scripts/setup-aiops-auth.mjs --web-api-key AIzaSyB1gUWasdRkPBKA8xFIoBTtBcRJ4-nFn7w`
+4. `! launchctl load ~/Library/LaunchAgents/app.vuvio.ai-ops-sync.plist`
+
+---
+
 ## 2026-12-08 — Admin V2 F7 session 4 : hardening collecteur, coordination multi-agent, tests
 
 **Branche** : `feat/admin-v2-f7`

@@ -424,3 +424,141 @@ Inclut tout : sécurité, AI Ops, collecteur, auth Keychain, launchd, docs sécu
 - Déploiement requiert autorisation explicite (`firebase deploy` jamais lancé autonomement)
 
 **Verdict** : **GO pour déploiement Lot B** dès que tu donnes l'autorisation.
+
+---
+
+## Déploiement F7 — 2026-12-08T17:08Z
+
+### Commits déployés
+
+| Commit | Description |
+|--------|-------------|
+| `99348ff7` | fix: parsing --interval et préfixe NVM dans install-ai-ops-sync.sh |
+| `c0291a05` | docs: session 4 GO/NO-GO + changelog |
+| `66a31cc1` | test: routes AI Ops émulateur |
+| `61bd495e` | feat: visionneuse docs sécurisée |
+| `a54a6b26` | feat: publish-progress coordination |
+| `779e9cea` | feat: launchd hardening |
+| `81121015` | fix: URL API + clé Web Firebase |
+| `bda3c829` | fix: isPrimaryAdminEmail null-safe + 9 tests |
+| `c15b43e7` | docs: session 3 progress |
+| `60e63253` | feat: auth Keychain autonome |
+| `c51171ed` | feat: API docs sécurisée |
+| `ce8e021c` | fix: routes /admin/* bloquées Cécilia/Douglas |
+| …7 commits antérieurs | AI Ops module, UserChip, corrections |
+
+### Services déployés
+
+| Service | Statut | Détail |
+|---------|--------|--------|
+| Firebase Hosting | ✅ | `vuvio-bf328.web.app` / `vuvio.app` — 748 fichiers |
+| Cloud Function `api` | ✅ | `https://api-4clo52m3sq-ew.a.run.app` — Node 22, europe-west1 |
+| Firestore Rules | ✅ | `isAdmin()` restreint aux PRIMARY_ADMINS |
+
+### Vérifications post-déploiement
+
+| Check | Résultat |
+|-------|----------|
+| `GET /api/admin/docs` sans auth | ✅ 401 (attendu) |
+| `GET /api/admin/aiops/snapshot` sans auth | ✅ 401 (attendu) |
+| `https://vuvio-bf328.web.app/` | ✅ 200 |
+| Docs/ops absents du bundle public | ✅ 0 hit dans dist/assets/ |
+| TS build (functions) | ✅ 0 erreur |
+| Vite build (frontend) | ✅ 2945 modules, 1m12s |
+
+### URLs fonctionnelles
+
+- `https://vuvio.app/admin-v2/overview`
+- `https://vuvio.app/admin-v2/ai-ops`
+- `https://vuvio.app/admin-v2/team`
+- `https://vuvio.app/admin-v2/audits` (visionneuse docs sécurisée)
+
+### Rollback
+
+```bash
+git checkout main
+git reset --hard 9b225374  # dernier commit avant F7
+npx vite build && firebase deploy --only hosting:vuvio-bf328,functions:api,firestore:rules
+```
+
+### Collecteur AI Ops — État post-déploiement
+
+| Item | État |
+|------|------|
+| Plist launchd | ✅ installé (`~/Library/LaunchAgents/app.vuvio.ai-ops-sync.plist`) |
+| Node utilisé | ✅ `/Users/alexandreranson/.nvm/versions/node/v18.20.8/bin/node` |
+| Intervalle | ✅ 900s (15 min) |
+| Service activé | ⏳ **En attente auth** — launchctl load non lancé |
+| Keychain auth | ⏳ **Action requise** — voir ci-dessous |
+| Première sync | ⏳ Après auth configurée |
+
+### Action requise — Auth collecteur
+
+Le collecteur a besoin d'un refresh_token stocké dans le Keychain pour fonctionner sans token manuel.
+
+**Étapes (une seule fois)** :
+1. Ouvrir `https://vuvio.app/admin-v2` et te connecter comme `alexandre.ranson@gmail.com`
+2. Cliquer sur ton avatar (top-right) → **"Copier token sync"**
+3. Dans le terminal : `! pbpaste > ~/.vuvio/sync-token`
+4. Dans le terminal : `! node /Users/alexandreranson/Desktop/vuvio-admin-v2/scripts/setup-aiops-auth.mjs --web-api-key AIzaSyB1gUWasdRkPBKA8xFIoBTtBcRJ4-nFn7w`
+5. Si OK → activer le service : `! launchctl load ~/Library/LaunchAgents/app.vuvio.ai-ops-sync.plist`
+6. Vérifier : `! launchctl list | grep vuvio`
+
+**Commandes de gestion du service :**
+
+```bash
+# Vérifier que le service tourne
+launchctl list | grep vuvio
+
+# Voir les logs en temps réel
+tail -f ~/.vuvio/logs/ai-ops-sync.log
+
+# Sync manuelle immédiate
+bash ~/Desktop/vuvio-admin-v2/scripts/install-ai-ops-sync.sh --manual
+
+# Arrêter le service
+launchctl unload ~/Library/LaunchAgents/app.vuvio.ai-ops-sync.plist
+
+# Désinstaller complètement
+bash ~/Desktop/vuvio-admin-v2/scripts/install-ai-ops-sync.sh --uninstall
+```
+
+### Team & Permissions — État
+
+`sharedWorkspaceEnabled = false` en prod (variable `VITE_ADMIN_V2_SHARED_WORKSPACE` absente des .env).
+
+Cécilia et Douglas ne peuvent accéder à Admin V2 que lorsque la variable sera activée. Aucune escalade de privilèges possible dans l'état actuel.
+
+**Pour activer la collaboration partagée (autorisation requise) :**
+1. Ajouter `VITE_ADMIN_V2_SHARED_WORKSPACE=true` dans `.env.production`
+2. Rebuild + redeploy
+3. Attribuer claims via `https://vuvio.app/admin-v2/team` → ClaimsManager
+
+### Coordination Claude Code + Codex
+
+Instruction commune (à coller en fin de tâche ou avant handoff) :
+
+```
+node ~/Desktop/vuvio-admin-v2/scripts/publish-progress.mjs \
+  --task "description courte" \
+  --status completed \
+  --next "prochaine action" \
+  --sync
+```
+
+Options : `--status active|blocked|completed`, `--blockers "texte"`, `--agent codex|claude-code|claude-opus`.
+
+Registre : `~/.vuvio-ai/REGISTRY.md` + `~/.vuvio/handoffs.json` (collecté dans le snapshot AI Ops).
+
+### Nombre de worktrees synchronisés
+
+Le collecteur `sync-ai-ops.mjs` lira au prochain run les worktrees actifs dans la branche courante. Comptage disponible dans le snapshot Firestore après la première sync.
+
+### Problèmes restants
+
+| Problème | Impact | Action |
+|----------|--------|--------|
+| Auth Keychain non configurée | Collecteur non actif | Action utilisateur requise (voir ci-dessus) |
+| `sharedWorkspaceEnabled=false` | Cécilia/Douglas sans accès Admin V2 | Activation délibérément différée |
+| Tests émulateur AI Ops non exécutés en live | Couverture théorique | Exécuter avec émulateurs actifs |
+| `firebase-functions` package outdated | Warning non-bloquant | Upgrade `npm install --save firebase-functions@latest` dans functions/ quand disponible |
