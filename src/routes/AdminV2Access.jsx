@@ -6,6 +6,8 @@ import { AdminV2PermissionContext } from '../context/AdminV2PermissionContext.js
 import { resolveAdminV2Permissions } from '../services/adminV2/permissions.js';
 import { sharedWorkspaceEnabled } from '../services/adminV2/sharedWorkspace.js';
 
+const PRIMARY_ADMIN_EMAILS = new Set(['alexandre.ranson@gmail.com', 'christophe.ranson@gmail.com']);
+
 export default function AdminV2Access({ children }) {
   const { user, authLoading, signIn, signInWithGoogle, logout } = useAuth();
   const [email, setEmail] = useState('');
@@ -14,9 +16,10 @@ export default function AdminV2Access({ children }) {
   const [error, setError] = useState('');
   const [transferStatus, setTransferStatus] = useState('');
   const [claims, setClaims] = useState(null);
-  const legacyAdmin = Boolean(user && isAdminEmail(user.email));
+  const legacyAdmin = Boolean(user && PRIMARY_ADMIN_EMAILS.has(user.email));
+  const canEnterAdminV2 = Boolean(user && isAdminEmail(user.email));
   const permissions = resolveAdminV2Permissions({ claims: claims || {}, email: user?.email, legacyAdmin });
-  const authenticatedAdmin = Boolean(user && (legacyAdmin || (sharedWorkspaceEnabled && permissions.role)));
+  const authenticatedAdmin = Boolean(canEnterAdminV2 && (legacyAdmin || (sharedWorkspaceEnabled && permissions.role)));
   const onIpOrigin = window.location.hostname === '127.0.0.1';
 
   useEffect(() => {
