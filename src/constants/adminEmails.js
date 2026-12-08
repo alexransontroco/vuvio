@@ -14,5 +14,5 @@ export const PRIMARY_ADMIN_EMAILS = [
   'christophe.ranson@gmail.com',
 ];
 
-export const isAdminEmail = (email) => email && ADMIN_EMAILS.includes(email);
-export const isPrimaryAdminEmail = (email) => email && PRIMARY_ADMIN_EMAILS.includes(email);
+export const isAdminEmail = (email) => !!email && ADMIN_EMAILS.includes(email);
+export const isPrimaryAdminEmail = (email) => !!email && PRIMARY_ADMIN_EMAILS.includes(email);
