@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -173,7 +174,7 @@ export default function AddEquipmentPanel({ open, onClose, draft, addEquipment, 
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="ob-eq-panel" role="dialog" aria-modal="true" aria-label={t('onboarding.equipment.addEquipmentTitle', 'Ajouter un équipement')}>
       {/* Backdrop */}
       <div className="ob-eq-panel__backdrop" onClick={onClose} aria-hidden="true" />
@@ -360,6 +361,7 @@ export default function AddEquipmentPanel({ open, onClose, draft, addEquipment, 
           <div className="ob-eq-panel__bottom-spacer" aria-hidden="true" />
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 }

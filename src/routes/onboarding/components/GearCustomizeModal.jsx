@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { X, Camera, Trash2, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -77,7 +78,7 @@ export default function GearCustomizeModal({ initialData = {}, mode = 'add', onC
     imageRightsSource: photoDataUrl ? 'user' : (initialData.imageRightsSource || null),
   };
 
-  return (
+  return createPortal(
     <>
       <div className="ob-edit-modal" role="dialog" aria-modal="true">
         <div className="ob-edit-modal__backdrop" onClick={onCancel} aria-hidden="true" />
@@ -232,6 +233,7 @@ export default function GearCustomizeModal({ initialData = {}, mode = 'add', onC
           />
         )}
       </AnimatePresence>
-    </>
+    </>,
+    document.body
   );
 }
