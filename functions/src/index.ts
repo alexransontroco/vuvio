@@ -47,6 +47,7 @@ import { syncFinancialDataHandler, getFinancialDataHandler } from './admin/syncF
 import { getReplayDownload } from './streams/getReplayDownload.js';
 import { getAdminWorkspaceRecord, getAdminWorkspaceHistory, listAdminWorkspaceRecords, putAdminWorkspaceRecord } from './admin/adminWorkspaceHandlers.js';
 import { setAdminWorkspaceClaimsHandler, getAdminWorkspaceClaimsHandler, revokeAdminWorkspaceClaimsHandler } from './admin/adminWorkspaceClaimsHandler.js';
+import { getAiOpsSnapshot, putAiOpsSnapshot, getAiOpsHistory } from './admin/adminAiOpsHandler.js';
 import { deleteReplay, retryPendingReplayDeletions } from './streams/deleteReplay.js';
 
 function pathParts(path = '') {
@@ -123,6 +124,12 @@ export const api = onRequest({
       if (req.method === 'POST') return await setAdminWorkspaceClaimsHandler(req, res);
       if (req.method === 'GET') return await getAdminWorkspaceClaimsHandler(req, res);
       if (req.method === 'DELETE') return await revokeAdminWorkspaceClaimsHandler(req, res);
+    }
+
+    if (parts[0] === 'admin' && parts[1] === 'aiops') {
+      if (req.method === 'GET' && parts[2] === 'snapshot' && parts.length === 3) return await getAiOpsSnapshot(req, res);
+      if (req.method === 'PUT' && parts[2] === 'snapshot' && parts.length === 3) return await putAiOpsSnapshot(req, res);
+      if (req.method === 'GET' && parts[2] === 'history' && parts.length === 3) return await getAiOpsHistory(req, res);
     }
 
     if (process.env.ADMIN_WORKSPACE_API_ENABLED === 'true' && parts[0] === 'admin' && parts[1] === 'workspace' && parts[2] === 'records') {

@@ -4,10 +4,8 @@ import { adminAuth } from '../shared/firestore.js';
 import { authenticateUser } from '../middleware/authenticateUser.js';
 import { ApiError, sendError } from '../shared/errors.js';
 
-const ADMIN_EMAILS = new Set([
+const PRIMARY_ADMIN_EMAILS = new Set([
   'alexandre.ranson@gmail.com',
-  'doug.benchetrit@gmail.com',
-  'cecilia.ranson@outlook.com',
   'christophe.ranson@gmail.com',
 ]);
 
@@ -20,7 +18,7 @@ const WORKSPACE_MODULE_PERMISSIONS = new Set([
 function isSensitiveAdmin(token: Record<string, unknown>): boolean {
   if (token.admin === true) return true;
   const email = typeof token.email === 'string' ? token.email : '';
-  return token.email_verified === true && ADMIN_EMAILS.has(email);
+  return token.email_verified === true && PRIMARY_ADMIN_EMAILS.has(email);
 }
 
 export async function setAdminWorkspaceClaimsHandler(req: Request, res: Response): Promise<void> {

@@ -380,5 +380,13 @@ service cloud.firestore {
     match /adminWorkspaceRecords/{docId}/versions/{versionId} {
       allow read, write: if false;
     }
+
+    // ── AI Ops snapshots (server-only via Cloud Functions) ──
+    match /adminAiOpsSnapshots/{docId} {
+      allow read, write: if false;
+    }
+    match /adminAiOpsSnapshots/{docId}/history/{versionId} {
+      allow read, write: if false;
+    }
   }
 }
