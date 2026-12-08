@@ -6,6 +6,32 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-08 — Admin V2 F7 session 3 : sécurité complète + AI Ops production-ready
+
+**Branche** : `feat/admin-v2-f7`
+
+**P0 — Blocage Admin V1 complet** (`ce8e021c`)
+- Toutes les routes `/admin/*` utilisent maintenant `isPrimaryAdminEmail` : Cécilia et Douglas ne peuvent plus y accéder
+- `firestore.rules` `isAdmin()` restreint à PRIMARY_ADMINS (plus de Cécilia/Douglas dans analytics/lives)
+- Pages corrigées : `AdminDocsPage`, `AdminMarketingPage`, `AdminInvestorCrmPage`, `AdminBusinessPage`, `App.jsx (AdminRoute)`
+
+**API docs sécurisée** (`c51171ed`)
+- Nouveau endpoint `GET /api/admin/docs` + `GET /api/admin/docs/:id` — docs servies depuis la Cloud Function, jamais depuis le bundle public
+- 5 catégories de permissions : `owner-only` (PRIMARY_ADMINS), `security` (owner/cofounder), `business`, `qa`, `technical`
+- Script `scripts/build-docs-index.mjs` génère l'index + copie les 106 docs avant déploiement
+
+**Auth Keychain autonome** (`60e63253`)
+- Nouveau endpoint `POST /api/admin/aiops/sync-auth` — émet un custom token Firebase (PRIMARY_ADMINS uniquement)
+- Script `scripts/setup-aiops-auth.mjs` : custom token → refresh_token → stocké dans macOS Keychain
+- `sync-ai-ops.mjs` : lire Keychain → échanger refresh_token → ID token frais (plus d'expiry 1h)
+- `install-ai-ops-sync.sh` : résolution NVM via chemin absolu (launchd ne charge pas `.zshrc`)
+
+**Plan déploiement formel** :
+- Lot A (sécurité) : cherry-pick `55e3a70e 52251e79 3becbdf9 ce8e021c` → autorisation requise
+- Lot B (AI Ops complet) : merge `feat/admin-v2-f7` → après validation Lot A
+
+---
+
 ## 2026-12-08 — Admin V2 F7 : AI Operations, UserChip, sécurité
 
 **Branche** : commits directs sur `main` (agent isolé).

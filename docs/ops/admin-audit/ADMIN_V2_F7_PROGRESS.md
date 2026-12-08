@@ -162,12 +162,139 @@ Tests F5.2 (2/2 ✅ émulateur demo-vuvio-f52) confirment :
 - Ajouter auth diagnostics dans `AdminV2Infrastructure` (mode=diagnostics)
 - Relier ai-ops → workspace records (Firestore read)
 
-## Reprise (prompt pour prochain agent)
+## Session 3 — 2026-12-08 (suite) — Sécurité complète + AI Ops production-ready
 
+### Commits session 3
+
+| Hash | Description |
+|------|-------------|
+| `a8b3bf84` | feat: sync token copy dans UserChip (sensitiveAdmin uniquement) |
+| `09030112` | docs: install-ai-ops-sync.sh (launchctl) + F7 progress |
+| `ce8e021c` | fix(P0): bloquer Cécilia/Douglas sur toutes les routes /admin/* |
+| `c51171ed` | feat: API docs sécurisée avec catégories de permissions |
+| `60e63253` | feat: auth Keychain autonome — refresh_token + setup script |
+
+### P0 — Blocage Admin V1 ✅ (ce8e021c)
+
+Toutes les pages `/admin/*` utilisent maintenant `isPrimaryAdminEmail` :
+- `src/App.jsx` — `AdminRoute` composant
+- `src/routes/AdminDocsPage.jsx`
+- `src/routes/AdminMarketingPage.jsx`
+- `src/routes/AdminInvestorCrmPage.jsx`
+- `src/routes/AdminBusinessPage.jsx`
+- `firestore.rules` — `isAdmin()` restreint à PRIMARY_ADMINS
+
+Cécilia et Douglas ne peuvent plus accéder aux routes `/admin/*` ni aux collections analytics/lives via la règle `isAdmin()` Firestore.
+
+### API Docs sécurisée ✅ (c51171ed)
+
+Endpoint `GET /api/admin/docs` (liste) + `GET /api/admin/docs/:id` (contenu).
+
+Catégories et accès :
+| Catégorie | Chemin docs | Accès |
+|-----------|-------------|-------|
+| `owner-only` | `docs/ops/admin-audit/**` | PRIMARY_ADMINS uniquement |
+| `security` | `docs/ops/**` | owner + cofounder |
+| `business` | `docs/business/**`, `docs/strategy/**`, `docs/pitch-factory/**`, `docs/growth/**` | owner + cofounder + collaborateur (module business) |
+| `qa` | fichiers QA/AUDIT/CHECKLIST | tous workspace users |
+| `technical` | tout le reste | tous workspace users |
+
+Build-time : `node scripts/build-docs-index.mjs` génère `functions/docs-index.json` + copie les fichiers dans `functions/docs-content/` (exclus du `.gitignore` → déployés avec les functions).
+
+### Auth Keychain autonome ✅ (60e63253)
+
+Flux complet :
+1. `Admin V2 → UserChip → Copier token sync` → `~/.vuvio/sync-token`
+2. `node scripts/setup-aiops-auth.mjs --web-api-key AIzaSy...`
+   → custom token (Cloud Function `/api/admin/aiops/sync-auth`)
+   → refresh_token (Firebase Auth REST API)
+   → stocké dans Keychain (`vuvio-aiops-sync / refresh-token`)
+3. Collecteur `sync-ai-ops.mjs` : Keychain → exchange → ID token frais
+4. Fallback sur `~/.vuvio/sync-token` (expire ~1h)
+
+`install-ai-ops-sync.sh` : NVM résolu via chemin absolu (`~/.nvm/versions/node/<version>/bin/node`).
+
+---
+
+## Plan de déploiement formel
+
+### LOT A — Correctifs sécurité (peut déployer sans AI Ops)
+
+**Commits à cherry-pick sur main :**
 ```
-Branche : main (commits directs par l'agent isolé)
-Derniers commits : 7d80021a (AI Ops + UserChip), 48084ba3 (fix role)
-Fichiers clés : src/routes/AdminV2AIOperations.jsx, src/data/aiOpsData.js, src/routes/AdminV2Page.jsx
-Finding sécurité : legacyAdmin escalade à sensitiveAdmin même pour Cécilia/Doug → fix dans AdminV2Access.jsx (voir ci-dessus)
-Prochaine étape P0 : appliquer le fix allowlist avant activation workspace
+55e3a70e  fix(client): legacyAdmin limité à PRIMARY_ADMINS
+52251e79  fix(bundle): docs/ops exclus du bundle Vite
+3becbdf9  feat(backend): AI Ops API + isSensitiveAdmin PRIMARY_ADMINS
+ce8e021c  fix(P0): routes /admin/* bloquées pour Cécilia/Douglas
 ```
+
+**Commandes :**
+```bash
+git checkout main
+git cherry-pick 55e3a70e 52251e79 3becbdf9 ce8e021c
+# Rebuild docs index pour functions (requis par 3becbdf9)
+node scripts/build-docs-index.mjs
+cd functions && npm run build
+npx vite build
+firebase deploy --only hosting:vuvio-bf328,functions:api,firestore:rules
+```
+
+**Ce que ça déploie :**
+- ✅ Fix sécurité client (legacyAdmin)
+- ✅ Fix bundle (docs/ops retirés)
+- ✅ Fix backend (isSensitiveAdmin + nouvelles routes AI Ops backend — sans données, inoffensif)
+- ✅ Fix Admin V1 routing + Firestore rules
+- ❌ AI Ops frontend non connecté (pas de e23bb97c / a8b3bf84)
+- ❌ Docs API non active (pas de c51171ed)
+
+### LOT B — AI Ops complet + docs sécurisées (après validation)
+
+**Merge complet feat/admin-v2-f7 :**
+```bash
+git checkout main
+git merge --ff-only feat/admin-v2-f7  # ou git merge feat/admin-v2-f7
+node scripts/build-docs-index.mjs
+cd functions && npm run build
+npx vite build
+firebase deploy --only hosting:vuvio-bf328,functions:api,firestore:rules
+```
+
+**Ce que ça ajoute au-dessus de Lot A :**
+- AI Operations connecté à Firestore (données réelles + fallback statique)
+- UserChip → "Copier token sync" (PRIMARY_ADMINS)
+- API docs sécurisée (`/api/admin/docs`)
+- Auth Keychain autonome (`setup-aiops-auth.mjs`)
+- launchctl auto-sync (`install-ai-ops-sync.sh`)
+
+### Activation sync locale (séparée — post Lot B)
+```bash
+node scripts/setup-aiops-auth.mjs --web-api-key <clé Firebase web>
+node scripts/sync-ai-ops.mjs  # test dry-run d'abord
+# Si OK :
+bash scripts/install-ai-ops-sync.sh  # puis autorisation launchctl load
+```
+
+> **Note** : La clé Firebase Web API est publique (visible dans Firebase Console → Paramètres → Général → Web API Key).
+
+---
+
+## État final feat/admin-v2-f7
+
+| Item | Statut |
+|------|--------|
+| legacyAdmin → PRIMARY_ADMINS (client) | ✅ |
+| isSensitiveAdmin → PRIMARY_ADMINS (serveur) | ✅ |
+| docs/ops exclus bundle Vite | ✅ |
+| /admin/* bloqué pour Cécilia/Douglas | ✅ |
+| Firestore isAdmin() → PRIMARY_ADMINS | ✅ |
+| AI Ops backend Firestore | ✅ |
+| Collecteur local git → Firestore | ✅ |
+| AI Operations frontend connecté | ✅ |
+| API docs sécurisée (permission categories) | ✅ |
+| Auth Keychain autonome | ✅ |
+| NVM fix launchctl | ✅ |
+| TS build clean | ✅ |
+| sharedWorkspaceEnabled activation | ⏳ (autorisation requise) |
+| Attribution claims Cécilia/Douglas | ⏳ (après sharedWorkspace activation) |
+| Déploiement Lot A | ⏳ (autorisation requise) |
+| Déploiement Lot B | ⏳ (après Lot A validé) |
