@@ -12,6 +12,12 @@ Branch: feat/admin-v2-f7 → main (commits directs)
 |------|-------------|
 | `7d80021a` | feat: AI Operations module + UserChip header |
 | `48084ba3` | fix: UserChip role field + unused import |
+| `9b225374` | docs: F7 progress report + changelog |
+| `55e3a70e` | fix(client): legacyAdmin limité à PRIMARY_ADMINS |
+| `52251e79` | fix(bundle): docs/ops exclus du bundle Vite public |
+| `3becbdf9` | feat(backend): AI Ops API — GET/PUT/history snapshot |
+| `835efdf9` | feat(collector): sync-ai-ops.mjs — collecteur local git réel |
+| `e23bb97c` | feat(frontend): AI Operations connecté Firestore + fallback |
 
 ## P0.1 — Panneau auth retiré ✅
 
