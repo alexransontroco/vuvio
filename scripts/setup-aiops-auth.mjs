@@ -24,9 +24,9 @@ import { homedir } from 'os';
 import { execSync } from 'child_process';
 
 const ARGS = process.argv.slice(2);
-const API_BASE = ARGS[ARGS.indexOf('--api-url') + 1] || 'https://api-h75tfywqzq-ew.a.run.app/api';
-// Web API key is public — required to exchange custom token for refresh_token
-const WEB_API_KEY = ARGS[ARGS.indexOf('--web-api-key') + 1] || process.env.FIREBASE_WEB_API_KEY || 'AIzaSyBBiOBXJMCCFCFCFCFCFCFCFCFCFCFCFCF';
+const API_BASE = ARGS[ARGS.indexOf('--api-url') + 1] || process.env.VUVIO_API_URL || 'https://api-4clo52m3sq-ew.a.run.app/api';
+// Web API key is public — in the browser bundle, not a secret
+const WEB_API_KEY = ARGS[ARGS.indexOf('--web-api-key') + 1] || process.env.FIREBASE_WEB_API_KEY || 'AIzaSyB1gUWasdRkPBKA8xFIoBTtBcRJ4-nFn7w';
 
 const TOKEN_PATH = join(homedir(), '.vuvio', 'sync-token');
 const KEYCHAIN_SERVICE = 'vuvio-aiops-sync';
@@ -103,10 +103,9 @@ async function main() {
   }
 
   console.log('3. Échange du custom token contre un refresh_token…');
-  if (WEB_API_KEY.includes('CFCFCF')) {
-    console.error('   ❌ Firebase Web API Key non configurée.');
+  if (!WEB_API_KEY.startsWith('AIzaSy')) {
+    console.error('   ❌ Firebase Web API Key invalide.');
     console.error('   Passer --web-api-key AIzaSy... ou définir FIREBASE_WEB_API_KEY');
-    console.error('   Clé disponible dans Firebase Console → Paramètres du projet → Général.');
     process.exit(1);
   }
   let refreshToken;

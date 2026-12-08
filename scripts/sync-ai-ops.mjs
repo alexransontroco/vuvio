@@ -18,7 +18,7 @@
  */
 
 import { execSync } from 'child_process';
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync, renameSync, unlinkSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { homedir } from 'os';
 import { fileURLToPath } from 'url';
@@ -34,9 +34,14 @@ const DRY_RUN = ARGS.includes('--dry-run');
 const TOKEN_ARG = ARGS[ARGS.indexOf('--token') + 1] || null;
 const API_URL_ARG = ARGS[ARGS.indexOf('--api-url') + 1] || null;
 
-const API_BASE = API_URL_ARG || 'https://api-h75tfywqzq-ew.a.run.app/api';
+const API_BASE = API_URL_ARG || process.env.VUVIO_API_URL || 'https://api-4clo52m3sq-ew.a.run.app/api';
 const DEFAULT_TOKEN_PATH = join(homedir(), '.vuvio', 'sync-token');
-const SYNC_VERSION = '1.0.0';
+const LOCK_FILE = join(homedir(), '.vuvio', 'sync.lock');
+const VUVIO_AI_DIR = join(homedir(), '.vuvio-ai');
+const SYNC_VERSION = '1.1.0';
+const LOCK_TIMEOUT_MS = 5 * 60 * 1000; // 5 min — stale lock threshold
+const FORCE = ARGS.includes('--force');
+const SKIP_IF_UNCHANGED = !ARGS.includes('--force');
 
 // Worktrees actifs connus — ceux à surveiller en priorité
 const KNOWN_ACTIVE_PATHS = new Set([
@@ -278,6 +283,14 @@ function buildSnapshot(currentVersion) {
   const deployments = collectDeployments();
   const handoffs = collectHandoffs();
 
+  // Active sessions from coordination registry (~/.vuvio-ai/sessions/)
+  const activeSessions = readActiveSessions();
+  const registryEntries = readRegistryEntries(10);
+
+  // Test results from the main worktree
+  const mainWt = worktreeDetails.find(wt => wt.path === join(homedir(), 'Desktop/vuvio-admin-v2'));
+  const testResults = mainWt ? readLocalChecks(mainWt.path) : null;
+
   return {
     syncedAt: new Date().toISOString(),
     syncedBy: `sync-ai-ops.mjs@${SYNC_VERSION}`,
@@ -296,6 +309,18 @@ function buildSnapshot(currentVersion) {
     skills,
     deployments,
     handoffs,
+    // Coordination registry data
+    activeSessions: activeSessions.map(s => ({
+      id: s.session_id || s.id,
+      tool: s.tool,
+      branch: s.branch,
+      domain: s.domain,
+      task: s.task ? String(s.task).slice(0, 120) : null,
+      status: s.status,
+      startedAt: s.started_at || s.startedAt,
+    })),
+    registryEntries,
+    tests: testResults,
     uncommitted: Object.fromEntries(
       worktreeDetails.map(wt => [wt.path.replace(homedir(), '~'), wt.uncommitted])
     ),
@@ -305,12 +330,66 @@ function buildSnapshot(currentVersion) {
   };
 }
 
+// ── Lock file (prevents concurrent runs) ─────────────────────────────────────
+
+function acquireLock() {
+  if (existsSync(LOCK_FILE)) {
+    try {
+      const { pid, startedAt } = JSON.parse(readFileSync(LOCK_FILE, 'utf8'));
+      const age = Date.now() - new Date(startedAt).getTime();
+      if (age < LOCK_TIMEOUT_MS) {
+        try { process.kill(pid, 0); return false; } catch { /* stale */ }
+      }
+    } catch { /* corrupt lock */ }
+  }
+  const dir = join(homedir(), '.vuvio');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  writeFileSync(LOCK_FILE, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }));
+  return true;
+}
+
+function releaseLock() {
+  try { unlinkSync(LOCK_FILE); } catch { /* ok */ }
+}
+
+// ── Registry coordination data (from ~/.vuvio-ai/) ────────────────────────────
+
+function readActiveSessions() {
+  const sessionsDir = join(VUVIO_AI_DIR, 'sessions');
+  if (!existsSync(sessionsDir)) return [];
+  try {
+    const files = readdirSync(sessionsDir).filter(f => f.endsWith('.json'));
+    return files.map(f => {
+      try { return JSON.parse(readFileSync(join(sessionsDir, f), 'utf8')); }
+      catch { return null; }
+    }).filter(Boolean);
+  } catch { return []; }
+}
+
+function readRegistryEntries(maxLines = 10) {
+  const registryPath = join(VUVIO_AI_DIR, 'REGISTRY.md');
+  if (!existsSync(registryPath)) return [];
+  try {
+    return readFileSync(registryPath, 'utf8').split('\n').filter(l => l.startsWith('- ')).slice(-maxLines);
+  } catch { return []; }
+}
+
+function readLocalChecks(worktreePath) {
+  const checksPath = join(worktreePath, 'docs/ops/admin-audit/checks.json');
+  if (!existsSync(checksPath)) return null;
+  try {
+    const checks = JSON.parse(readFileSync(checksPath, 'utf8'));
+    if (!Array.isArray(checks)) return null;
+    return { passed: checks.filter(c => c.pass).length, failed: checks.filter(c => !c.pass).length, total: checks.length, source: 'checks.json' };
+  } catch { return null; }
+}
+
 // ── Authentication ─────────────────────────────────────────────────────────────
 
 const KEYCHAIN_SERVICE = 'vuvio-aiops-sync';
 const KEYCHAIN_ACCOUNT = 'refresh-token';
-// Web API key is public (Firebase project-level, not secret)
-const FIREBASE_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyB6ZKGEhE-FaHC3H1jQBQ1UZ7E4PQtYMVQ';
+// Web API key is public (Firebase project-level, in the browser bundle)
+const FIREBASE_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyB1gUWasdRkPBKA8xFIoBTtBcRJ4-nFn7w';
 
 function readRefreshTokenFromKeychain() {
   try {
@@ -393,6 +472,17 @@ async function putSnapshot(token, snapshot) {
 async function main() {
   console.log('🚀 Vuvio AI Ops Sync v' + SYNC_VERSION);
 
+  // Prevent concurrent runs (safe for launchd scheduling)
+  if (!DRY_RUN && !FORCE) {
+    if (!acquireLock()) {
+      console.log('⏭  Sync déjà en cours — ignoré (utiliser --force pour forcer)');
+      process.exit(0);
+    }
+    process.on('exit', releaseLock);
+    process.on('SIGINT', () => { releaseLock(); process.exit(0); });
+    process.on('SIGTERM', () => { releaseLock(); process.exit(0); });
+  }
+
   const token = await readToken();
 
   if (DRY_RUN || !token) {
@@ -420,14 +510,33 @@ async function main() {
     console.log(`   Version actuelle : ${currentVersion}`);
 
     const snapshot = buildSnapshot(currentVersion);
+
+    // Skip if nothing changed since last sync (compare worktree state fingerprint)
+    const dir = join(homedir(), '.vuvio');
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const fingerprintPath = join(dir, 'last-sync-fingerprint.json');
+    const fingerprint = JSON.stringify({
+      uncommitted: snapshot.uncommitted,
+      divergences: snapshot.divergences,
+      chantierStatuses: (snapshot.chantiers || []).map(c => `${c.id}:${c.status}:${c.lastCommit}`),
+    });
+    if (SKIP_IF_UNCHANGED && existsSync(fingerprintPath)) {
+      const lastFingerprint = readFileSync(fingerprintPath, 'utf8').trim();
+      if (lastFingerprint === fingerprint) {
+        console.log('⏭  Aucun changement détecté — sync ignorée (utiliser --force pour forcer)');
+        writeFileSync(join(dir, 'last-sync.json'), JSON.stringify({ version: currentVersion, skipped: true, reason: 'no-change', checkedAt: new Date().toISOString() }, null, 2));
+        return;
+      }
+    }
+
     console.log('\n📤 Envoi du snapshot…');
     const result = await putSnapshot(token, snapshot);
     console.log(`✅ Snapshot synchronisé — version ${result.version} — ${result.syncedAt}`);
 
-    // Écrire un fichier local de confirmation
-    const dir = join(homedir(), '.vuvio');
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    // Écrire confirmation + fingerprint locaux
     writeFileSync(join(dir, 'last-sync.json'), JSON.stringify({ version: result.version, syncedAt: result.syncedAt, success: true }, null, 2));
+    writeFileSync(fingerprintPath, fingerprint);
+    writeFileSync(join(dir, 'last-snapshot.json'), JSON.stringify(snapshot, null, 2));
   } catch (err) {
     console.error('❌ Erreur lors de la synchronisation:', err.message);
     process.exit(1);
