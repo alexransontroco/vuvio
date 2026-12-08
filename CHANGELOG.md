@@ -6,6 +6,53 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-08 — Onboarding V2 Gear UX — déploiement production
+
+Branche `feat/onboarding-gear-ux` → intégration ciblée → `main` → Firebase Hosting.
+
+**GearCustomizeModal (nouveau composant)**
+- Fiche unifiée add/edit : photo (crop 1:1), nom, marque, modèle, catégorie, notes personnelles
+- Mode `add` : invitation Sparkles, bouton "Ajouter à mon équipement"
+- Mode `edit` : bouton "Enregistrer" + suppression avec Trash2
+- Toute sélection (suggestion, recherche, streaming gear, manuel) ouvre la fiche avant d'ajouter
+
+**ImageCropModal (nouveau composant)**
+- `react-easy-crop@6.2.5` — recadrage 1:1 avec zoom slider avant ajout photo
+- Canvas `getCroppedImg` → JPEG 0.88 qualité
+
+**AddEquipmentPanel (refonte)**
+- Plus d'ajout direct : toutes les sélections passent par `onCustomize(preFilledData)` → `GearCustomizeModal`
+- `autoFocus` supprimé sur SearchBar (clavier mobile ne s'ouvre plus automatiquement)
+- `createPortal(…, document.body)` pour sortir du stacking context Framer Motion
+
+**Inventaire style RPG**
+- Grille 3 colonnes, slot vide en 1ère position
+- Icône ✕ (supprimer) et ✏ (éditer) directement sur chaque carte
+- Photo user = `object-fit: cover`, image catalogue = `object-fit: contain` (via `data-source` CSS)
+
+**Corrections Android**
+- Double contour search bar : `-webkit-appearance: none; appearance: none`
+- Filtres écrasés : `flex-shrink: 0` sur `.ob-eq-tabs` et `.ob-eq-univ-tabs`
+- Footer masqué quand panel équipement est ouvert (`ob-cta--hidden`)
+
+**Bug critique corrigé (createPortal)**
+- `GearCustomizeModal` et `AddEquipmentPanel` rendus dans un `motion.div` Framer Motion
+- CSS transform crée un stacking context → `position: fixed` piégé, footer passait par-dessus
+- Fix : `createPortal(…, document.body)` sur les deux composants (commit `2e785aad`)
+
+**Bio & i18n**
+- "Outdoor" → "Plein air" (FR, replace_all)
+- Suggestions bio enrichies par activités en plus des catégories
+- Textarea bio compacte (rows=3)
+
+**Commits déployés**
+- `5d360dbc` feat(onboarding): Gear UX V2 — 19 fichiers, 2379 insertions
+- `2e785aad` fix(onboarding): createPortal — 2 fichiers, 8 insertions
+
+**Rollback** : `git reset --hard 04153388 && npx vite build && firebase deploy --only hosting:vuvio-bf328`
+
+---
+
 ## 2026-12-08 — Admin V2 Phase C : mise en production (merge dev→main)
 
 Merge `feat/admin-v2-phase-c` → `dev` → `main`. Déploiement hosting + functions + firestore.rules.
