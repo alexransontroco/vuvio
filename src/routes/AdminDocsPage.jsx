@@ -34,6 +34,9 @@ import FinancialForecastViewer from '../components/admin/FinancialForecastViewer
 // A sensitiveAdmin user can still access them via the existing Documents viewer,
 // but only after authentication — the lazy chunk will then load on demand.
 // When a server-side documents API is implemented, replace this glob entirely.
+// docs/ops is excluded from the Vite bundle (security — internal audit documents
+// contain security findings and internal architecture details). Access ops docs locally
+// via the git repo or via the AI Ops sync module in Admin V2.
 const docModules = import.meta.glob([
   '../../README.md',
   '../../ADMIN.md',
