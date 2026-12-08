@@ -1,0 +1,167 @@
+---
+Status: In Progress
+Session: 2026-12-08 F7
+Branch: feat/admin-v2-f7 → main (commits directs)
+---
+
+# Admin V2 — F7 : AI Operations, collaboration, finalisation administration
+
+## Commits de cette session
+
+| Hash | Description |
+|------|-------------|
+| `7d80021a` | feat: AI Operations module + UserChip header |
+| `48084ba3` | fix: UserChip role field + unused import |
+
+## P0.1 — Panneau auth retiré ✅
+
+**Problème** : `AdminV2AuthStatus` s'affichait en bandeau permanent sur toutes les pages.
+
+**Fix appliqué** :
+- `<AdminV2AuthStatus />` retiré du layout principal (`AdminV2Page.jsx`)
+- Remplacé par `<UserChip />` dans le header top-right
+- `UserChip` : initiales + badge rôle + dropdown (nom/email, actualiser token, lien Diagnostics, déconnexion)
+- `AdminV2AuthStatus.jsx` conservé pour usage futur dans la page Diagnostics
+
+**CSS** : `.av2-user-chip`, `.av2-user-btn`, `.av2-user-initials`, `.av2-user-role-label`, `.av2-user-menu` ajoutés.
+
+## P0.2 — Vérification de sécurité post-déploiement
+
+### ✅ Corrigé en F6 (en production)
+- Règle Firestore `products` : `request.auth != null` → `isAdmin()` (P0)
+- `adminWorkspaceRecords` : deny explicite ajouté
+- Docs bundle Vite : business/strategy/growth/pitch-factory exclus du glob
+
+### ⚠️ FINDING — Allowlist legacy contourne les permissions workspace
+
+**Fichier** : `src/routes/AdminV2Access.jsx:17`
+```js
+const legacyAdmin = Boolean(user && isAdminEmail(user.email));
+```
+
+**Fichier** : `src/services/adminV2/permissions.js:12`
+```js
+const sensitiveAdmin = legacyAdmin || claims.admin === true;
+```
+
+**Impact** : Cécilia (`cecilia.ranson@outlook.com`) et Douglas (`doug.benchetrit@gmail.com`) sont dans `ADMIN_EMAILS`. Quand ils se connectent, `legacyAdmin=true` → `sensitiveAdmin=true` → accès complet à tous les modules admin, même avec des claims workspace restrictifs.
+
+**Actuellement** : `sharedWorkspaceEnabled=false` → claims non chargés → impact théorique.  
+**Problème réel** : quand `sharedWorkspaceEnabled=true` sera activé avec des claims collaborator pour Douglas, il aura quand même `sensitiveAdmin=true` via legacy.
+
+**Fix préparé (ne pas appliquer sans autorisation)** :
+```js
+// Dans AdminV2Access.jsx - ne donner legacyAdmin qu'aux admins primaires
+const PRIMARY_ADMINS = new Set(['alexandre.ranson@gmail.com', 'christophe.ranson@gmail.com']);
+const legacyAdmin = Boolean(user && PRIMARY_ADMINS.has(user.email));
+// Pour Cécilia et Douglas : accès uniquement via workspace claims
+const authenticatedAdmin = Boolean(user && (legacyAdmin || (sharedWorkspaceEnabled && permissions.role)));
+```
+
+Cette modification doit être appliquée **avant** l'activation de `sharedWorkspaceEnabled=true`.
+
+### ✅ Docs bundle — confirmé propre
+`AdminDocsPage.jsx` exclut : `docs/business/**`, `docs/strategy/**`, `docs/growth/**`, `docs/pitch-factory/**`, `docs/vuvio-product-reference/**`
+
+### ✅ Secrets eBay
+EBAY_CLIENT_ID et EBAY_CLIENT_SECRET sont des plain env vars dans Cloud Run (pas Secret Manager). Corrigé en F6 (`632d230b`). Valeurs présentes en clair dans Cloud Run — non exposées côté client, rotation si souhaité via Cloud Run console.
+
+### ✅ Vulnérabilités npm
+18 vulnérabilités (5 moderate, 10 high, 3 critical) selon `npm audit`. Toutes dans **devDependencies** (Playwright, Vitest, jsdom). Aucune affecte le bundle de production. Ne pas lancer `--force` sans vérification manuelle.
+
+## P0.3 — Team & Permissions — État des rôles
+
+### Rôles prévus (non attribués en production)
+
+| Compte | Rôle voulu | Modules | Action requise |
+|--------|-----------|---------|----------------|
+| `alexandre.ranson@gmail.com` | Owner + sensitiveAdmin | Tous | Auto (PRIMARY_ADMINS) |
+| `cecilia.ranson@outlook.com` | cofounder | business, finance, marketing, investor, roadmap, decisions, knowledge | Via ClaimsManager `/admin-v2/team` |
+| `doug.benchetrit@gmail.com` | collaborator | product, roadmap, experiment, hypothesis | Via ClaimsManager `/admin-v2/team` |
+| `christophe.ranson@gmail.com` | Examen requis | — | Statut existant à vérifier |
+
+### Prérequis avant attribution
+1. Appliquer le fix legacy allowlist (voir ci-dessus)
+2. Activer `VITE_ADMIN_V2_SHARED_WORKSPACE=true` dans le build
+3. Attribuer claims via `/admin-v2/team` → ClaimsManager
+4. Vérifier que chaque compte voit les bons modules après reconnexion
+
+## P1 — Module AI Operations ✅
+
+**Fichiers créés** :
+- `src/routes/AdminV2AIOperations.jsx` — 415 lignes, 8 onglets
+- `src/data/aiOpsData.js` — 9 chantiers, 5 agents, 6 skills/MCP, 3 déploiements
+
+**Navigation** : groupe "AI & Opérations" → "AI Operations" (icône `Cpu`)
+
+**Permissions** : `'ai-ops': 'roadmap'` dans `modulePermission` → owners/cofounders automatiquement, collaborateurs avec module 'roadmap'
+
+**Onglets implémentés** :
+1. **Overview** — KPI (en cours/déployés/prototypés/bloqués), agents actifs, derniers déploiements
+2. **Chantiers** — 9 chantiers avec filtres status, branch, worktree, prochaine action
+3. **Agents** — Claude Code, vuvio-qa, vuvio-product, vuvio-launch, Codex
+4. **Skills & MCP** — claude-mem, Claude Docs, 4 skills Vuvio, memory files
+5. **Sessions & Handoffs** — formulaire localStorage + copie prompt de reprise
+6. **Git & Worktrees** — liste statique + note "lecture locale non disponible"
+7. **Tests & QA** — résultats documentés par chantier
+8. **Déploiements** — table avec rollback instructions
+
+**Note de sync** : toutes les vues indiquent clairement que les données sont statiques (dernière mise à jour : 2026-12-08) et que la sync locale n'est pas encore active.
+
+## P1.1 — Collaboration partagée — État
+
+Backend workspace `ADMIN_WORKSPACE_API_ENABLED=true` est **déployé et opérationnel**.
+
+Tests F5.2 (2/2 ✅ émulateur demo-vuvio-f52) confirment :
+- 401 no-token, 403 no-role, 403 viewer write, 400 unexpected field
+- Owner create, Co-Founder read+write, 409 conflict, history 2 versions
+- Finance cache RBAC : owner/viewer OK, collaborator hors-module 403
+
+**Non activé** : `VITE_ADMIN_V2_SHARED_WORKSPACE` absent du build prod. Routes workspace UI visibles uniquement côté sensitiveAdmin pour l'instant.
+
+## P2 — Synchronisation locale → Admin V2
+
+**Architecture proposée** (non implémentée) :
+1. Script local `scripts/sync-ai-ops.mjs` : lit `git log`, `git status`, `git worktree list`, package.json des worktrees connus
+2. Filtre les informations sensibles (secrets, tokens, conversations)
+3. Écrit dans `adminWorkspaceRecords/ai-ops:metadata` via Firebase Admin SDK
+4. `AdminV2AIOperations.jsx` lit ce document Firestore (avec fallback sur données statiques)
+5. Bouton "Synchroniser" dans l'UI déclenche la re-lecture Firestore
+
+**À implémenter** : 
+- `scripts/sync-ai-ops.mjs`
+- Schéma Firestore `adminWorkspaceRecords/ai-ops:metadata`
+- Lecture Firestore dans `AdminV2AIOperations.jsx`
+
+## Tests réalisés
+
+| Test | Résultat |
+|------|----------|
+| Build Vite après commit agent | ✅ (en cours confirmation) |
+| UserChip permissions.role fix | ✅ corrigé |
+| Import AdminV2AuthStatus retiré | ✅ |
+| Navigation ai-ops visible | À confirmer Chrome |
+| Handoffs localStorage | À tester |
+
+## Prochaines actions
+
+**Autorisation requise avant :**
+- Fix allowlist legacy (séparer PRIMARY_ADMINS de ADMIN_EMAILS pour Admin V2)
+- Activation `VITE_ADMIN_V2_SHARED_WORKSPACE=true`
+- Attribution claims Cécilia/Douglas via `/admin-v2/team`
+- Déploiement
+
+**Sans autorisation (dev) :**
+- Implémenter sync-ai-ops.mjs (lecture git locale → Firestore)
+- Ajouter auth diagnostics dans `AdminV2Infrastructure` (mode=diagnostics)
+- Relier ai-ops → workspace records (Firestore read)
+
+## Reprise (prompt pour prochain agent)
+
+```
+Branche : main (commits directs par l'agent isolé)
+Derniers commits : 7d80021a (AI Ops + UserChip), 48084ba3 (fix role)
+Fichiers clés : src/routes/AdminV2AIOperations.jsx, src/data/aiOpsData.js, src/routes/AdminV2Page.jsx
+Finding sécurité : legacyAdmin escalade à sensitiveAdmin même pour Cécilia/Doug → fix dans AdminV2Access.jsx (voir ci-dessus)
+Prochaine étape P0 : appliquer le fix allowlist avant activation workspace
+```

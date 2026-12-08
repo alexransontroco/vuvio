@@ -6,6 +6,30 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-08 — Admin V2 F7 : AI Operations, UserChip, sécurité
+
+**Branche** : commits directs sur `main` (agent isolé).
+
+**P0.1 — Panneau auth retiré**
+- `AdminV2AuthStatus` supprimé du layout permanent (bandeau encombrant)
+- Remplacé par `UserChip` compact dans le header : initiales, badge rôle, dropdown (actualiser token, diagnostics, déconnexion)
+
+**P1 — Module AI Operations**
+- Nouveau module "AI & Opérations" → "AI Operations" (icône `Cpu`) dans la navigation
+- 8 onglets : Overview KPI, Chantiers (9 chantiers réels), Agents (5), Skills & MCP (6), Sessions & Handoffs, Git & Worktrees, Tests & QA, Déploiements
+- `src/data/aiOpsData.js` : registre des chantiers, agents, skills, déploiements
+- Note de sync explicite : données statiques, synchronisation locale à implémenter
+
+**Sécurité — finding documenté**
+- `ADMIN_EMAILS` → `legacyAdmin=true` → `sensitiveAdmin=true` pour Cécilia et Douglas
+- Impact actuel : nul (`sharedWorkspaceEnabled=false`)
+- Fix préparé dans `ADMIN_V2_F7_PROGRESS.md` — à appliquer avant activation workspace
+- Vulnérabilités npm : devDependencies uniquement, non exposées en prod
+
+**Commits** : `7d80021a`, `48084ba3`
+
+---
+
 ## 2026-12-08 — Onboarding V2 Gear UX — déploiement production
 
 Branche `feat/onboarding-gear-ux` → intégration ciblée → `main` → Firebase Hosting.
