@@ -25,13 +25,15 @@ UNINSTALL=false
 MANUAL=false
 SKIP_AUTH_CHECK=false
 
-for arg in "$@"; do
-  case "$arg" in
-    --uninstall) UNINSTALL=true ;;
-    --manual)    MANUAL=true ;;
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --uninstall)     UNINSTALL=true ;;
+    --manual)        MANUAL=true ;;
     --no-auth-check) SKIP_AUTH_CHECK=true ;;
-    --interval)  shift; INTERVAL="$1" ;;
+    --interval)      shift; INTERVAL="${1:-900}" ;;
+    --interval=*)    INTERVAL="${1#--interval=}" ;;
   esac
+  shift
 done
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -62,11 +64,13 @@ if [ -f "$NVM_DEFAULT_FILE" ]; then
       break
     fi
   done
-  # Chercher le chemin concret
-  CANDIDATE="$HOME/.nvm/versions/node/$NVM_DEFAULT/bin/node"
-  if [ -f "$CANDIDATE" ]; then
-    NODE_PATH="$CANDIDATE"
-  fi
+  # Chercher le chemin concret (avec ou sans préfixe v)
+  for VCANDIDATE in "$HOME/.nvm/versions/node/$NVM_DEFAULT/bin/node" "$HOME/.nvm/versions/node/v$NVM_DEFAULT/bin/node"; do
+    if [ -f "$VCANDIDATE" ]; then
+      NODE_PATH="$VCANDIDATE"
+      break
+    fi
+  done
 fi
 
 # 2. Fallback : version la plus récente installée
