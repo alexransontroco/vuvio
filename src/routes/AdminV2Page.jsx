@@ -101,9 +101,14 @@ function UserChip() {
   const permissions = useAdminV2Permissions();
   const [open, setOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [tokenCopied, setTokenCopied] = useState(false);
   const role = permissions.sensitiveAdmin ? 'owner' : (permissions.role || 'viewer');
   const initials = (user?.displayName?.split(' ').slice(0,2).map(n => n[0]).join('') || user?.email?.[0] || 'U').toUpperCase();
   const refresh = async () => { setRefreshing(true); try { await user.reload(); await user.getIdToken(true); } finally { setRefreshing(false); } };
+  const copySyncToken = async () => {
+    try { const t = await user.getIdToken(true); await navigator.clipboard.writeText(t); setTokenCopied(true); setTimeout(() => setTokenCopied(false), 3000); }
+    catch { alert('Impossible de copier le token.'); }
+  };
   return (
     <div className="av2-user-chip">
       <button onClick={() => setOpen(o => !o)} className="av2-user-btn" aria-label="Menu utilisateur">
@@ -118,6 +123,7 @@ function UserChip() {
             <small>{user?.email}</small>
           </div>
           <button onClick={refresh} disabled={refreshing}>{refreshing ? 'Actualisation…' : 'Actualiser le token'}</button>
+          {permissions.sensitiveAdmin && <button onClick={copySyncToken}>{tokenCopied ? 'Token copié !' : 'Copier token sync'}</button>}
           <Link to="/admin-v2/diagnostics" onClick={() => setOpen(false)}>Diagnostics</Link>
           <button onClick={logout} className="av2-sign-out">Déconnexion</button>
         </div>
