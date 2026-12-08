@@ -112,3 +112,5 @@ relay/cf-test.sh
 relay/test-synthetic.sh
 vuvio_catalog_official_verified_v1.json
 pov_stock_clip_finder_coverr/
+.vite-cache-admin-v2/
+.vite-cache-admin-v2-recovery/
