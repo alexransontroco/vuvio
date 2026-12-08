@@ -1,5 +1,6 @@
 import type { Request } from 'firebase-functions/v2/https';
 import type { Response } from 'express';
+import { getAuth } from 'firebase-admin/auth';
 import { authenticateUser } from '../middleware/authenticateUser.js';
 import { db } from '../shared/firestore.js';
 import { ApiError, sendError } from '../shared/errors.js';
@@ -79,5 +80,21 @@ export async function getAiOpsHistory(req: Request, res: Response): Promise<void
     const snap = await query.get();
     const page = snap.docs.slice(0, 20);
     res.json({ history: page.map(d => d.data()), nextBefore: snap.docs.length > 20 ? page.at(-1)?.data().version : null });
+  } catch (error) { sendError(res, error); }
+}
+
+/**
+ * POST /api/admin/aiops/sync-auth
+ * Returns a Firebase custom token for the calling user (PRIMARY_ADMIN only).
+ * Client exchanges it for a refresh_token to store in macOS Keychain.
+ * The refresh_token survives ID token expiry (~1h) and can be exchanged for
+ * a fresh ID token via the Firebase Auth REST API.
+ */
+export async function getAiOpsSyncToken(req: Request, res: Response): Promise<void> {
+  try {
+    const { uid, token } = await authenticateUser(req);
+    if (!canWriteAiOps(token as unknown as Record<string, unknown>)) throw new ApiError('forbidden', 'Primary admin access required');
+    const customToken = await getAuth().createCustomToken(uid, { aiOpsSyncUser: true });
+    res.json({ customToken });
   } catch (error) { sendError(res, error); }
 }

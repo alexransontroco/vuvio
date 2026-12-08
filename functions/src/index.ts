@@ -47,7 +47,7 @@ import { syncFinancialDataHandler, getFinancialDataHandler } from './admin/syncF
 import { getReplayDownload } from './streams/getReplayDownload.js';
 import { getAdminWorkspaceRecord, getAdminWorkspaceHistory, listAdminWorkspaceRecords, putAdminWorkspaceRecord } from './admin/adminWorkspaceHandlers.js';
 import { setAdminWorkspaceClaimsHandler, getAdminWorkspaceClaimsHandler, revokeAdminWorkspaceClaimsHandler } from './admin/adminWorkspaceClaimsHandler.js';
-import { getAiOpsSnapshot, putAiOpsSnapshot, getAiOpsHistory } from './admin/adminAiOpsHandler.js';
+import { getAiOpsSnapshot, putAiOpsSnapshot, getAiOpsHistory, getAiOpsSyncToken } from './admin/adminAiOpsHandler.js';
 import { listAdminDocs, getAdminDoc } from './admin/adminDocsHandler.js';
 import { deleteReplay, retryPendingReplayDeletions } from './streams/deleteReplay.js';
 
@@ -131,6 +131,7 @@ export const api = onRequest({
       if (req.method === 'GET' && parts[2] === 'snapshot' && parts.length === 3) return await getAiOpsSnapshot(req, res);
       if (req.method === 'PUT' && parts[2] === 'snapshot' && parts.length === 3) return await putAiOpsSnapshot(req, res);
       if (req.method === 'GET' && parts[2] === 'history' && parts.length === 3) return await getAiOpsHistory(req, res);
+      if (req.method === 'POST' && parts[2] === 'sync-auth' && parts.length === 3) return await getAiOpsSyncToken(req, res);
     }
 
     if (parts[0] === 'admin' && parts[1] === 'docs') {

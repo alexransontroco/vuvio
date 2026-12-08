@@ -307,12 +307,60 @@ function buildSnapshot(currentVersion) {
 
 // ── Authentication ─────────────────────────────────────────────────────────────
 
-function readToken() {
-  const tokenPath = TOKEN_ARG || DEFAULT_TOKEN_PATH;
-  if (existsSync(tokenPath)) {
-    const token = readFileSync(tokenPath, 'utf8').trim();
+const KEYCHAIN_SERVICE = 'vuvio-aiops-sync';
+const KEYCHAIN_ACCOUNT = 'refresh-token';
+// Web API key is public (Firebase project-level, not secret)
+const FIREBASE_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyB6ZKGEhE-FaHC3H1jQBQ1UZ7E4PQtYMVQ';
+
+function readRefreshTokenFromKeychain() {
+  try {
+    const result = execSync(
+      `security find-generic-password -s "${KEYCHAIN_SERVICE}" -a "${KEYCHAIN_ACCOUNT}" -w 2>/dev/null`,
+      { stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' },
+    ).trim();
+    return result || null;
+  } catch { return null; }
+}
+
+async function exchangeRefreshToken(refreshToken) {
+  const url = `https://securetoken.googleapis.com/v1/token?key=${FIREBASE_WEB_API_KEY}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(`Token refresh failed (${res.status}): ${body?.error?.message || JSON.stringify(body)}`);
+  }
+  const data = await res.json();
+  return data.id_token || data.access_token || null;
+}
+
+async function readToken() {
+  // 1. Explicit --token file argument
+  if (TOKEN_ARG && existsSync(TOKEN_ARG)) {
+    const token = readFileSync(TOKEN_ARG, 'utf8').trim();
     if (token && token.length > 100) return token;
   }
+
+  // 2. Keychain refresh_token → exchange for ID token (autonomous, no expiry)
+  const refreshToken = readRefreshTokenFromKeychain();
+  if (refreshToken) {
+    try {
+      const idToken = await exchangeRefreshToken(refreshToken);
+      if (idToken) { console.log('   🔑 Token obtenu depuis Keychain'); return idToken; }
+    } catch (err) {
+      console.warn(`   ⚠️  Échange Keychain échoué: ${err.message}`);
+    }
+  }
+
+  // 3. Fallback: static ID token file (~/.vuvio/sync-token, expires in ~1h)
+  if (existsSync(DEFAULT_TOKEN_PATH)) {
+    const token = readFileSync(DEFAULT_TOKEN_PATH, 'utf8').trim();
+    if (token && token.length > 100) { console.log('   🔑 Token lu depuis ~/.vuvio/sync-token (expire dans ~1h)'); return token; }
+  }
+
   return null;
 }
 
@@ -345,7 +393,7 @@ async function putSnapshot(token, snapshot) {
 async function main() {
   console.log('🚀 Vuvio AI Ops Sync v' + SYNC_VERSION);
 
-  const token = readToken();
+  const token = await readToken();
 
   if (DRY_RUN || !token) {
     if (!token && !DRY_RUN) {
