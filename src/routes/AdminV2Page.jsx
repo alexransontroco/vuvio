@@ -22,7 +22,6 @@ const AdminV2Moderation = lazy(() => import('./AdminDocsPage.jsx').then(module =
 const AdminV2Documents = lazy(() => import('./AdminDocsPage.jsx'));
 import AdminV2Connections from './AdminV2Connections.jsx';
 import AdminV2Team from './AdminV2Team.jsx';
-import AdminV2AuthStatus from './AdminV2AuthStatus.jsx';
 import AdminV2AIOperations from './AdminV2AIOperations.jsx';
 import AdminV2Waitlist, { WaitlistOverviewKpi } from './AdminV2Waitlist.jsx';
 import { deriveTraction, loadTractionSources } from '../services/adminV2/traction.js';
@@ -102,7 +101,7 @@ function UserChip() {
   const permissions = useAdminV2Permissions();
   const [open, setOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const role = permissions.workspaceRole || (permissions.sensitiveAdmin ? 'owner' : permissions.role || 'viewer');
+  const role = permissions.sensitiveAdmin ? 'owner' : (permissions.role || 'viewer');
   const initials = (user?.displayName?.split(' ').slice(0,2).map(n => n[0]).join('') || user?.email?.[0] || 'U').toUpperCase();
   const refresh = async () => { setRefreshing(true); try { await user.reload(); await user.getIdToken(true); } finally { setRefreshing(false); } };
   return (
