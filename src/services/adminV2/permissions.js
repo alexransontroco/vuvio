@@ -5,6 +5,7 @@ const modulePermission = {
   strategy: 'knowledge', market: 'knowledge', knowledge: 'knowledge',
   decisions: 'decision', hypotheses: 'hypothesis', investors: 'investor',
   business: 'finance', funding: 'finance', objectives: 'objective',
+  'ai-ops': 'roadmap',
 };
 
 export function resolveAdminV2Permissions({ claims = {}, email = '', legacyAdmin = false } = {}) {
