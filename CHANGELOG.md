@@ -25,13 +25,14 @@ Historique des sessions de travail, du plus récent au plus ancien.
 - Visionneuse docs sécurisée (`/admin-v2/audits`) : permission-gated, markdown sans lib externe
 - `publish-progress.mjs` : commande de coordination Claude Code + Codex
 
-**Collecteur launchd** : plist installé (v18.20.8, 15 min), **activation en attente auth interactive** (voir ci-dessous)
+**Collecteur launchd** : ✅ ACTIF — Keychain configuré, première sync effectuée (version 3, 12 worktrees), intervalle 15 min
 
-**Action requise pour la sync automatique** :
-1. `https://vuvio.app/admin-v2` → UserChip → "Copier token sync"
-2. `! pbpaste > ~/.vuvio/sync-token`
-3. `! node ~/Desktop/vuvio-admin-v2/scripts/setup-aiops-auth.mjs --web-api-key AIzaSyB1gUWasdRkPBKA8xFIoBTtBcRJ4-nFn7w`
-4. `! launchctl load ~/Library/LaunchAgents/app.vuvio.ai-ops-sync.plist`
+**Corrections après déploiement** :
+- IAM `serviceAccountTokenCreator` accordé au service account Cloud Run
+- Bug argv index-0 dans sync-ai-ops.mjs
+- Schema Firestore étendu (activeSessions, registryEntries)
+- Contournement macOS TCC Desktop (script dans ~/.vuvio/)
+- VUVIO_REPO_ROOT env var pour worktrees
 
 ---
 

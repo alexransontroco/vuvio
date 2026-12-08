@@ -492,17 +492,25 @@ npx vite build && firebase deploy --only hosting:vuvio-bf328,functions:api,fires
 | Keychain auth | ⏳ **Action requise** — voir ci-dessous |
 | Première sync | ⏳ Après auth configurée |
 
-### Action requise — Auth collecteur
+### Auth collecteur — CONFIGURÉE ✅
 
-Le collecteur a besoin d'un refresh_token stocké dans le Keychain pour fonctionner sans token manuel.
+Keychain configuré le 2026-12-08 (~17:40). Fichier temporaire `~/.vuvio/sync-token` supprimé automatiquement.
 
-**Étapes (une seule fois)** :
-1. Ouvrir `https://vuvio.app/admin-v2` et te connecter comme `alexandre.ranson@gmail.com`
-2. Cliquer sur ton avatar (top-right) → **"Copier token sync"**
-3. Dans le terminal : `! pbpaste > ~/.vuvio/sync-token`
-4. Dans le terminal : `! node /Users/alexandreranson/Desktop/vuvio-admin-v2/scripts/setup-aiops-auth.mjs --web-api-key AIzaSyB1gUWasdRkPBKA8xFIoBTtBcRJ4-nFn7w`
-5. Si OK → activer le service : `! launchctl load ~/Library/LaunchAgents/app.vuvio.ai-ops-sync.plist`
-6. Vérifier : `! launchctl list | grep vuvio`
+Corrections nécessaires pour y arriver :
+- Rôle IAM `serviceAccountTokenCreator` accordé au service account Cloud Run (`221631631138-compute@developer.gserviceaccount.com`)
+- Bug argv index-0 dans `sync-ai-ops.mjs` (--force interprété comme URL)
+- Schema Firestore étendu (`activeSessions`, `registryEntries`)
+- Problème macOS TCC Desktop → script copié dans `~/.vuvio/` + `VUVIO_REPO_ROOT` env var
+
+### Première synchronisation réelle — EFFECTUÉE ✅
+
+| Sync | Version | Worktrees | Timestamp |
+|------|---------|-----------|-----------|
+| 1 (manuelle) | 1 | 12 | 2026-12-08T17:40:25Z |
+| 2 (wrapper test) | 2 | 0 (bug env) | 2026-12-08T17:41:18Z |
+| 3 (wrapper corrigé) | 3 | 12 | 2026-12-08T17:43:32Z |
+
+**12 worktrees synchronisés. Service launchd actif (PID 45632), intervalle 15 min.**
 
 **Commandes de gestion du service :**
 
@@ -523,16 +531,45 @@ launchctl unload ~/Library/LaunchAgents/app.vuvio.ai-ops-sync.plist
 bash ~/Desktop/vuvio-admin-v2/scripts/install-ai-ops-sync.sh --uninstall
 ```
 
-### Team & Permissions — État
+### Team & Permissions — Plan d'activation (autorisation requise)
 
 `sharedWorkspaceEnabled = false` en prod (variable `VITE_ADMIN_V2_SHARED_WORKSPACE` absente des .env).
 
-Cécilia et Douglas ne peuvent accéder à Admin V2 que lorsque la variable sera activée. Aucune escalade de privilèges possible dans l'état actuel.
+**Comptes Firebase vérifiés :**
 
-**Pour activer la collaboration partagée (autorisation requise) :**
-1. Ajouter `VITE_ADMIN_V2_SHARED_WORKSPACE=true` dans `.env.production`
-2. Rebuild + redeploy
-3. Attribuer claims via `https://vuvio.app/admin-v2/team` → ClaimsManager
+| Compte | Email vérifié | Claims actuels | Rôle cible |
+|--------|--------------|----------------|------------|
+| `alexandre.ranson@gmail.com` | ✅ | aucun | Owner (automatique via PRIMARY_ADMIN) |
+| `christophe.ranson@gmail.com` | ✅ | aucun | Owner (automatique via PRIMARY_ADMIN) |
+| `cecilia.ranson@outlook.com` | ⚠️ **NON vérifié** | aucun | cofounder — doit vérifier son email d'abord |
+| `doug.benchetrit@gmail.com` | ✅ | aucun | collaborator |
+
+**Prérequis avant activation :**
+1. Cécilia doit vérifier son email (Firebase Console → Authentication → envoyer email de vérification)
+2. Vérifier que `adminWorkspaceClaimsHandler.ts` requiert `email_verified === true` → ✅ confirmé ligne 21
+
+**Activation complète (séquence, autorisation requise) :**
+```bash
+# Étape 1 — Feature flag
+echo "VITE_ADMIN_V2_SHARED_WORKSPACE=true" >> .env.production
+npx vite build
+firebase deploy --only hosting:vuvio-bf328
+
+# Étape 2 — Attribution des rôles (via UI Admin V2 après rebuild)
+# https://vuvio.app/admin-v2/team → ClaimsManager
+# Cécilia → cofounder
+# Douglas → collaborator (modules: product, roadmap, experiment)
+
+# Étape 3 — Vérification (après reconnexion de Cécilia et Douglas)
+# Cécilia voit : business, finance, marketing, investor, roadmap, decisions, knowledge
+# Douglas voit : product, roadmap, experiment, hypothesis
+# Christophe voit : tous (PRIMARY_ADMIN → sensitiveAdmin=true)
+```
+
+**Garantie anti-escalade :**
+- `adminWorkspaceClaimsHandler.ts:27` → seul un sensitiveAdmin peut attribuer des claims
+- `resolveAdminV2Permissions` → `sensitiveAdmin` uniquement pour PRIMARY_ADMINS
+- Cécilia/Douglas ne peuvent pas s'auto-attribuer des droits supérieurs
 
 ### Coordination Claude Code + Codex
 
