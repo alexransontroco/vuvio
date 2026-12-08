@@ -24,7 +24,7 @@ function canWriteAiOps(token: Record<string, unknown>): boolean {
 function validateSnapshotPayload(body: unknown): Record<string, unknown> {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError('bad_request', 'Snapshot body required');
   const data = body as Record<string, unknown>;
-  const allowed = new Set(['syncedAt', 'syncedBy', 'worktrees', 'chantiers', 'agents', 'skills', 'deployments', 'tests', 'handoffs', 'uncommitted', 'divergences', 'expectedVersion']);
+  const allowed = new Set(['syncedAt', 'syncedBy', 'worktrees', 'chantiers', 'agents', 'skills', 'deployments', 'tests', 'handoffs', 'uncommitted', 'divergences', 'expectedVersion', 'activeSessions', 'registryEntries']);
   for (const key of Object.keys(data)) {
     if (!allowed.has(key)) throw new ApiError('bad_request', `Unexpected field: ${key}`);
   }

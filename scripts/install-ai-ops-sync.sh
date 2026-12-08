@@ -145,6 +145,13 @@ if [ "$SKIP_AUTH_CHECK" = false ]; then
   fi
 fi
 
+# ── Copie du script dans ~/.vuvio/ (macOS TCC : launchd n'a pas accès à ~/Desktop/) ──
+
+SYNC_SCRIPT_SRC="$REPO_DIR/scripts/sync-ai-ops.mjs"
+SYNC_SCRIPT_LOCAL="$HOME/.vuvio/sync-ai-ops.mjs"
+mkdir -p "$HOME/.vuvio"
+cp "$SYNC_SCRIPT_SRC" "$SYNC_SCRIPT_LOCAL"
+
 # ── Création du wrapper script ────────────────────────────────────────────────
 # Le wrapper gère la rotation des logs avant chaque sync.
 
@@ -176,7 +183,7 @@ if ! curl -s --max-time 3 --head https://securetoken.googleapis.com > /dev/null 
 fi
 
 echo "[\$(date '+%Y-%m-%d %H:%M:%S')] Démarrage sync v${SYNC_VERSION:-1.1.0}"
-exec "\$NODE_PATH" "\$REPO_DIR/scripts/sync-ai-ops.mjs"
+exec "\$NODE_PATH" "\$HOME/.vuvio/sync-ai-ops.mjs"
 WRAPPER
 
 chmod +x "$WRAPPER_SCRIPT"
@@ -242,6 +249,8 @@ cat > "$PLIST_PATH" << PLIST
     <string>${NVM_BIN_DIR}:/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin</string>
     <key>VUVIO_API_URL</key>
     <string>https://api-4clo52m3sq-ew.a.run.app/api</string>
+    <key>VUVIO_REPO_ROOT</key>
+    <string>${REPO_DIR}</string>
   </dict>
 
   <!-- Ne pas relancer en cas d'erreur -->

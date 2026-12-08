@@ -25,14 +25,17 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const REPO_ROOT = join(__dirname, '..');
+// When running from ~/.vuvio/ (launchd copy), VUVIO_REPO_ROOT points to the actual repo.
+const REPO_ROOT = process.env.VUVIO_REPO_ROOT || join(__dirname, '..');
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
 const ARGS = process.argv.slice(2);
 const DRY_RUN = ARGS.includes('--dry-run');
-const TOKEN_ARG = ARGS[ARGS.indexOf('--token') + 1] || null;
-const API_URL_ARG = ARGS[ARGS.indexOf('--api-url') + 1] || null;
+const _tokenIdx = ARGS.indexOf('--token');
+const TOKEN_ARG = _tokenIdx >= 0 ? ARGS[_tokenIdx + 1] : null;
+const _apiUrlIdx = ARGS.indexOf('--api-url');
+const API_URL_ARG = _apiUrlIdx >= 0 ? ARGS[_apiUrlIdx + 1] : null;
 
 const API_BASE = API_URL_ARG || process.env.VUVIO_API_URL || 'https://api-4clo52m3sq-ew.a.run.app/api';
 const DEFAULT_TOKEN_PATH = join(homedir(), '.vuvio', 'sync-token');
