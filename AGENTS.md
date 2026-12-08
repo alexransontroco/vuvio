@@ -88,3 +88,27 @@ Do not run `npm run build` after every small change. Group edits first, use ligh
 - No comments unless absolutely necessary (WHY only, never WHAT).
 - No trailing summaries or explanation blocks.
 - Prefer editing existing files over creating new ones.
+
+## Multi-agent coordination (publish-progress)
+
+Publish progress to the shared registry in these situations:
+- End of a task or feature
+- After a significant commit
+- When blocked
+- After a test run
+- Before a handoff
+- After a deployment
+
+```bash
+node scripts/publish-progress.mjs \
+  --agent codex \
+  --task "short task description" \
+  --status completed   # or active | blocked \
+  --next "recommended next action" \
+  --sync               # optional: also syncs to Firestore
+```
+
+Options: `--blockers "text"`, `--worktree /path`.
+
+Registry: `~/.vuvio-ai/sessions/` + `~/.vuvio-ai/REGISTRY.md` + `~/.vuvio/handoffs.json`
+Data is collected by the AI Ops service and visible in Admin V2 → AI Operations.

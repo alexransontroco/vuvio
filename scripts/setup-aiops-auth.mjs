@@ -18,7 +18,7 @@
  *   ~/.vuvio/sync-token doit contenir un ID token valide (depuis Admin V2 → UserChip → Copier token sync)
  */
 
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import { execSync } from 'child_process';
@@ -127,6 +127,14 @@ async function main() {
     console.error('   Essayer : security add-generic-password -s vuvio-aiops-sync -a refresh-token -w "REFRESH_TOKEN"');
     process.exit(1);
   }
+
+  // Supprimer le fichier token temporaire (ne doit pas rester sur disque)
+  try {
+    if (existsSync(TOKEN_PATH)) {
+      unlinkSync(TOKEN_PATH);
+      console.log('   ✓ ~/.vuvio/sync-token supprimé (token temporaire nettoyé)\n');
+    }
+  } catch { /* non-bloquant */ }
 
   console.log('✅ Authentification autonome configurée.\n');
   console.log('   Tester avec : node scripts/sync-ai-ops.mjs --dry-run');

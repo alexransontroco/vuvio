@@ -60,5 +60,29 @@ Après chaque session de travail significative (feature, bug fix, refacto) :
 
 1. Mettre à jour `CHANGELOG.md` avec ce qui a été fait — **sans attendre que l'utilisateur le demande**
 2. Mettre à jour les fichiers mémoire dans `.claude/projects/.../memory/`
+3. Publier l'avancement dans le registre de coordination (voir ci-dessous)
 
 > Règle : Claude met à jour CHANGELOG.md de manière autonome à la fin de chaque session. Ne pas attendre d'instruction explicite.
+
+## Coordination multi-agent (Claude Code + Codex)
+
+Publier l'avancement dans le registre partagé dans ces situations :
+- Fin d'une tâche ou feature
+- Après un commit significatif
+- Lors d'un blocage
+- Après une série de tests
+- Avant un handoff
+- Après un déploiement
+
+```bash
+node scripts/publish-progress.mjs \
+  --task "description courte de la tâche" \
+  --status completed   # ou active | blocked \
+  --next "prochaine action recommandée" \
+  --sync               # optionnel : synchronise aussi Firestore
+```
+
+Options disponibles : `--agent claude-code|codex|claude-opus`, `--blockers "texte"`, `--worktree /path`.
+
+Registre local : `~/.vuvio-ai/sessions/` + `~/.vuvio-ai/REGISTRY.md` + `~/.vuvio/handoffs.json`
+Ces données sont collectées automatiquement par le service AI Ops et visibles dans Admin V2 → AI Operations.
