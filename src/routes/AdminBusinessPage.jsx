@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { isAdminEmail } from '../constants/adminEmails.js';
+import { isPrimaryAdminEmail } from '../constants/adminEmails.js';
 import { ChevronLeft, RefreshCw, ExternalLink, AlertCircle, AlertTriangle } from 'lucide-react';
 
 function parseNum(str) {
@@ -121,7 +121,7 @@ export function SheetTable({ title, sheetData }) {
 export default function AdminBusinessPage() {
   const { user, authLoading } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = isAdminEmail(user?.email);
+  const isAdmin = isPrimaryAdminEmail(user?.email);
 
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);

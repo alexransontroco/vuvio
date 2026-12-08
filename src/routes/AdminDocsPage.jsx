@@ -26,7 +26,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { db } from '../firebase.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { isAdminEmail } from '../constants/adminEmails.js';
+import { isPrimaryAdminEmail } from '../constants/adminEmails.js';
 import FinancialForecastViewer from '../components/admin/FinancialForecastViewer.jsx';
 
 // Business and strategy documents are excluded from the static bundle to prevent
@@ -1191,7 +1191,7 @@ export default function AdminDocsPage({ embedded = false, initialDocPath = null,
     return docs.find((doc) => doc.path === requested)?.id || docs.find((doc) => doc.path === 'ADMIN.md')?.id || docs[0]?.id;
   });
 
-  const isAdmin = isLocalDev || isAdminEmail(user?.email);
+  const isAdmin = isLocalDev || isPrimaryAdminEmail(user?.email);
 
   const domains = useMemo(() => {
     const counts = docs.reduce((acc, doc) => {

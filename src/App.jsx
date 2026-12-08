@@ -32,7 +32,7 @@ function PublicLiveRoute() {
 }
 import ProtectedRoute, { PublicOnlyRoute } from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/AuthContext.jsx';
-import { isAdminEmail } from './constants/adminEmails.js';
+import { isPrimaryAdminEmail } from './constants/adminEmails.js';
 import AdminV2Access from './routes/AdminV2Access.jsx';
 
 const ConversationPage    = lazy(() => import('./routes/ConversationPage.jsx'));
@@ -115,7 +115,7 @@ function AdminRoute({ children }) {
   const location = useLocation();
   if (authLoading) return <RouteFallback />;
   if (!user) return <Navigate to="/login" state={{ returnTo: location.pathname }} replace />;
-  if (!isAdminEmail(user.email)) return <Navigate to="/watch" replace />;
+  if (!isPrimaryAdminEmail(user.email)) return <Navigate to="/watch" replace />;
 
   return children;
 }

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { isAdminEmail } from '../constants/adminEmails.js';
+import { isPrimaryAdminEmail } from '../constants/adminEmails.js';
 
 const keyTerms = [
   { label: 'Source', value: '~190 HEC profiles', icon: Database },
@@ -126,7 +126,7 @@ function AdminGate({ children }) {
   const { user, authLoading } = useAuth();
   const isLocalHost = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
   const isLocalDev = import.meta.env.DEV || isLocalHost;
-  const isAdmin = isLocalDev || isAdminEmail(user?.email);
+  const isAdmin = isLocalDev || isPrimaryAdminEmail(user?.email);
 
   if (authLoading && !isLocalDev) return null;
   if (!user && !isLocalDev) return <Navigate to="/login" replace />;
