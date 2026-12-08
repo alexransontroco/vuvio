@@ -47,6 +47,7 @@ const docModules = import.meta.glob([
   '!../../docs/growth/**',
   '!../../docs/pitch-factory/**',
   '!../../docs/vuvio-product-reference/**',
+  '!../../docs/ops/**',
 ], { query: '?raw', import: 'default', eager: true });
 
 const DOMAIN_META = {

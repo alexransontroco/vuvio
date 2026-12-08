@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const shots = import.meta.glob('../../docs/vuvio-product-reference/screens/*.png', { query: '?url', import: 'default', eager: true });
-const documents = import.meta.glob('../../docs/**/*.md', { query: '?raw', import: 'default' });
+const documents = import.meta.glob(['../../docs/**/*.md', '!../../docs/ops/**', '!../../docs/business/**', '!../../docs/strategy/**', '!../../docs/growth/**', '!../../docs/pitch-factory/**', '!../../docs/vuvio-product-reference/**'], { query: '?raw', import: 'default' });
 const features = [
   ['Watch', 'Visionnage du flux live', '/watch', 'watch.png', 'docs/vuvio-complete-overview.md'],
   ['Explore', 'Découverte des contenus et créateurs', '/explore', 'explore.png', 'docs/vuvio-complete-overview.md'],
