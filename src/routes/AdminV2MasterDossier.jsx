@@ -1,10 +1,44 @@
-import { useState, useMemo, useCallback } from 'react';
-import { BookOpen, ChevronDown, Eye, Monitor, Printer, AlertTriangle, ChevronLeft, ChevronRight, BarChart3, Edit2, Save, X } from 'lucide-react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
+import { BookOpen, ChevronDown, Eye, Monitor, Printer, AlertTriangle, ChevronLeft, ChevronRight, BarChart3, Edit2, Save, X, Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import {
-  LABEL_CONFIG, VERSIONS, TRACTION, PROGRAMS, BUDGET,
+  LABEL_CONFIG, VERSIONS, TRACTION as STATIC_TRACTION, PROGRAMS, BUDGET,
   SECTIONS, CHAPTERS, getChaptersForVersion, getCompletionStats,
 } from '../data/masterDossierData.js';
+import { loadTractionSources } from '../services/adminV2/traction.js';
+import { useAdminV2Permissions } from '../context/AdminV2PermissionContext.jsx';
+import { canAccessAdminV2Module, canEditAdminV2Workspace } from '../services/adminV2/permissions.js';
+import { useWorkspaceCollection } from '../services/adminV2/useWorkspaceCollection.js';
+import AdminV2WorkspaceConflict from './AdminV2WorkspaceConflict.jsx';
 import '../styles/pages/master-dossier.css';
+
+function useLiveTraction() {
+  const [traction, setTraction] = useState(STATIC_TRACTION);
+  const [status, setStatus] = useState('static');
+  const [asOf, setAsOf] = useState(null);
+  useEffect(() => {
+    setStatus('loading');
+    loadTractionSources({ ids: ['visitorActivity', 'analyticsEvents', 'users'] })
+      .then(sources => {
+        const va = sources.visitorActivity?.data ?? [];
+        const ae = sources.analyticsEvents?.data ?? [];
+        const userCount = sources.users?.data ?? null;
+        const signups = ae.filter(e => e.event === 'sign_up').length;
+        const anonIds = new Set(va.map(e => e.anonymousId).filter(Boolean));
+        const updated = {
+          ...STATIC_TRACTION,
+          sessions: { ...STATIC_TRACTION.sessions, prod: va.length || STATIC_TRACTION.sessions.prod },
+          uniqueVisitors: { ...STATIC_TRACTION.uniqueVisitors, prod: anonIds.size || STATIC_TRACTION.uniqueVisitors.prod },
+          signupEvents: { ...STATIC_TRACTION.signupEvents, prod: signups || STATIC_TRACTION.signupEvents.prod },
+          usersFirestore: { ...STATIC_TRACTION.usersFirestore, count: userCount ?? STATIC_TRACTION.usersFirestore.count },
+        };
+        setTraction(updated);
+        setAsOf(new Date().toISOString());
+        setStatus('live');
+      })
+      .catch(() => setStatus('fallback'));
+  }, []);
+  return { traction, status, asOf };
+}
 
 function LabelBadge({ label }) {
   const cfg = LABEL_CONFIG[label] || LABEL_CONFIG.MISSING;
@@ -42,14 +76,16 @@ function FeatureStatus({ status }) {
   );
 }
 
-function TractionOverview() {
-  const { sessions, uniqueVisitors, signupEvents, usersFirestore, waitlist, pilotsConfirmed, geography, acquisition } = TRACTION;
-  const extractDate = new Date(TRACTION.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+function TractionOverview({ traction = STATIC_TRACTION, liveStatus = 'static', liveAsOf = null }) {
+  const { sessions, uniqueVisitors, signupEvents, usersFirestore, waitlist, pilotsConfirmed, geography, acquisition } = traction;
+  const extractDate = liveAsOf
+    ? new Date(liveAsOf).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+    : new Date(traction.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
   return (
     <div>
       <div className="mdo-traction-extraction">
-        Données production · extraites le {extractDate} · {TRACTION.period.start} → {TRACTION.period.end}<br />
-        <span style={{ color: '#FFD700', fontSize: 11 }}>{TRACTION.note}</span>
+        Données production · {liveStatus === 'live' ? '🟢 live' : liveStatus === 'loading' ? '⏳ chargement…' : '📸 snapshot'} · {extractDate} · {traction.period.start} → {traction.period.end}<br />
+        <span style={{ color: '#FFD700', fontSize: 11 }}>{traction.note}</span>
       </div>
       <div className="mdo-traction-grid">
         <div className="mdo-traction-card">
@@ -183,14 +219,16 @@ const LS_KEY = 'vuvio-master-dossier-edits';
 function loadEdits() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; } }
 function saveEdits(edits) { try { localStorage.setItem(LS_KEY, JSON.stringify(edits)); } catch {} }
 
-function ChapterView({ chapter }) {
+function ChapterView({ chapter, canEdit = false, shared = null, traction = STATIC_TRACTION, tractionStatus = 'static', tractionAsOf = null }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [edits, setEdits] = useState(loadEdits);
+  const [syncStatus, setSyncStatus] = useState('');
 
   const localContent = edits[chapter?.id]?.content;
   const localLabel = edits[chapter?.id]?.label;
   const hasLocalEdit = Boolean(edits[chapter?.id]);
+  const sharedState = shared?.itemStates?.[`knowledge:${encodeURIComponent(chapter?.id || '')}`];
 
   const startEdit = () => {
     setDraft(localContent ?? chapter.content ?? '');
@@ -201,6 +239,14 @@ function ChapterView({ chapter }) {
     saveEdits(updated);
     setEdits(updated);
     setEditing(false);
+  };
+  const publishEdit = async () => {
+    if (!shared || !canEdit) return;
+    setSyncStatus('saving');
+    try {
+      await shared.publish(chapter.id, { content: draft || localContent || chapter.content, label: localLabel || chapter.label, chapterId: chapter.id, title: chapter.title });
+      setSyncStatus('synced');
+    } catch { setSyncStatus('error'); }
   };
   const discardEdit = () => {
     const updated = { ...loadEdits() };
@@ -265,14 +311,21 @@ function ChapterView({ chapter }) {
             style={{ width: '100%', minHeight: 220, background: 'var(--card2)', border: '1px solid var(--cyan)', borderRadius: 8, padding: '12px 14px', color: 'var(--text)', fontSize: 13, lineHeight: 1.75, resize: 'vertical', fontFamily: 'inherit' }}
             placeholder="Contenu du chapitre (Markdown basique : **gras**)"
           />
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <button onClick={saveEdit} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 16px', background: 'rgba(34,219,230,0.12)', border: '1px solid var(--cyan)', borderRadius: 8, color: 'var(--cyan)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
               <Save size={14} /> Enregistrer (local)
             </button>
+            {shared?.enabled && canEdit && (
+              <button onClick={publishEdit} disabled={syncStatus === 'saving'} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 16px', background: 'rgba(0,229,160,0.08)', border: '1px solid rgba(0,229,160,0.3)', borderRadius: 8, color: '#00E5A0', fontSize: 13, fontWeight: 600, cursor: 'pointer', opacity: syncStatus === 'saving' ? 0.6 : 1 }}>
+                <Cloud size={14} /> {syncStatus === 'saving' ? 'Envoi…' : syncStatus === 'synced' ? 'Synchronisé ✓' : 'Publier (workspace)'}
+              </button>
+            )}
             <button onClick={() => setEditing(false)} style={{ padding: '7px 14px', background: 'var(--card2)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}>
               Annuler
             </button>
-            <span style={{ fontSize: 11, color: 'var(--muted)', alignSelf: 'center', marginLeft: 8 }}>Stockage local · non partagé · non synchronisé avec Firestore</span>
+            <span style={{ fontSize: 11, color: 'var(--muted)', alignSelf: 'center' }}>
+              {shared?.enabled ? (syncStatus === 'error' ? '⚠ Erreur de sync' : sharedState || 'Enregistrement local · publier pour partager') : 'Stockage local · workspace non activé'}
+            </span>
           </div>
         </div>
       ) : displayContent ? (
@@ -350,7 +403,7 @@ function ChapterView({ chapter }) {
       {chapter.programs && <ProgramsView />}
 
       {/* traction special chapter */}
-      {chapter.id === 'CH-29' && <TractionOverview />}
+      {chapter.id === 'CH-29' && <TractionOverview traction={traction} liveStatus={tractionStatus} liveAsOf={tractionAsOf} />}
 
       <div className="mdo-meta-panel">
         {chapter.gaps && (
@@ -374,7 +427,7 @@ function ChapterView({ chapter }) {
   );
 }
 
-function Overview({ onChapterClick, versionId }) {
+function Overview({ onChapterClick, versionId, traction = STATIC_TRACTION }) {
   const chapterIds = getChaptersForVersion(versionId);
   const versionChapters = chapterIds.map(id => CHAPTERS[id]).filter(Boolean);
   const version = VERSIONS.find(v => v.id === versionId);
@@ -392,7 +445,7 @@ function Overview({ onChapterClick, versionId }) {
     return t;
   }, [versionChapters]);
 
-  const extractDate = new Date(TRACTION.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+  const extractDate = new Date(traction.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
   return (
     <div className="mdo-overview">
@@ -419,32 +472,32 @@ function Overview({ onChapterClick, versionId }) {
       {/* Traction KPIs */}
       <div className="mdo-kpi-strip">
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{TRACTION.sessions.prod}</span>
+          <span className="mdo-kpi-value">{traction.sessions.prod}</span>
           <span className="mdo-kpi-label">Sessions</span>
-          <span className="mdo-kpi-env">prod · {TRACTION.period.start.slice(0,7)} →</span>
+          <span className="mdo-kpi-env">prod · {traction.period.start.slice(0,7)} →</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{TRACTION.uniqueVisitors.prod}</span>
+          <span className="mdo-kpi-value">{traction.uniqueVisitors.prod}</span>
           <span className="mdo-kpi-label">Visiteurs uniques</span>
           <span className="mdo-kpi-env">anonymousId distincts</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value warn">{TRACTION.signupEvents.prod}</span>
+          <span className="mdo-kpi-value warn">{traction.signupEvents.prod}</span>
           <span className="mdo-kpi-label">Inscriptions</span>
           <span className="mdo-kpi-env">sign_up events prod</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{TRACTION.usersFirestore.count}</span>
+          <span className="mdo-kpi-value">{traction.usersFirestore.count}</span>
           <span className="mdo-kpi-label">Comptes</span>
           <span className="mdo-kpi-env">Firestore users</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{TRACTION.waitlist.count}</span>
+          <span className="mdo-kpi-value">{traction.waitlist.count}</span>
           <span className="mdo-kpi-label">Waitlist</span>
           <span className="mdo-kpi-env">e-mails actifs</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value miss">{TRACTION.pilotsConfirmed.count}</span>
+          <span className="mdo-kpi-value miss">{traction.pilotsConfirmed.count}</span>
           <span className="mdo-kpi-label">Creator Pilots</span>
           <span className="mdo-kpi-env">confirmés</span>
         </div>
@@ -550,10 +603,24 @@ function PresentationMode({ chapters, onClose }) {
 }
 
 export default function AdminV2MasterDossier() {
+  const permissions = useAdminV2Permissions();
+  const canEdit = canEditAdminV2Workspace(permissions, 'dossier');
+  const shared = useWorkspaceCollection('knowledge');
+  const { traction, status: tractionStatus, asOf: tractionAsOf } = useLiveTraction();
+
   const [versionId, setVersionId] = useState('master');
   const [mode, setMode] = useState('read'); // 'read' | 'presentation' | 'print'
   const [activeChapterId, setActiveChapterId] = useState(null);
   const [collapsedSections, setCollapsedSections] = useState({});
+
+  if (!canAccessAdminV2Module(permissions, 'dossier')) {
+    return (
+      <section className="av2-card av2-section" role="alert" style={{ margin: 32 }}>
+        <h1>Accès non autorisé</h1>
+        <p>Ce module nécessite la permission <code>knowledge</code>. Contactez un administrateur pour obtenir l'accès.</p>
+      </section>
+    );
+  }
 
   const chapterIds = useMemo(() => getChaptersForVersion(versionId), [versionId]);
   const visibleChapters = useMemo(() => chapterIds.map(id => CHAPTERS[id]).filter(Boolean), [chapterIds]);
@@ -701,7 +768,7 @@ export default function AdminV2MasterDossier() {
                   {SECTIONS.find(s => s.id === activeChapter.section)?.title}
                 </span>
               </div>
-              <ChapterView chapter={activeChapter} />
+              <ChapterView chapter={activeChapter} canEdit={canEdit} shared={shared} traction={traction} tractionStatus={tractionStatus} tractionAsOf={tractionAsOf} />
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 32, paddingTop: 20, borderTop: '1px solid var(--line)' }}>
                 {(() => {
                   const idx = chapterIds.indexOf(activeChapterId);
@@ -731,10 +798,19 @@ export default function AdminV2MasterDossier() {
               </div>
             </>
           ) : (
-            <Overview onChapterClick={setActiveChapterId} versionId={versionId} />
+            <Overview onChapterClick={setActiveChapterId} versionId={versionId} traction={traction} />
           )}
         </div>
       </div>
+
+      {shared?.enabled && (
+        <AdminV2WorkspaceConflict
+          shared={shared}
+          kind="knowledge"
+          legacyId={activeChapterId || ''}
+          data={activeChapterId ? { chapterId: activeChapterId } : {}}
+        />
+      )}
     </div>
   );
 }
