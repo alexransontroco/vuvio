@@ -18,6 +18,8 @@ const definitions = {
 };
 
 const pending = new Map();
+const resolved = new Map(); // key → { result, fetchedAt } — 5-minute TTL cache
+const CACHE_TTL_MS = 5 * 60_000;
 const dateOf = value => value?.toDate?.() || (value?._seconds ? new Date(value._seconds * 1000) : value instanceof Date ? value : null);
 const failure = (id, error) => ({ id, status: 'error', data: null, error: { code: error?.code || 'unknown', message: error?.message || String(error), permission: error?.code === 'permission-denied' || error?.code === 'auth-required' }, asOf: new Date().toISOString() });
 
@@ -26,11 +28,15 @@ async function readSource(id, read, cacheKey = id) {
   const user = auth.currentUser;
   if (!user && id !== 'users') return failure(id, { code: 'auth-required', message: 'Connexion Admin requise pour cette source.' });
   const key = `${user?.uid || 'anonymous'}:${cacheKey}`;
+  const cached = resolved.get(key);
+  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.result;
   if (pending.has(key)) return pending.get(key);
   const task = (async () => {
     try {
       const data = await read(user);
-      return { id, status: 'ready', data, asOf: new Date().toISOString(), provenance: id === 'waitlist' ? 'API Admin Waitlist / launchWaitlist' : `Firestore / ${id}`, limit: definitions[id]?.limit ?? null };
+      const result = { id, status: 'ready', data, asOf: new Date().toISOString(), provenance: id === 'waitlist' ? 'API Admin Waitlist / launchWaitlist' : `Firestore / ${id}`, limit: definitions[id]?.limit ?? null };
+      resolved.set(key, { result, fetchedAt: Date.now() });
+      return result;
     } catch (error) { return failure(id, error); }
   })();
   pending.set(key, task);

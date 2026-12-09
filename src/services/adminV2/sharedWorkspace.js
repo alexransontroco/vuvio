@@ -1,5 +1,5 @@
 const queueKey = 'vuvio-admin-v2-workspace-pending-v1';
-const validKinds = new Set(['investor', 'contact', 'organization', 'roadmap', 'experiment', 'hypothesis', 'decision', 'knowledge', 'strategyNote', 'objective', 'partnership', 'action']);
+const validKinds = new Set(['investor', 'contact', 'organization', 'roadmap', 'experiment', 'hypothesis', 'decision', 'knowledge', 'dossierChapter', 'strategyNote', 'objective', 'partnership', 'action']);
 const readQueue = storage => { try { const value = JSON.parse(storage.getItem(queueKey)); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; } };
 const writeQueue = (storage, queue) => storage.setItem(queueKey, JSON.stringify(queue));
 const recordId = (kind, legacyId) => {

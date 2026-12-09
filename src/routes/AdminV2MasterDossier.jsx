@@ -228,7 +228,7 @@ function ChapterView({ chapter, canEdit = false, shared = null, traction = STATI
   const localContent = edits[chapter?.id]?.content;
   const localLabel = edits[chapter?.id]?.label;
   const hasLocalEdit = Boolean(edits[chapter?.id]);
-  const sharedState = shared?.itemStates?.[`knowledge:${encodeURIComponent(chapter?.id || '')}`];
+  const sharedState = shared?.itemStates?.[`dossierChapter:${encodeURIComponent(chapter?.id || '')}`];
 
   const startEdit = () => {
     setDraft(localContent ?? chapter.content ?? '');
@@ -605,7 +605,7 @@ function PresentationMode({ chapters, onClose }) {
 export default function AdminV2MasterDossier() {
   const permissions = useAdminV2Permissions();
   const canEdit = canEditAdminV2Workspace(permissions, 'dossier');
-  const shared = useWorkspaceCollection('knowledge');
+  const shared = useWorkspaceCollection('dossierChapter');
   const { traction, status: tractionStatus, asOf: tractionAsOf } = useLiveTraction();
 
   const [versionId, setVersionId] = useState('master');
