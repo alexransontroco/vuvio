@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vuvio — Dossier Investisseurs — 2026-12-09</title>
+<style>
+/* ── Variables ── */
+:root {
+  --bg: #071522;
+  --bg2: #0d2035;
+  --bg3: #142840;
+  --cyan: #22dbe6;
+  --green: #00E5A0;
+  --purple: #a876ef;
+  --orange: #FF9500;
+  --text: #e8f4f8;
+  --text2: #8db4c8;
+  --accent: #FF9500;
+  --border: rgba(34,219,230,0.15);
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+}
+
+/* ── Cover ── */
+.cover {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 40px;
+  text-align: center;
+  background: radial-gradient(ellipse at center top, #0a2a44 0%, var(--bg) 70%);
+  position: relative;
+  overflow: hidden;
+}
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 80%, rgba(34,219,230,0.06) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(0,229,160,0.04) 0%, transparent 50%);
+  pointer-events: none;
+}
+.cover-logo {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 20px;
+  opacity: 0.8;
+}
+.cover-title {
+  font-size: clamp(72px, 10vw, 120px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #fff;
+  line-height: 1;
+  margin-bottom: 16px;
+}
+.cover-tagline {
+  font-size: 20px;
+  color: var(--text2);
+  font-style: italic;
+  margin-bottom: 48px;
+}
+.cover-line {
+  width: 80px;
+  height: 2px;
+  background: var(--accent);
+  margin: 0 auto 32px;
+}
+.cover-version {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.cover-desc {
+  font-size: 14px;
+  color: var(--text2);
+  margin-bottom: 48px;
+}
+.cover-meta {
+  font-size: 12px;
+  color: var(--text2);
+  opacity: 0.6;
+  margin-top: 40px;
+}
+
+/* ── TOC ── */
+.toc-page {
+  padding: 60px 60px;
+  background: var(--bg2);
+}
+.toc-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 40px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.toc-sections { display: flex; flex-direction: column; gap: 24px; }
+.toc-section {}
+.toc-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.toc-section-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.toc-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.toc-chapters { display: flex; flex-direction: column; gap: 4px; padding-left: 40px; }
+.toc-chapter {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text2);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 3px 0;
+  transition: color 0.2s;
+}
+.toc-chapter:hover { color: var(--cyan); }
+.toc-ch-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.toc-ch-id {
+  font-family: monospace;
+  font-size: 11px;
+  opacity: 0.6;
+  min-width: 48px;
+}
+.toc-ch-title { }
+
+/* ── Section divider ── */
+.section-divider {
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, var(--bg3) 0%, var(--bg) 70%);
+  text-align: center;
+  padding: 60px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.section-divider-num {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 16px;
+  opacity: 0.8;
+}
+.section-divider-title {
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+
+/* ── Chapter ── */
+.chapter {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 60px 60px 48px;
+  border-bottom: 1px solid var(--border);
+}
+.chapter-header { margin-bottom: 28px; }
+.chapter-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.chapter-id {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--text2);
+  opacity: 0.7;
+  background: var(--bg3);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.chapter-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+.chapter-headline {
+  font-size: 17px;
+  font-style: italic;
+  color: var(--text2);
+  line-height: 1.5;
+}
+
+/* ── Badge ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ── Summary box ── */
+.summary-box {
+  background: var(--bg2);
+  border-left: 3px solid var(--accent);
+  padding: 16px 20px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 24px;
+}
+.summary-box p {
+  color: var(--text2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ── Content ── */
+.chapter-content {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.75;
+  margin-bottom: 28px;
+}
+.chapter-content p { margin-bottom: 14px; }
+.chapter-content strong { color: #fff; }
+.chapter-content em { color: var(--cyan); font-style: italic; }
+.chapter-content code {
+  background: var(--bg3);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--cyan);
+}
+.chapter-content pre {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+.chapter-content pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+}
+
+/* ── Stats grid ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 16px;
+  text-align: center;
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--cyan);
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.4;
+}
+.stat-source {
+  font-size: 10px;
+  color: var(--text2);
+  opacity: 0.6;
+  margin-top: 6px;
+  font-style: italic;
+}
+
+/* ── Comparison table ── */
+.table-wrap { overflow-x: auto; margin: 24px 0; }
+.comparison-table, .risks-table, .revenue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.comparison-table th, .risks-table th, .revenue-table th {
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.comparison-table td, .risks-table td, .revenue-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  color: var(--text2);
+}
+.comparison-table tr:hover td, .risks-table tr:hover td, .revenue-table tr:hover td {
+  background: var(--bg2);
+}
+.vuvio-row td {
+  color: var(--cyan) !important;
+  font-weight: 700;
+}
+.check { font-size: 16px; display: block; text-align: center; }
+.check.yes { color: var(--green); }
+.check.partial { color: var(--orange); }
+.check.no { color: rgba(255,255,255,0.2); }
+
+/* ── Features ── */
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 24px 0;
+}
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--bg2);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.feature-status { flex-shrink: 0; padding-top: 1px; }
+.feature-info { display: flex; flex-direction: column; gap: 2px; }
+.feature-name { font-weight: 600; font-size: 14px; color: var(--text); }
+.feature-desc { font-size: 13px; color: var(--text2); }
+
+/* ── Team ── */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+.team-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  gap: 16px;
+}
+.team-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--cyan));
+  color: var(--bg);
+  font-weight: 800;
+  font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.team-info { flex: 1; }
+.team-name { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+.team-role { font-size: 12px; color: var(--accent); margin-bottom: 10px; }
+.team-bio { font-size: 13px; color: var(--text2); line-height: 1.5; margin-bottom: 10px; }
+.team-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.skill-tag {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.team-missing {
+  font-size: 11px;
+  color: #FF6B6B;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+
+/* ── Risks ── */
+.risks-table td:first-child { color: #FF9500; font-weight: 600; }
+
+/* ── Roadmap ── */
+.roadmap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 24px 0;
+}
+.roadmap-phase {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  border-left: 3px solid var(--accent);
+}
+.roadmap-phase-header {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 12px;
+}
+.roadmap-phase-num {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.roadmap-phase-period { font-size: 11px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.roadmap-phase-title { font-size: 16px; font-weight: 700; color: #fff; }
+.roadmap-items { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.roadmap-items li {
+  font-size: 14px;
+  color: var(--text2);
+  padding-left: 20px;
+  position: relative;
+}
+.roadmap-items li::before {
+  content: '→';
+  position: absolute; left: 0;
+  color: var(--accent);
+}
+
+/* ── Budget ── */
+.budget-total {
+  font-size: 24px;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.budget-total strong { color: var(--cyan); }
+.budget-note {
+  font-size: 12px;
+  color: var(--text2);
+  opacity: 0.7;
+  margin-bottom: 20px;
+}
+.budget-bars { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.budget-item {}
+.budget-item-header {
+  display: flex; justify-content: space-between;
+  font-size: 14px; color: var(--text2);
+  margin-bottom: 6px;
+}
+.budget-item-header strong { color: var(--cyan); }
+.budget-bar-bg {
+  height: 8px;
+  background: var(--bg3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.budget-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--cyan));
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+
+/* ── ODD ── */
+.odds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.odd-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+.odd-num { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+.odd-title { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.odd-targets { font-size: 11px; color: var(--accent); margin-bottom: 10px; }
+.odd-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+/* ── Programs ── */
+.programs-list { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+.program-item {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.program-emoji { font-size: 20px; }
+.program-name { font-size: 15px; font-weight: 600; color: #fff; }
+.program-note { font-size: 13px; color: var(--text2); }
+
+/* ── Traction ── */
+.traction-note { font-size: 12px; color: var(--text2); opacity: 0.7; font-style: italic; margin-top: 8px; }
+
+/* ── Revenue table ── */
+.revenue-table td:last-child { text-align: left; }
+
+/* ── Sources / Gaps ── */
+.sources {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text2);
+  opacity: 0.7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.source-tag {
+  background: var(--bg3);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.gaps-box {
+  margin-top: 12px;
+  background: rgba(255,107,107,0.08);
+  border: 1px solid rgba(255,107,107,0.3);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #FF6B6B;
+  line-height: 1.5;
+}
+
+/* ── Page break ── */
+.page-break { page-break-before: always; }
+
+/* ── Print ── */
+@media print {
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f8fa;
+    --bg3: #e8ecf0;
+    --text: #0d1b2a;
+    --text2: #4a6070;
+    --border: rgba(0,0,0,0.12);
+  }
+  body { background: white; color: #0d1b2a; font-size: 12pt; }
+  .cover {
+    background: white !important;
+    border-bottom: 3px solid #FF9500;
+    min-height: 50vh;
+  }
+  .cover-title { color: #0d1b2a; font-size: 72pt; }
+  .cover-tagline { color: #4a6070; }
+  .cover::before { display: none; }
+  .section-divider { background: #f5f8fa; min-height: 180px; }
+  .section-divider-title { color: #0d1b2a; }
+  .chapter { padding: 32px 40px; }
+  .chapter-title { color: #0d1b2a; }
+  .chapter-headline { color: #4a6070; }
+  .summary-box { background: #f5f8fa; }
+  .stat-card { background: #f5f8fa; border-color: #e0e8ef; }
+  .stat-value { color: #FF9500; }
+  .team-card { background: #f5f8fa; }
+  .roadmap-phase { background: #f5f8fa; }
+  .odd-card { background: #f5f8fa; }
+  .program-item { background: #f5f8fa; }
+  .feature-item { background: #f5f8fa; }
+  .toc-page { background: #f5f8fa; }
+  a { color: inherit; text-decoration: none; }
+  .page-break { page-break-before: always; }
+  .chapter { page-break-after: always; }
+  @page { margin: 2cm; }
+}
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<div class="cover">
+  <div class="cover-logo">Vuvio · Dossier Stratégique</div>
+  <div class="cover-title">VUVIO</div>
+  <div class="cover-tagline">Le monde, vu de l'intérieur.</div>
+  <div class="cover-line"></div>
+  <div class="cover-version">Dossier Investisseurs</div>
+  <div class="cover-desc">22 chapitres · marché + finances + tech</div>
+  <div class="cover-meta">Version 2 · 2026-12-09 · vuvio.app</div>
+</div>
+
+<div class="toc-page page-break">
+    <h1 class="toc-title">Table des matières</h1>
+    <div class="toc-sections"><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">1</span>
+        <span class="toc-section-title">Ouverture</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-01" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-01</span>
+          <span class="toc-ch-title">Couverture</span>
+        </a><a href="#CH-02" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-02</span>
+          <span class="toc-ch-title">Résumé exécutif</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">2</span>
+        <span class="toc-section-title">Problème &amp; Opportunité</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-04" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-04</span>
+          <span class="toc-ch-title">Problème côté spectateur</span>
+        </a><a href="#CH-05" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-05</span>
+          <span class="toc-ch-title">Problème côté créateur</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">3</span>
+        <span class="toc-section-title">La Solution</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-08" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-08</span>
+          <span class="toc-ch-title">La solution Vuvio</span>
+        </a><a href="#CH-09" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-09</span>
+          <span class="toc-ch-title">Proposition de valeur</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">4</span>
+        <span class="toc-section-title">Le Produit</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-11" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-11</span>
+          <span class="toc-ch-title">Trois surfaces (Watch / Globe / Explore)</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">5</span>
+        <span class="toc-section-title">Marché</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-17" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#00E5A0"></span>
+          <span class="toc-ch-id">CH-17</span>
+          <span class="toc-ch-title">Contexte marché live</span>
+        </a><a href="#CH-18" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#00E5A0"></span>
+          <span class="toc-ch-id">CH-18</span>
+          <span class="toc-ch-title">Marché métiers &amp; savoir-faire</span>
+        </a><a href="#CH-19" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FF6B6B"></span>
+          <span class="toc-ch-id">CH-19</span>
+          <span class="toc-ch-title">TAM / SAM / SOM</span>
+        </a><a href="#CH-20" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-20</span>
+          <span class="toc-ch-title">Analyse concurrentielle</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">6</span>
+        <span class="toc-section-title">Modèle Économique</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-23" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-23</span>
+          <span class="toc-ch-title">Le modèle &quot;sac à dos&quot;</span>
+        </a><a href="#CH-24" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-24</span>
+          <span class="toc-ch-title">Sources de revenus et timing</span>
+        </a><a href="#CH-25" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FF6B6B"></span>
+          <span class="toc-ch-id">CH-25</span>
+          <span class="toc-ch-title">Unit economics</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">7</span>
+        <span class="toc-section-title">Go-to-Market</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-26" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-26</span>
+          <span class="toc-ch-title">Stratégie cold start</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">8</span>
+        <span class="toc-section-title">Traction &amp; Validation</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-29" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-29</span>
+          <span class="toc-ch-title">Traction réelle</span>
+        </a><a href="#CH-30" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-30</span>
+          <span class="toc-ch-title">Plan de validation — Hypothèses H01–H10</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">9</span>
+        <span class="toc-section-title">Équipe &amp; Technologie</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-31" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-31</span>
+          <span class="toc-ch-title">L'équipe</span>
+        </a><a href="#CH-32" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#22dbe6"></span>
+          <span class="toc-ch-id">CH-32</span>
+          <span class="toc-ch-title">Technologie</span>
+        </a></div>
+    </div><div class="toc-section">
+      <div class="toc-section-header">
+        <span class="toc-section-num">10</span>
+        <span class="toc-section-title">Financement &amp; Risques</span>
+      </div>
+      <div class="toc-chapters"><a href="#CH-33" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-33</span>
+          <span class="toc-ch-title">Risques et mitigation</span>
+        </a><a href="#CH-35" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FFD700"></span>
+          <span class="toc-ch-id">CH-35</span>
+          <span class="toc-ch-title">Besoin de financement</span>
+        </a><a href="#CH-36" class="toc-chapter">
+          <span class="toc-ch-dot" style="background:#FF6B6B"></span>
+          <span class="toc-ch-id">CH-36</span>
+          <span class="toc-ch-title">Ce que nous cherchons</span>
+        </a></div>
+    </div></div></div>
+
+<div class="section-divider page-break">
+      <div class="section-divider-num">Section 1</div>
+      <div class="section-divider-title">Ouverture</div>
+    </div><section class="chapter" id="CH-01">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-01</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">Couverture</h2>
+      <p class="chapter-headline">Le monde, vu de l'intérieur.</p>
+    </div><div class="summary-box"><p>Vuvio est une plateforme de live en vue subjective. On y regarde une activité à travers les yeux de celui qui la pratique, au moment où il la pratique.</p></div><div class="chapter-content"><p>Vuvio est la plateforme du <strong>live à la première personne</strong>. On n'y entre pas par un compte à suivre, mais par une activité ou un lieu sur la carte, et on la vit à travers les yeux de celui qui la pratique.</p><p>URL : vuvio.app · MVP en ligne · mobile et ordinateur</p><p>Dossier incubateurs &amp; investisseurs · Novembre 2026</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 1</span></div></section><section class="chapter" id="CH-02">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-02</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Résumé exécutif</h2>
+      <p class="chapter-headline">Le problème / La solution / L'opportunité / La demande</p>
+    </div><div class="summary-box"><p>Synthèse en 4 lignes pour entrer dans le dossier.</p></div><div class="chapter-content"><p><strong>Le problème</strong> : La vidéo en ligne montre le résultat. Rarement le geste. Les plateformes actuelles organisent la découverte autour des comptes, pas des activités.</p><p><strong>La solution</strong> : Vuvio est la première plateforme organisée autour de l'activité et du lieu, avec un live en vue subjective. On entre par &quot;escalade&quot; ou &quot;cuisine&quot;, pas par un profil.</p><p><strong>L'opportunité</strong> : 36,4 Md heures de live regardées en 2025. 1,52 M entreprises artisanales en France. Creator economy : 250 Md$ en 2023.</p><p><strong>Ce que nous demandons</strong> : Un incubateur pour structurer, un financement pour lancer le pilote.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF pages 2-13</span> <span class="source-tag">docs/strategy/VISION_AND_POSITIONING.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Chiffre de traction absent → à compléter après export Firebase</div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 2</div>
+      <div class="section-divider-title">Problème &amp; Opportunité</div>
+    </div><section class="chapter" id="CH-04">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-04</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Problème côté spectateur</h2>
+      <p class="chapter-headline">Pour voir un métier ou une pratique, il faut déjà savoir qui suivre.</p>
+    </div><div class="summary-box"><p>Les plateformes organisent la découverte autour des comptes. Impossible de trouver une activité sans connaître le créateur.</p></div><div class="chapter-content"><p>Les plateformes actuelles proposent des vidéos montées, choisies à partir des comptes qu'on suit. Pour voir comment travaille un couvreur, ou à quoi ressemble une arête en haute montagne — en vrai et sans mise en scène — il faut déjà savoir qui suivre.</p><p>Le contenu monté favorise l'esthétique sur l'authenticité. Le spectateur curieux n'a pas de porte d'entrée par l'activité.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/strategy/VISION_AND_POSITIONING.md</span> <span class="source-tag">docs/strategy/PERSONAS_AND_JTBD.md</span> <span class="source-tag">PDF page 3</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Pas d'entretiens utilisateurs documentés — HYPOTHESIS</div></section><section class="chapter" id="CH-05">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-05</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Problème côté créateur</h2>
+      <p class="chapter-headline">Les mains sont occupées. Le montage n'est pas leur métier.</p>
+    </div><div class="summary-box"><p>Un guide, un artisan, un musicien en coulisses n'a ni le temps de monter des vidéos ni d'audience de départ.</p></div><div class="chapter-content"><p>Le live existant favorise ceux qui <strong>parlent face caméra</strong>, pas ceux qui <strong>font quelque chose</strong>.</p><p>Une guide, un artisan, un musicien en coulisses ou une styliste avant un défilé n'a ni le temps de monter des vidéos ni forcément d'audience de départ.</p><p>Vuvio leur offre un format zéro production : lancer le live et continuer ce qu'on fait.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/growth/CREATOR_ACQUISITION.md</span> <span class="source-tag">docs/strategy/PERSONAS_AND_JTBD.md</span> <span class="source-tag">PDF page 3</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Validation terrain absente — pas d'entretiens créateurs documentés</div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 3</div>
+      <div class="section-divider-title">La Solution</div>
+    </div><section class="chapter" id="CH-08">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-08</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">La solution Vuvio</h2>
+      <p class="chapter-headline">Un live à la première personne, qu'on trouve par l'activité ou par la carte.</p>
+    </div><div class="summary-box"><p>Trois briques uniques combinées : Vue subjective + Entrée par activité + Globe.</p></div><div class="chapter-content"><p>Chaque brique existe ailleurs séparément. <strong>Vuvio est construit autour de leur combinaison.</strong></p><p><strong>1. Vue subjective</strong> : On voit ce que voit le créateur — ses mains, son outil, le terrain, les imprévus. Un téléphone sur harnais, une caméra d'action ou des lunettes connectées suffisent.</p><p><strong>2. Entrée par l'activité</strong> : « Cuisine », « escalade », « coulisses de défilé » — on tombe sur ceux qui sont en direct maintenant, sans les connaître à l'avance.</p><p><strong>3. Le Globe</strong> : Chaque live est placé sur une carte. On ouvre une vallée, une ville, un pays, et on voit ce qui s'y passe à l'instant.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF pages 2 et 4</span> <span class="source-tag">docs/strategy/VISION_AND_POSITIONING.md</span></div></section><section class="chapter" id="CH-09">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-09</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">Proposition de valeur</h2>
+      <p class="chapter-headline">Pour le spectateur : découvrir. Pour le créateur : partager sans devenir influenceur.</p>
+    </div><div class="summary-box"><p>Double proposition de valeur claire pour les deux côtés de la plateforme.</p></div><div class="chapter-content"><p><strong>Pour le spectateur</strong> : Découvrir des activités réelles en direct, sans savoir à l'avance qui suit. Entrer par ce qu'on veut voir, pas par un compte.</p><p><strong>Pour le créateur</strong> : Partager sans devenir influenceur. Lancer le live et continuer ce qu'on fait. Pas de montage, pas de scénario, pas d'audience préalable nécessaire.</p><p><strong>Pour les filières &amp; territoires</strong> : Un canal de visibilité authentique, sans coûts de production, avec une audience qualifiée (intentionnelle, non algorithmique).</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/strategy/VISION_AND_POSITIONING.md</span> <span class="source-tag">PDF page 2</span></div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 4</div>
+      <div class="section-divider-title">Le Produit</div>
+    </div><section class="chapter" id="CH-11">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-11</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">Trois surfaces (Watch / Globe / Explore)</h2>
+      <p class="chapter-headline">Trois portes d'entrée, déjà en ligne.</p>
+    </div><div class="summary-box"><p>Watch, Globe et Explore sont opérationnels sur vuvio.app.</p></div><div class="chapter-content"><p>Le parcours spectateur : <strong>Découvrir</strong> → Explorer → Suivre → Revenir.</p></div><div class="feature-list">
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Watch</span>
+        <span class="feature-desc">Swipe entre lives POV, immersion directe</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Globe</span>
+        <span class="feature-desc">Lives placés sur la carte du monde, zoom ville/pays</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Explore</span>
+        <span class="feature-desc">Découverte par activité, centres d'intérêt, proximité</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Start Live (WHIP)</span>
+        <span class="feature-desc">Lancer un live depuis un téléphone</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Profils créateurs + Suivi</span>
+        <span class="feature-desc">Suivre, centres d'intérêt, lives à venir</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Sac à dos (équipement + affiliation)</span>
+        <span class="feature-desc">Matériel réel + liens Amazon/Awin</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Replay + Recap</span>
+        <span class="feature-desc">Revoir le live après diffusion</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Live Q&amp;A</span>
+        <span class="feature-desc">Questions spectateurs, réponses streamer</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Partage (share sheet + watermark)</span>
+        <span class="feature-desc">Partage natif avec watermark</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Upcoming Lives</span>
+        <span class="feature-desc">Programmer à l'avance, reminder</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-development" style="background:rgba(139,159,255,0.12);color:#8B9FFF;border:1px solid #8B9FFF40">En développement</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Remind Me</span>
+        <span class="feature-desc">Enregistrement localStorage — pas de notification réelle</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-development" style="background:rgba(139,159,255,0.12);color:#8B9FFF;border:1px solid #8B9FFF40">En développement</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Multistream Instagram</span>
+        <span class="feature-desc">Validé en dev local uniquement</span>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-status"><span class="badge badge-experimental" style="background:rgba(168,118,239,0.12);color:#a876ef;border:1px solid #a876ef40">Expérimental</span></div>
+      <div class="feature-info">
+        <span class="feature-name">Workshops</span>
+        <span class="feature-desc">Feature flag, non public</span>
+      </div>
+    </div></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/ops/admin-audit/ADMIN.md</span> <span class="source-tag">PDF page 5</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Chemin WHIP→HLS à revalider sur appareil réel avant démo (C10)</div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 5</div>
+      <div class="section-divider-title">Marché</div>
+    </div><section class="chapter" id="CH-17">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-17</span>
+        <span class="badge badge-verified" style="background:rgba(0,229,160,0.12);color:#00E5A0;border:1px solid #00E5A040">Vérifié</span>
+      </div>
+      <h2 class="chapter-title">Contexte marché live</h2>
+      <p class="chapter-headline">Un format qui progresse, des budgets déjà en place.</p>
+    </div><div class="summary-box"><p>Chiffres de marché vérifiés avec sources citées.</p></div><div class="chapter-content"><p>Les marques d'équipement outdoor et de caméras d'action rémunèrent déjà des créateurs pour montrer leur matériel en situation. Vuvio leur offre ce moment en direct, avec le lien produit à portée de main.</p></div><div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">36,4 Md</div>
+      <div class="stat-label">heures de live regardées en 2025 (monde)</div>
+      <div class="stat-source">Stream Hatchet, rapport annuel 2025</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">+6 %</div>
+      <div class="stat-label">hausse sur un an — plus haut niveau depuis 2021</div>
+      <div class="stat-source">Stream Hatchet 2025</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">250 Md$</div>
+      <div class="stat-label">creator economy en 2023</div>
+      <div class="stat-source">Goldman Sachs, avril 2023</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">480 Md$</div>
+      <div class="stat-label">creator economy projetés en 2027</div>
+      <div class="stat-source">Goldman Sachs, avril 2023</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">50 M</div>
+      <div class="stat-label">créateurs dans le monde</div>
+      <div class="stat-source">Goldman Sachs 2023</div>
+    </div></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">Stream Hatchet 2025</span> <span class="source-tag">Goldman Sachs avril 2023</span> <span class="source-tag">PDF page 7</span></div></section><section class="chapter" id="CH-18">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-18</span>
+        <span class="badge badge-verified" style="background:rgba(0,229,160,0.12);color:#00E5A0;border:1px solid #00E5A040">Vérifié</span>
+      </div>
+      <h2 class="chapter-title">Marché métiers &amp; savoir-faire</h2>
+      <p class="chapter-headline">2,43 M projets de recrutement · 1,52 M entreprises artisanales.</p>
+    </div><div class="summary-box"><p>Le marché des filières sous tension est le plus concret et le mieux sourcé.</p></div><div class="chapter-content"><p>Ce marché est le plus tangible pour Vuvio car il a un payeur identifié (filières, chambres de métiers, CFA) avec un besoin documenté par des sources officielles.</p></div><div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">2,43 M</div>
+      <div class="stat-label">projets de recrutement en France en 2025</div>
+      <div class="stat-source">France Travail, BMO 2025</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">1/2</div>
+      <div class="stat-label">jugés difficiles — jusqu'à 82% pour les couvreurs</div>
+      <div class="stat-source">France Travail, BMO 2025</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">1,52 M</div>
+      <div class="stat-label">entreprises artisanales actives en France</div>
+      <div class="stat-source">ISM–MAAF, baromètre jan 2024</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">51 %</div>
+      <div class="stat-label">des utilisateurs français de réseaux sociaux regardent du live</div>
+      <div class="stat-source">Arcep–Arcom 2025</div>
+    </div></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">France Travail BMO 2025</span> <span class="source-tag">ISM–MAAF jan 2024</span> <span class="source-tag">Arcep–Arcom 2025</span></div></section><section class="chapter" id="CH-19">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-19</span>
+        <span class="badge badge-missing" style="background:rgba(255,107,107,0.12);color:#FF6B6B;border:1px solid #FF6B6B40">Manquant</span>
+      </div>
+      <h2 class="chapter-title">TAM / SAM / SOM</h2>
+      <p class="chapter-headline">Le marché adressable sera chiffré pendant l'incubation.</p>
+    </div><div class="summary-box"><p>Le cadre bottom-up est documenté mais les données ne sont pas encore collectées.</p></div><div class="chapter-content"><p><strong>Cadre documenté</strong> (docs/strategy/MARKET_SIZING.md) :</p><p><pre><code>SOM = creators_actifs × lives/mois × viewer_minutes × taux_conversion × commission</code></pre></p><p><strong>Statut</strong> : Toutes les cases sont marquées &quot;à documenter&quot;. Le calcul sera réalisé à partir des données réelles du pilote.</p><p><strong>À éviter absolument</strong> : Les chiffres de <code>agents/MARKETS_OVERVIEW.md</code> (€7M+ revenus Y1 Espagne sans source) sont en quarantaine — ne jamais citer.</p><p><strong>Ce qui est disponible</strong> : Sources vérifiées (CH-17, CH-18) permettent de contextualiser le marché sans inventer un TAM.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/strategy/MARKET_SIZING.md (cadre)</span> <span class="source-tag">PDF page 7 note de bas de page</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Bloquant pour pitch investisseurs — calcul bottom-up requis avec données INSEE + Statista</div></section><section class="chapter" id="CH-20">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-20</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Analyse concurrentielle</h2>
+      <p class="chapter-headline">Ce qui existe, ce qui a échoué, ce que nous en retenons.</p>
+    </div><div class="summary-box"><p>Tableau comparatif multicritères avec les 5 acteurs principaux.</p></div><div class="chapter-content"><p><strong>3 enseignements des précédents</strong> :</p><p>1. <strong>Une carte ne suffit pas</strong> (Periscope) — il faut l'entrée par l'activité pour donner un fil conducteur<br>2. <strong>Un usage unique est fragile</strong> (Heygo, visites guidées confinement) — un format ouvert à toute activité avec payeurs multiples<br>3. <strong>Le pourboire ne fait pas un modèle</strong> — revenus B2B identifiés dès le départ, en plus de l'affiliation</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 8</span> <span class="source-tag">Wikipedia (Periscope)</span> <span class="source-tag">Skift (Heygo)</span> <span class="source-tag">docs/business/COMPETITIVE_ANALYSIS.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Avec.TV et Nearcast non analysés — tableau potentiellement incomplet</div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 6</div>
+      <div class="section-divider-title">Modèle Économique</div>
+    </div><section class="chapter" id="CH-23">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-23</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">Le modèle &quot;sac à dos&quot;</h2>
+      <p class="chapter-headline">Le matériel visible au moment où il sert.</p>
+    </div><div class="summary-box"><p>Pendant le live → icône sac à dos → panneau matériel → lien affilié → commission.</p></div><div class="chapter-content"><p><strong>Étape 1</strong> : Pendant le live, le spectateur touche l'icône sac à dos du créateur</p><p><strong>Étape 2</strong> : Le panneau s'ouvre — couteau, thermomètre, harnais, caméra, tout ce qui sert à cet instant</p><p><strong>Étape 3</strong> : Un lien mène au produit (partenaire ou affiliation). Le créateur touche une part du revenu généré.</p><p>Amazon PA API + Awin déployés en production.</p><p><strong>Note</strong> : Prix, commissions et partage avec les créateurs seront fixés à partir des résultats du pilote.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 9</span> <span class="source-tag">docs/business/BUSINESS_MODEL.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Taux de conversion, commissions réels : MISSING — aucune transaction enregistrée</div></section><section class="chapter" id="CH-24">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-24</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Sources de revenus et timing</h2>
+      <p class="chapter-headline">5 sources de revenus · 3 horizons temporels.</p>
+    </div><div class="summary-box"><p>Affiliation dès le pilote, B2B dans les 12 mois, outils créateurs au-delà.</p></div><div class="chapter-content"><p>Structure des revenus en trois phases : Phase pilote (affiliation), Phase 1 (B2B : marques, filières, territoires), Phase 2+ (outils créateurs, workshops).</p></div><div class="table-wrap"><table class="revenue-table">
+    <thead><tr><th>Source</th><th>Payeur</th><th>Timing</th><th>Statut</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Affiliation sac à dos</strong></td>
+        <td>Amazon PA API, Awin</td>
+        <td>Dès le pilote</td>
+        <td><span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span></td>
+      </tr>
+      <tr>
+        <td><strong>Marques &amp; équipementiers</strong></td>
+        <td>Marques outdoor, caméras</td>
+        <td>Pilote → 12 mois</td>
+        <td><span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span></td>
+      </tr>
+      <tr>
+        <td><strong>Filières &amp; formation</strong></td>
+        <td>Chambres de métiers, CFA</td>
+        <td>Pilote → 12 mois</td>
+        <td><span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span></td>
+      </tr>
+      <tr>
+        <td><strong>Territoires</strong></td>
+        <td>Offices de tourisme</td>
+        <td>Pilote → 12 mois</td>
+        <td><span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span></td>
+      </tr>
+      <tr>
+        <td><strong>Outils créateurs (SaaS)</strong></td>
+        <td>Créateurs réguliers</td>
+        <td>Au-delà 12 mois</td>
+        <td><span class="badge badge-forecast" style="background:rgba(255,149,0,0.12);color:#FF9500;border:1px solid #FF950040">Projection</span></td>
+      </tr>
+      <tr>
+        <td><strong>Workshops</strong></td>
+        <td>Animateurs + participants</td>
+        <td>Au-delà 18 mois</td>
+        <td><span class="badge badge-forecast" style="background:rgba(255,149,0,0.12);color:#FF9500;border:1px solid #FF950040">Projection</span></td>
+      </tr>
+    </tbody>
+  </table></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 9</span> <span class="source-tag">docs/business/BUSINESS_MODEL.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Aucun revenu enregistré à ce jour</div></section><section class="chapter" id="CH-25">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-25</span>
+        <span class="badge badge-missing" style="background:rgba(255,107,107,0.12);color:#FF6B6B;border:1px solid #FF6B6B40">Manquant</span>
+      </div>
+      <h2 class="chapter-title">Unit economics</h2>
+      <p class="chapter-headline">Le cadre est disponible. Les données ne le sont pas encore.</p>
+    </div><div class="summary-box"><p>Formules documentées, valeurs à mesurer lors du pilote.</p></div><div class="chapter-content"><p><strong>Cadre disponible</strong> (docs/business/UNIT_ECONOMICS.md) :</p><p>- Coût par heure diffusée = ingestion + diffusion + stockage replay<br>- Coût par spectateur actif = coût variable / viewer-minutes<br>- Marge brute = revenus affiliés nets - coût streaming attribuable</p><p><strong>Données manquantes</strong> : Tarifs Cloudflare Stream réels, factures Firebase, taux de clics affiliation, commissions réelles Amazon/Awin.</p><p><strong>À noter</strong> : Ne pas coûter Realtime/SFU dans le scénario MVP — feature non activée.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/business/UNIT_ECONOMICS.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Toutes les valeurs sont à remplir après le pilote</div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 7</div>
+      <div class="section-divider-title">Go-to-Market</div>
+    </div><section class="chapter" id="CH-26">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-26</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Stratégie cold start</h2>
+      <p class="chapter-headline">Recruter des créateurs AVANT d'ouvrir au public.</p>
+    </div><div class="summary-box"><p>Résoudre le problème poule/œuf par le recrutement actif et les lives programmés.</p></div><div class="chapter-content"><p><strong>Principe</strong> : Créateurs recrutés avant l'ouverture publique. Lives programmés à l'avance. Audiences invitées par les créateurs.</p><p><strong>Beachhead</strong> : Une région où les 3 terrains se croisent (montagne + savoir-faire + tourisme) — Alpes, Pyrénées, ou Massif Central.</p><p><strong>Premier territoire pilote</strong> (0-6 mois) :<br>- 1 région, 3 terrains<br>- Première cohorte de créateurs recrutés et accompagnés<br>- Lives programmés chaque semaine</p><p><strong>Résolution du problème à deux faces</strong> : Le contenu existe avant l'audience — pas l'inverse.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 11</span> <span class="source-tag">docs/growth/GO_TO_MARKET.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Stratégie définie, non exécutée — HYPOTHESIS</div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 8</div>
+      <div class="section-divider-title">Traction &amp; Validation</div>
+    </div><section class="chapter" id="CH-29">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-29</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">Traction réelle</h2>
+      <p class="chapter-headline">Le produit fonctionne. Il reste à prouver l'usage.</p>
+    </div><div class="summary-box"><p>Données extraites de Firestore le 2026-12-08. Production uniquement.</p></div><div class="chapter-content"><p><strong>MVP en ligne</strong> sur vuvio.app depuis Novembre 2026. Toutes les fonctionnalités core sont opérationnelles.</p><p><strong>Ce que le pilote doit prouver</strong> (PDF page 10) :<br>- Les spectateurs reviennent-ils ? (Part de retour &lt; 7 jours)<br>- Le live retient-il ? (Temps moyen par live)<br>- Les créateurs diffusent-ils souvent ? (Lives/créateur/mois)<br>- Le sac à dos convertit-il ? (Clics et achats depuis le panneau)</p><p><strong>Note</strong> : &quot;Pas encore d'utilisateurs publics : le produit est prêt, l'ouverture se fera avec le pilote.&quot; (PDF page 10)</p></div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">391</div>
+        <div class="stat-label">Sessions (prod)</div>
+        <div class="stat-source">Période 2026-10-04 → 2026-12-08</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">143</div>
+        <div class="stat-label">Visiteurs uniques (prod)</div>
+        <div class="stat-source">anonymousId distincts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">64</div>
+        <div class="stat-label">Comptes Firestore</div>
+        <div class="stat-source">Test inclus</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">44</div>
+        <div class="stat-label">Lives documentés</div>
+        <div class="stat-source">Documents Firestore</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">9</div>
+        <div class="stat-label">Événements sign_up (prod)</div>
+        <div class="stat-source">Firebase Analytics</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">4</div>
+        <div class="stat-label">E-mails waitlist actifs</div>
+        <div class="stat-source">Pas le total historique</div>
+      </div>
+    </div>
+    <p class="traction-note">Données production uniquement. Les comptes de test ne sont pas exclus.</p>
+    <p class="traction-note">Acquisition principale : Direct (319) · Google (45) · LinkedIn (6)</p><div class="sources"><strong>Sources :</strong> <span class="source-tag">Firestore (extraction 2026-12-08T02:16 UTC)</span> <span class="source-tag">PDF page 10</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Pas de créateurs pilotes confirmés. Pas de données d'engagement vidéo (viewer-minutes non collectés). Comptes de test non exclus.</div></section><section class="chapter" id="CH-30">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-30</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Plan de validation — Hypothèses H01–H10</h2>
+      <p class="chapter-headline">Hypothèses documentées, plan de test défini.</p>
+    </div><div class="summary-box"><p>H01–H10 : les hypothèses critiques à valider pendant le pilote.</p></div><div class="chapter-content"><p><strong>Hypothèses clés</strong> (source : docs/strategy/ASSUMPTIONS_AND_VALIDATION.md) :</p><p>- <strong>H01</strong> : Le format live POV retient l'audience plus que le live face caméra<br>- <strong>H02</strong> : La fatigue du contenu mis en scène crée une demande d'authenticité<br>- <strong>H03</strong> : L'entrée par activité &gt; entrée par compte pour découvrir un créateur inconnu<br>- <strong>H04</strong> : Le Globe génère une découverte géographique organique<br>- <strong>H05</strong> : Le sac à dos génère des clics d'achat significatifs pendant le live<br>- <strong>H06</strong> : Les créateurs artisans et guides sont prêts à diffuser régulièrement<br>- <strong>H07</strong> : Les filières sont prêtes à financer des séries de lives<br>- <strong>H08</strong> : La durée moyenne de visionnage dépasse 5 minutes<br>- <strong>H09</strong> : Le taux de retour des spectateurs sous 7 jours dépasse 20%<br>- <strong>H10</strong> : L'affiliation génère un revenu &gt; coût de streaming dès 50 spectateurs</p><p>Toutes ces hypothèses sont non testées au 2026-12-08.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/strategy/ASSUMPTIONS_AND_VALIDATION.md</span></div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 9</div>
+      <div class="section-divider-title">Équipe &amp; Technologie</div>
+    </div><section class="chapter" id="CH-31">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-31</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">L'équipe</h2>
+      <p class="chapter-headline">Un profil produit et technique, un profil marché et partenariats.</p>
+    </div><div class="summary-box"><p>Alexandre Ranson (Produit &amp; Tech) + Cécilia Ranson (Marketing &amp; Partenariats)</p></div><div class="chapter-content"><p><strong>Déjà fait ensemble</strong> : Positionnement, conception et mise en ligne du MVP, choix des terrains de lancement.</p><p><strong>À renforcer avec l'incubation</strong> : Expertise tourisme et filières métiers, acquisition de créateurs, conseil juridique.</p></div><div class="team-grid">
+    <div class="team-card">
+      <div class="team-avatar">A</div>
+      <div class="team-info">
+        <div class="team-name">Alexandre Ranson</div>
+        <div class="team-role">Cofondateur · Produit &amp; Technologie</div>
+        <p class="team-bio">Formation en informatique et génie logiciel. Parcours dans la musique et la production, notamment à New York. Porte le produit et son développement technique : architecture, diffusion live, expérience utilisateur.</p>
+        <div class="team-skills"><span class="skill-tag">Produit</span><span class="skill-tag">Développement</span><span class="skill-tag">Vidéo live</span><span class="skill-tag">UX</span><span class="skill-tag">Production audio-vidéo</span></div>
+        <div class="team-missing">⚠ Manquant : Expérience internationale (pays, durée), projets musicaux (labels, artistes)</div>
+      </div>
+    </div>
+    <div class="team-card">
+      <div class="team-avatar">C</div>
+      <div class="team-info">
+        <div class="team-name">Cécilia Ranson</div>
+        <div class="team-role">Cofondatrice · Marketing, Stratégie &amp; Partenariats</div>
+        <p class="team-bio">Expérience en marketing, stratégie et développement de marché, notamment chez leboncoin. Sur Vuvio : positionnement, partenariats avec marques, filières et territoires, communauté de créateurs.</p>
+        <div class="team-skills"><span class="skill-tag">Marketing</span><span class="skill-tag">Stratégie</span><span class="skill-tag">Partenariats</span><span class="skill-tag">Communauté</span></div>
+        <div class="team-missing">⚠ Manquant : Formation, % temps dédié à Vuvio</div>
+      </div>
+    </div></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 12</span> <span class="source-tag">docs/pitch-factory/EQUIPE.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Biographies complètes non validées — D01. Photos disponibles dans le PDF page 12.</div></section><section class="chapter" id="CH-32">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-32</span>
+        <span class="badge badge-live" style="background:rgba(34,219,230,0.12);color:#22dbe6;border:1px solid #22dbe640">En production</span>
+      </div>
+      <h2 class="chapter-title">Technologie</h2>
+      <p class="chapter-headline">React · Firebase · Cloudflare Stream · WebRTC</p>
+    </div><div class="summary-box"><p>Stack moderne, cloud-native, conçu pour le live POV mobile.</p></div><div class="chapter-content"><p><strong>Frontend</strong> : React (Vite), MapLibre GL, react-globe.gl</p><p><strong>Backend</strong> : Firebase (Firestore + Auth + Storage + Functions), Cloud Run (Node.js)</p><p><strong>Streaming</strong> : Cloudflare Stream (HLS/CDN), WebRTC WHIP/WHEP (ingestion)</p><p><strong>Affiliation</strong> : Amazon PA API v5, Awin (backend Cloud Run)</p><p><strong>Production</strong> : vuvio-bf328.web.app (Firebase Hosting)</p><p><strong>Avantage technique</strong> : Live POV bas-coût depuis mobile, accessible sans application native, infrastructure serverless sans équipe ops.</p></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">docs/streaming/</span> <span class="source-tag">docs/ops/admin-audit/ADMIN.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Chemin WHIP→HLS à revalider sur appareil réel (C10)</div></section><div class="section-divider page-break">
+      <div class="section-divider-num">Section 10</div>
+      <div class="section-divider-title">Financement &amp; Risques</div>
+    </div><section class="chapter" id="CH-33">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-33</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Risques et mitigation</h2>
+      <p class="chapter-headline">6 risques identifiés avec stratégies de mitigation.</p>
+    </div><div class="summary-box"><p>Risques opérationnels, techniques, réglementaires documentés.</p></div><div class="chapter-content"><p>Risques identifiés avec stratégies de mitigation documentées. Toutes les mitigations sont hypothétiques — non testées.</p></div><div class="table-wrap"><table class="risks-table">
+    <thead><tr><th>Risque</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Un live peut être creux</td>
+        <td>Formats préparés avec le créateur, lives courts, replay des temps forts</td>
+      </tr>
+      <tr>
+        <td>Réseau faible en extérieur</td>
+        <td>Qualité adaptative, enregistrement local, replay différé</td>
+      </tr>
+      <tr>
+        <td>Plateforme à deux faces (cold start)</td>
+        <td>Créateurs recrutés avant l'ouverture publique ; lives programmés à l'avance</td>
+      </tr>
+      <tr>
+        <td>Droit à l'image &amp; RGPD</td>
+        <td>Charte de tournage, consentement des personnes filmées, floutage</td>
+      </tr>
+      <tr>
+        <td>Modération du direct (DSA)</td>
+        <td>Signalement, coupure de live, modération humaine pendant le pilote</td>
+      </tr>
+      <tr>
+        <td>Sécurité du créateur</td>
+        <td>Aucune interaction exigée pendant l'effort ; charte pour les activités à risque</td>
+      </tr>
+    </tbody>
+  </table></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 11</span></div></section><section class="chapter" id="CH-35">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-35</span>
+        <span class="badge badge-hypothesis" style="background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid #FFD70040">Hypothèse</span>
+      </div>
+      <h2 class="chapter-title">Besoin de financement</h2>
+      <p class="chapter-headline">75 000 € · 9–12 mois de runway</p>
+    </div><div class="summary-box"><p>Budget estimé avec répartition par poste. Montant à confirmer avec l'incubateur.</p></div><div class="chapter-content"><p><strong>Note critique</strong> : Le PDF officiel (Novembre 2026) indique &quot;Le montant sera établi avec l'incubateur&quot;. Le chiffre de 75 000 € provient de pitch3.html et doit être validé.</p><p><strong>Runway annoncé</strong> : 9–12 mois — cohérence avec rémunération des fondateurs à clarifier (C06, D09).</p><p><strong>Utilisation</strong> : Infrastructure de diffusion · Pilote créateurs · Partenariats + acquisition spectateurs · Juridique et conformité</p></div>
+    <div class="budget-total">Budget estimé : <strong>75 000 EUR</strong></div>
+    <p class="budget-note">Estimation, non validée avec un comptable. Le PDF officiel indique &quot;montant à établir avec l'incubateur&quot;.</p>
+    <div class="budget-bars">
+      <div class="budget-item">
+        <div class="budget-item-header">
+          <span>Creator Pilot Acquisition</span>
+          <span><strong>25%</strong> — 18 750 €</span>
+        </div>
+        <div class="budget-bar-bg">
+          <div class="budget-bar-fill" style="width:25%"></div>
+        </div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-item-header">
+          <span>Développement produit</span>
+          <span><strong>30%</strong> — 22 500 €</span>
+        </div>
+        <div class="budget-bar-bg">
+          <div class="budget-bar-fill" style="width:30%"></div>
+        </div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-item-header">
+          <span>Infrastructure technique</span>
+          <span><strong>15%</strong> — 11 250 €</span>
+        </div>
+        <div class="budget-bar-bg">
+          <div class="budget-bar-fill" style="width:15%"></div>
+        </div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-item-header">
+          <span>Marketing &amp; communication</span>
+          <span><strong>20%</strong> — 15 000 €</span>
+        </div>
+        <div class="budget-bar-bg">
+          <div class="budget-bar-fill" style="width:20%"></div>
+        </div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-item-header">
+          <span>Juridique &amp; administratif</span>
+          <span><strong>10%</strong> — 7 500 €</span>
+        </div>
+        <div class="budget-bar-bg">
+          <div class="budget-bar-fill" style="width:10%"></div>
+        </div>
+      </div></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">pitch3.html</span> <span class="source-tag">docs/pitch-factory/PITCH-FRENCH-TECH-STORYBOARD.md</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Rémunération fondateurs incluse ou non ? — D09 bloquant</div></section><section class="chapter" id="CH-36">
+    <div class="chapter-header">
+      <div class="chapter-meta">
+        <span class="chapter-id">CH-36</span>
+        <span class="badge badge-missing" style="background:rgba(255,107,107,0.12);color:#FF6B6B;border:1px solid #FF6B6B40">Manquant</span>
+      </div>
+      <h2 class="chapter-title">Ce que nous cherchons</h2>
+      <p class="chapter-headline">Passer d'un produit qui marche à un usage prouvé.</p>
+    </div><div class="summary-box"><p>Statut des accompagnements recherchés.</p></div><div class="chapter-content"><p><strong>Accompagnement recherché</strong> :<br>- Business plan et chiffrage du modèle à partir des données du pilote<br>- Mises en relation : chambres de métiers et CFA, offices de tourisme, marques d'équipement<br>- Financements non dilutifs : prêts d'honneur, aides à l'innovation<br>- Appui juridique : droit à l'image, conditions d'utilisation, obligations DSA</p><p><strong>Financement</strong> :<br>- Infrastructure de diffusion<br>- Recrutement, équipement et accompagnement des premiers créateurs<br>- Partenariats + acquisition des spectateurs<br>- Juridique et conformité</p></div><div class="programs-list">
+    <div class="program-item program-selected">
+      <div class="program-emoji">✅</div>
+      <div class="program-info">
+        <div class="program-name">La Prépa French Tech Grand Paris</div>
+        <div class="program-note">Sélectionné, en cours</div>
+      </div>
+    </div>
+    <div class="program-item program-jury">
+      <div class="program-emoji">⏳</div>
+      <div class="program-info">
+        <div class="program-name">INCO Émergence</div>
+        <div class="program-note">Jury les 11-12 décembre 2026</div>
+      </div>
+    </div>
+    <div class="program-item program-unknown">
+      <div class="program-emoji">❓</div>
+      <div class="program-info">
+        <div class="program-name">Builder Factory</div>
+        <div class="program-note">Statut non confirmé</div>
+      </div>
+    </div></div><div class="sources"><strong>Sources :</strong> <span class="source-tag">PDF page 13</span></div><div class="gaps-box">⚠ <strong>Lacune :</strong> Statut exact de chaque accompagnement à confirmer — D04</div></section>
+
+</body>
+</html>

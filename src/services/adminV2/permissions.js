@@ -2,6 +2,7 @@ export const adminModules = new Set(['users', 'creators', 'lives', 'moderation',
 export const restrictedWorkspaceModules = new Set(['analytics', 'marketing', 'acquisition', 'documents', 'connections', 'product']);
 const modulePermission = {
   product: 'product', roadmap: 'roadmap', experiments: 'experiment',
+  dossier: 'knowledge',
   strategy: 'knowledge', market: 'knowledge', knowledge: 'knowledge',
   decisions: 'decision', hypotheses: 'hypothesis', investors: 'investor',
   business: 'finance', funding: 'finance', objectives: 'objective',
