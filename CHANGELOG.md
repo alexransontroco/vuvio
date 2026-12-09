@@ -6,6 +6,33 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-09 — Master Dossier V2 : finalisation complète + branche d'intégration
+
+**Branche** : `feat/admin-v2-master-dossier-integration`  
+**Commits** : `b028384d` → `0e79ae29` (4 commits cherry-pick depuis `feat/master-dossier-v2`)  
+**Statut** : Prêt pour validation — aucun push/merge sans autorisation
+
+**Fonctionnalités livrées :**
+- `AdminV2MasterDossier.jsx` — composant React complet (36 chapitres, 4 versions, mode présentation/export)
+- `useLiveTraction()` — hook Firestore avec fallback statique et cache TTL 5 min
+- Garde d'accès `canAccessAdminV2Module(permissions, 'dossier')` — permission `knowledge`
+- Workspace collaboratif via `useWorkspaceCollection('dossierChapter')` (kind isolé, sans collision)
+- `AdminV2WorkspaceConflict` monté si feature flag `VITE_ADMIN_V2_SHARED_WORKSPACE=true`
+- Navigation Admin V2 : groupe Stratégie → Master Dossier (entrée `dossier`)
+
+**Corrections de session :**
+- Kind `knowledge` → `dossierChapter` pour isoler les chapitres du Knowledge Hub
+- Cache TTL 5 min dans `traction.js` pour limiter les lectures Firestore (évite ~24k reads/session)
+- Conflit cherry-pick `AdminV2Page.jsx` résolu : HEAD + case `dossier` inséré
+
+**Risques identifiés (non bloquants pour validation) :**
+- `knowledge.js` importe 9 `.md` stratégiques en `?raw` statique → bundle public (préexistant, hors scope)
+- `masterDossierData.js` embarque snapshot traction dans bundle → risque MEDIUM si compétiteurs inspectent JS
+
+**Builds vérifiés** : `feat/master-dossier-v2` exit 0 · `feat/admin-v2-master-dossier-integration` exit 0
+
+---
+
 ## 2026-12-08 — Admin V2 F7 : déploiement Lot B — production
 
 **Commits déployés** : `9b225374` → `99348ff7` (19 commits, merge ff-only)  
