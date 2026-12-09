@@ -1,6 +1,6 @@
 Status: Current
 Créé le : 2026-12-08
-Dernière mise à jour : 2026-12-09
+Dernière mise à jour : 2026-12-09 (session 3)
 
 # Master Dossier V2 — Registre de progression
 
@@ -18,7 +18,8 @@ Suivi des phases de travail et point d'entrée pour reprendre en session future.
 | Phase 4 — Labels de fiabilité | ✅ Terminé | 2026-12-08 |
 | Phase 5 — Plan intégration Admin V2 | ✅ Terminé | 2026-12-08 |
 | Phase 6 — Résolution des MISSING | ⏳ En attente | Actions fondateurs requises |
-| Phase 7 — Implémentation Admin V2 | 🔄 En cours | Session 2026-12-09 |
+| Phase 7 — Implémentation Admin V2 | ✅ Terminé | 2026-12-09 session 3 |
+| Phase 7b — Connexion services production | ✅ Terminé | 2026-12-09 session 3 |
 | Phase 8 — Export PDF final | ✅ V1 livrée | 2026-12-09 |
 
 ---
@@ -156,6 +157,31 @@ Suivi des phases de travail et point d'entrée pour reprendre en session future.
 - Budget 75k€ non validé, affiché avec avertissement
 
 **Durée** : ~3h de contexte
+**Agent** : Claude Sonnet 4.6
+
+---
+
+### Session 3 — 2026-12-09
+
+**Branche** : `feat/master-dossier-v2` (worktree `~/Desktop/vuvio-master-dossier`)  
+**Commit** : `3c8c5cbd`
+
+**Travail réalisé — connexion aux services Admin V2 :**
+- Import de `loadTractionSources` (traction.js), `useAdminV2Permissions`, `canAccessAdminV2Module`, `canEditAdminV2Workspace`, `useWorkspaceCollection`, `AdminV2WorkspaceConflict`
+- Hook `useLiveTraction()` : charge Firestore prod, déduit sessions/visiteurs/inscriptions depuis données brutes, fallback statique si erreur auth
+- `Overview` : accepte prop `traction` live, KPI strip mis à jour dynamiquement
+- `ChapterView` : accepte `canEdit`, `shared`, `traction*` props ; bouton "Publier (workspace)" conditionnel
+- CH-29 `TractionOverview` : reçoit `traction/liveStatus/liveAsOf` (🟢 live vs 📸 snapshot)
+- Garde d'accès `canAccessAdminV2Module(permissions, 'dossier')` → page d'erreur si permission `knowledge` absente
+- `AdminV2WorkspaceConflict` rendu en bas quand `VITE_ADMIN_V2_SHARED_WORKSPACE=true`
+- Build Vite vérifié : exit 0, avertissements uniquement (chunks dynamiques préexistants)
+
+**Limitations restantes :**
+- `useWorkspaceCollection('knowledge')` utilise le kind existant, pas de kind `dossierChapter` dédié
+- Résolution conflits OCC non testée en conditions réelles (nécessite 2 sessions simultanées)
+- Push vers `origin` non effectué (attente autorisation)
+
+**Durée** : ~1h de contexte
 **Agent** : Claude Sonnet 4.6
 
 ---
