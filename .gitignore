@@ -11,6 +11,14 @@ __pycache__/
 .env.local
 .env.*.local
 
+# Strategic docs — sensitive narrative content, not for version control
+docs/strategy/*.md
+docs/pitch-factory/*.md
+docs/business/*.md
+docs/growth/*.md
+# functions env — contains server-side feature flags and secrets
+functions/.env.local
+
 .claude/
 
 .tmp-cloudflared-2023/

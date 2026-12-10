@@ -1,6 +1,6 @@
 Status: Current
 Créé le : 2026-12-08
-Dernière mise à jour : 2026-12-09 (session 3)
+Dernière mise à jour : 2026-12-10 (session 4 — migration Firestore)
 
 # Master Dossier V2 — Registre de progression
 
@@ -21,6 +21,7 @@ Suivi des phases de travail et point d'entrée pour reprendre en session future.
 | Phase 7 — Implémentation Admin V2 | ✅ Terminé | 2026-12-09 session 3 |
 | Phase 7b — Connexion services production | ✅ Terminé | 2026-12-09 session 3 |
 | Phase 8 — Export PDF final | ✅ V1 livrée | 2026-12-09 |
+| **Phase 9 — Migration sécurité Firestore (Option C)** | ✅ Terminé | **2026-12-10 session 4** |
 
 ---
 
@@ -108,6 +109,56 @@ Suivi des phases de travail et point d'entrée pour reprendre en session future.
 ---
 
 ## Journal des sessions
+
+### Session 4 — 2026-12-10 — Migration sécurité Firestore (Option C)
+
+**Branche** : `feat/admin-v2-master-dossier-integration` (worktree `~/.claude/worktrees/agent-a58430d7`)
+
+**Problème résolu** : `src/data/masterDossierData.js` exposait du contenu sensible (budget 75k€, notes critiques, données traction, programmes INCO) dans le bundle JS public téléchargeable sans authentification depuis Firebase Hosting.
+
+**Solution appliquée** : Option C — migration du contenu narratif vers Firestore (`adminWorkspaceRecords`, kind `dossierChapter`), servi uniquement via Cloud Functions authentifiées.
+
+**Fichiers modifiés :**
+
+| Fichier | Action |
+|---|---|
+| `src/data/masterDossierData.js` | Vidé de tout contenu narratif (headline/summary/content), TRACTION/PROGRAMS/BUDGET exports supprimés |
+| `src/routes/AdminV2MasterDossier.jsx` | Réécriture complète : useWorkspaceCollection, getChapter() merge, banners d'état, BudgetView/ProgramsView prop-driven |
+| `scripts/dossier-seed-data.json` | Backup JSON de l'intégralité des 36 chapitres + 3 meta records |
+| `scripts/seed-dossier-firestore.mjs` | Script de seed Firestore (Keychain auth, --emulator, --dry-run) |
+| `.env.local` | Ajout `VITE_ADMIN_V2_SHARED_WORKSPACE=true` |
+| `functions/.env.local` | Créé avec `ADMIN_WORKSPACE_API_ENABLED=true` |
+| `.gitignore` | Ajout `docs/strategy/*.md`, `docs/pitch-factory/*.md`, `docs/business/*.md`, `docs/growth/*.md`, `functions/.env.local` |
+| `docs/master-dossier/MASTER_DOSSIER_PROGRESS.md` | Ce fichier |
+
+**Docs retirés du tracking git (--cached, fichiers locaux préservés) :**
+- `docs/strategy/` — 5 fichiers MD
+- `docs/pitch-factory/` — 15 fichiers MD
+- `docs/business/` — 5 fichiers MD
+- `docs/growth/` — 4 fichiers MD
+
+**Posture sécurité après migration :**
+- Bundle JS public : ne contient plus de chiffres sensibles (budget, traction, notes critiques)
+- Vérification : `grep -i "75000\|Note critique\|montant sera établi\|runway" dist/assets/AdminV2Page-*.js` → vide
+- Contenu narratif accessible uniquement via `Bearer <Firebase ID token>` (admin authentifié)
+- Docs stratégiques non trackés (hors git), non déployés sur Firebase Hosting
+
+**Comment seeder Firestore (à faire une fois) :**
+```bash
+# Depuis la racine du projet vuvio-admin-v2 :
+node scripts/seed-dossier-firestore.mjs
+
+# Avec l'émulateur :
+node scripts/seed-dossier-firestore.mjs --emulator
+
+# Prévisualisation sans écriture :
+node scripts/seed-dossier-firestore.mjs --dry-run
+```
+
+**Durée** : session 4
+**Agent** : Claude Sonnet 4.6
+
+---
 
 ### Session 2 — 2026-12-09
 

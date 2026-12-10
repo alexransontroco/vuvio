@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { BookOpen, ChevronDown, Eye, Monitor, Printer, AlertTriangle, ChevronLeft, ChevronRight, BarChart3, Edit2, Save, X, Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import {
-  LABEL_CONFIG, VERSIONS, TRACTION as STATIC_TRACTION, PROGRAMS, BUDGET,
+  LABEL_CONFIG, VERSIONS,
   SECTIONS, CHAPTERS, getChaptersForVersion, getCompletionStats,
 } from '../data/masterDossierData.js';
 import { loadTractionSources } from '../services/adminV2/traction.js';
@@ -11,10 +11,38 @@ import { useWorkspaceCollection } from '../services/adminV2/useWorkspaceCollecti
 import AdminV2WorkspaceConflict from './AdminV2WorkspaceConflict.jsx';
 import '../styles/pages/master-dossier.css';
 
-function useLiveTraction() {
-  const [traction, setTraction] = useState(STATIC_TRACTION);
-  const [status, setStatus] = useState('static');
+// Static fallback shape — used before Firestore record loads
+const TRACTION_EMPTY = {
+  extractedAt: new Date().toISOString(),
+  period: { start: '', end: '' },
+  note: '',
+  sessions: { prod: 0, dev: 0 },
+  uniqueVisitors: { prod: 0, dev: 0, note: '' },
+  signupEvents: { prod: 0, dev: 0, note: '' },
+  usersFirestore: { count: 0, note: '' },
+  activeLives: { count: 0, note: '' },
+  waitlist: { count: 0, note: '' },
+  creatorStats: { count: 0, note: '' },
+  pilotsConfirmed: { count: 0, note: '' },
+  eventRegistrations: { count: 0, note: '' },
+  geography: { FR: 0, US: 0, IN: 0, CA: 0, other: 0, unset: 0, total: 0, note: '' },
+  acquisition: { direct: 0, google: 0, internal: 0, linkedin: 0, referral: 0, facebook: 0, instagram: 0, other: 0 },
+};
+
+function useLiveTraction(metaTraction) {
+  const staticFallback = metaTraction || TRACTION_EMPTY;
+  const [traction, setTraction] = useState(staticFallback);
+  const [status, setStatus] = useState(metaTraction ? 'static' : 'loading');
   const [asOf, setAsOf] = useState(null);
+
+  // Update traction if metaTraction arrives from Firestore after initial render
+  useEffect(() => {
+    if (metaTraction && status === 'loading') {
+      setTraction(metaTraction);
+      setStatus('static');
+    }
+  }, [metaTraction, status]);
+
   useEffect(() => {
     setStatus('loading');
     loadTractionSources({ ids: ['visitorActivity', 'analyticsEvents', 'users'] })
@@ -24,19 +52,20 @@ function useLiveTraction() {
         const userCount = sources.users?.data ?? null;
         const signups = ae.filter(e => e.event === 'sign_up').length;
         const anonIds = new Set(va.map(e => e.anonymousId).filter(Boolean));
+        const base = metaTraction || TRACTION_EMPTY;
         const updated = {
-          ...STATIC_TRACTION,
-          sessions: { ...STATIC_TRACTION.sessions, prod: va.length || STATIC_TRACTION.sessions.prod },
-          uniqueVisitors: { ...STATIC_TRACTION.uniqueVisitors, prod: anonIds.size || STATIC_TRACTION.uniqueVisitors.prod },
-          signupEvents: { ...STATIC_TRACTION.signupEvents, prod: signups || STATIC_TRACTION.signupEvents.prod },
-          usersFirestore: { ...STATIC_TRACTION.usersFirestore, count: userCount ?? STATIC_TRACTION.usersFirestore.count },
+          ...base,
+          sessions: { ...base.sessions, prod: va.length || base.sessions.prod },
+          uniqueVisitors: { ...base.uniqueVisitors, prod: anonIds.size || base.uniqueVisitors.prod },
+          signupEvents: { ...base.signupEvents, prod: signups || base.signupEvents.prod },
+          usersFirestore: { ...base.usersFirestore, count: userCount ?? base.usersFirestore.count },
         };
         setTraction(updated);
         setAsOf(new Date().toISOString());
         setStatus('live');
       })
       .catch(() => setStatus('fallback'));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return { traction, status, asOf };
 }
 
@@ -76,11 +105,13 @@ function FeatureStatus({ status }) {
   );
 }
 
-function TractionOverview({ traction = STATIC_TRACTION, liveStatus = 'static', liveAsOf = null }) {
+function TractionOverview({ traction = TRACTION_EMPTY, liveStatus = 'static', liveAsOf = null }) {
   const { sessions, uniqueVisitors, signupEvents, usersFirestore, waitlist, pilotsConfirmed, geography, acquisition } = traction;
   const extractDate = liveAsOf
     ? new Date(liveAsOf).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
-    : new Date(traction.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+    : traction.extractedAt
+      ? new Date(traction.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+      : '—';
   return (
     <div>
       <div className="mdo-traction-extraction">
@@ -90,42 +121,42 @@ function TractionOverview({ traction = STATIC_TRACTION, liveStatus = 'static', l
       <div className="mdo-traction-grid">
         <div className="mdo-traction-card">
           <div className="mdo-traction-label">Sessions (prod)</div>
-          <span className="mdo-traction-value">{sessions.prod.toLocaleString('fr-FR')}</span>
-          <span className="mdo-traction-note">+{sessions.dev} en dev</span>
+          <span className="mdo-traction-value">{(sessions.prod || 0).toLocaleString('fr-FR')}</span>
+          <span className="mdo-traction-note">+{sessions.dev || 0} en dev</span>
         </div>
         <div className="mdo-traction-card">
           <div className="mdo-traction-label">Visiteurs uniques (prod)</div>
-          <span className="mdo-traction-value">{uniqueVisitors.prod}</span>
+          <span className="mdo-traction-value">{uniqueVisitors.prod || 0}</span>
           <span className="mdo-traction-note">{uniqueVisitors.note}</span>
         </div>
         <div className="mdo-traction-card">
           <div className="mdo-traction-label">Inscriptions (prod)</div>
-          <span className="mdo-traction-value">{signupEvents.prod}</span>
+          <span className="mdo-traction-value">{signupEvents.prod || 0}</span>
           <span className="mdo-traction-note">{signupEvents.note}</span>
         </div>
         <div className="mdo-traction-card">
           <div className="mdo-traction-label">Comptes Firestore</div>
-          <span className="mdo-traction-value">{usersFirestore.count}</span>
+          <span className="mdo-traction-value">{usersFirestore.count || 0}</span>
           <span className="mdo-traction-note">{usersFirestore.note}</span>
         </div>
         <div className="mdo-traction-card">
           <div className="mdo-traction-label">Waitlist</div>
-          <span className="mdo-traction-value">{waitlist.count}</span>
-          <span className="mdo-traction-note">{waitlist.note}</span>
+          <span className="mdo-traction-value">{(waitlist || {}).count || 0}</span>
+          <span className="mdo-traction-note">{(waitlist || {}).note}</span>
         </div>
         <div className="mdo-traction-card">
           <div className="mdo-traction-label">Creator Pilots</div>
-          <span className="mdo-traction-value" style={{ color: pilotsConfirmed.count === 0 ? '#FF6B6B' : '#00E5A0' }}>
-            {pilotsConfirmed.count}
+          <span className="mdo-traction-value" style={{ color: (pilotsConfirmed || {}).count === 0 ? '#FF6B6B' : '#00E5A0' }}>
+            {(pilotsConfirmed || {}).count || 0}
           </span>
-          <span className="mdo-traction-note">{pilotsConfirmed.note}</span>
+          <span className="mdo-traction-note">{(pilotsConfirmed || {}).note}</span>
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
         <div className="mdo-stat-card">
           <span className="mdo-sources-title">Géographie (top pays)</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
-            {[['🇫🇷 France', geography.FR], ['🇺🇸 USA', geography.US], ['🇮🇳 Inde', geography.IN], ['🇨🇦 Canada', geography.CA]].map(([label, n]) => (
+            {[['🇫🇷 France', (geography || {}).FR || 0], ['🇺🇸 USA', (geography || {}).US || 0], ['🇮🇳 Inde', (geography || {}).IN || 0], ['🇨🇦 Canada', (geography || {}).CA || 0]].map(([label, n]) => (
               <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
                 <span style={{ color: 'var(--muted)' }}>{label}</span>
                 <span style={{ color: 'var(--text)', fontWeight: 600 }}>{n}</span>
@@ -136,7 +167,7 @@ function TractionOverview({ traction = STATIC_TRACTION, liveStatus = 'static', l
         <div className="mdo-stat-card">
           <span className="mdo-sources-title">Acquisition</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
-            {[['Accès direct', acquisition.direct], ['Google', acquisition.google], ['LinkedIn', acquisition.linkedin], ['Réseaux sociaux', acquisition.facebook + acquisition.instagram]].map(([label, n]) => (
+            {[['Accès direct', (acquisition || {}).direct || 0], ['Google', (acquisition || {}).google || 0], ['LinkedIn', (acquisition || {}).linkedin || 0], ['Réseaux sociaux', ((acquisition || {}).facebook || 0) + ((acquisition || {}).instagram || 0)]].map(([label, n]) => (
               <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
                 <span style={{ color: 'var(--muted)' }}>{label}</span>
                 <span style={{ color: 'var(--text)', fontWeight: 600 }}>{n}</span>
@@ -149,13 +180,18 @@ function TractionOverview({ traction = STATIC_TRACTION, liveStatus = 'static', l
   );
 }
 
-function BudgetView() {
+function BudgetView({ budget }) {
+  if (!budget) return (
+    <div className="mdo-budget">
+      <p style={{ color: 'var(--muted)', fontSize: 13 }}>Données budgétaires en cours de chargement…</p>
+    </div>
+  );
   return (
     <div className="mdo-budget">
-      <div className="mdo-budget-total">{BUDGET.total.toLocaleString('fr-FR')} {BUDGET.currency}</div>
-      <div className="mdo-budget-note">⚠ {BUDGET.note}</div>
+      <div className="mdo-budget-total">{budget.total.toLocaleString('fr-FR')} {budget.currency}</div>
+      <div className="mdo-budget-note">⚠ {budget.note}</div>
       <div className="mdo-budget-bars">
-        {BUDGET.items.map(item => (
+        {(budget.items || []).map(item => (
           <div className="mdo-budget-row" key={item.label}>
             <span className="mdo-budget-label">{item.label}</span>
             <span className="mdo-budget-pct">{item.pct} %</span>
@@ -169,10 +205,16 @@ function BudgetView() {
   );
 }
 
-function ProgramsView() {
+function ProgramsView({ programs }) {
+  if (!programs) return (
+    <div className="mdo-programs">
+      <p style={{ color: 'var(--muted)', fontSize: 13 }}>Programmes en cours de chargement…</p>
+    </div>
+  );
+  const list = Array.isArray(programs) ? programs : [];
   return (
     <div className="mdo-programs">
-      {PROGRAMS.map(p => (
+      {list.map(p => (
         <div className="mdo-program-card" key={p.name}>
           <span className="mdo-program-emoji">{p.emoji}</span>
           <div>
@@ -219,7 +261,7 @@ const LS_KEY = 'vuvio-master-dossier-edits';
 function loadEdits() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; } }
 function saveEdits(edits) { try { localStorage.setItem(LS_KEY, JSON.stringify(edits)); } catch {} }
 
-function ChapterView({ chapter, canEdit = false, shared = null, traction = STATIC_TRACTION, tractionStatus = 'static', tractionAsOf = null }) {
+function ChapterView({ chapter, canEdit = false, shared = null, traction = TRACTION_EMPTY, tractionStatus = 'static', tractionAsOf = null, budget = null, programs = null }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [edits, setEdits] = useState(loadEdits);
@@ -399,8 +441,38 @@ function ChapterView({ chapter, canEdit = false, shared = null, traction = STATI
         </div>
       )}
 
-      {chapter.budgetData && <BudgetView />}
-      {chapter.programs && <ProgramsView />}
+      {chapter.revenueItems && chapter.revenueItems.length > 0 && (
+        <div className="mdo-revenue-items">
+          {chapter.revenueItems.map((item, i) => (
+            <div className="mdo-revenue-row" key={i}>
+              <div>
+                <div className="mdo-revenue-label">{item.label}</div>
+                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{item.payer}</div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{item.timing}</div>
+                <LabelBadge label={item.label2} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {chapter.odds && chapter.odds.length > 0 && (
+        <div className="mdo-odds-grid">
+          {chapter.odds.map((odd, i) => (
+            <div className="mdo-odd-card" key={i}>
+              <div className="mdo-odd-num">ODD {odd.num}</div>
+              <div className="mdo-odd-title">{odd.title}</div>
+              <div style={{ fontSize: 11, color: 'var(--cyan)', marginBottom: 6 }}>Cibles {odd.targets}</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>{odd.desc}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {chapter.budgetData && <BudgetView budget={budget} />}
+      {chapter.programs && <ProgramsView programs={programs} />}
 
       {/* traction special chapter */}
       {chapter.id === 'CH-29' && <TractionOverview traction={traction} liveStatus={tractionStatus} liveAsOf={tractionAsOf} />}
@@ -427,7 +499,7 @@ function ChapterView({ chapter, canEdit = false, shared = null, traction = STATI
   );
 }
 
-function Overview({ onChapterClick, versionId, traction = STATIC_TRACTION }) {
+function Overview({ onChapterClick, versionId, traction = TRACTION_EMPTY }) {
   const chapterIds = getChaptersForVersion(versionId);
   const versionChapters = chapterIds.map(id => CHAPTERS[id]).filter(Boolean);
   const version = VERSIONS.find(v => v.id === versionId);
@@ -445,7 +517,9 @@ function Overview({ onChapterClick, versionId, traction = STATIC_TRACTION }) {
     return t;
   }, [versionChapters]);
 
-  const extractDate = new Date(traction.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+  const extractDate = traction.extractedAt
+    ? new Date(traction.extractedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+    : '—';
 
   return (
     <div className="mdo-overview">
@@ -472,32 +546,32 @@ function Overview({ onChapterClick, versionId, traction = STATIC_TRACTION }) {
       {/* Traction KPIs */}
       <div className="mdo-kpi-strip">
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{traction.sessions.prod}</span>
+          <span className="mdo-kpi-value">{traction.sessions.prod || 0}</span>
           <span className="mdo-kpi-label">Sessions</span>
-          <span className="mdo-kpi-env">prod · {traction.period.start.slice(0,7)} →</span>
+          <span className="mdo-kpi-env">prod · {(traction.period.start || '').slice(0,7)} →</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{traction.uniqueVisitors.prod}</span>
+          <span className="mdo-kpi-value">{traction.uniqueVisitors.prod || 0}</span>
           <span className="mdo-kpi-label">Visiteurs uniques</span>
           <span className="mdo-kpi-env">anonymousId distincts</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value warn">{traction.signupEvents.prod}</span>
+          <span className="mdo-kpi-value warn">{traction.signupEvents.prod || 0}</span>
           <span className="mdo-kpi-label">Inscriptions</span>
           <span className="mdo-kpi-env">sign_up events prod</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{traction.usersFirestore.count}</span>
+          <span className="mdo-kpi-value">{traction.usersFirestore.count || 0}</span>
           <span className="mdo-kpi-label">Comptes</span>
           <span className="mdo-kpi-env">Firestore users</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value">{traction.waitlist.count}</span>
+          <span className="mdo-kpi-value">{(traction.waitlist || {}).count || 0}</span>
           <span className="mdo-kpi-label">Waitlist</span>
           <span className="mdo-kpi-env">e-mails actifs</span>
         </div>
         <div className="mdo-kpi-item">
-          <span className="mdo-kpi-value miss">{traction.pilotsConfirmed.count}</span>
+          <span className="mdo-kpi-value miss">{(traction.pilotsConfirmed || {}).count || 0}</span>
           <span className="mdo-kpi-label">Creator Pilots</span>
           <span className="mdo-kpi-env">confirmés</span>
         </div>
@@ -606,12 +680,42 @@ export default function AdminV2MasterDossier() {
   const permissions = useAdminV2Permissions();
   const canEdit = canEditAdminV2Workspace(permissions, 'dossier');
   const shared = useWorkspaceCollection('dossierChapter');
-  const { traction, status: tractionStatus, asOf: tractionAsOf } = useLiveTraction();
 
   const [versionId, setVersionId] = useState('master');
   const [mode, setMode] = useState('read'); // 'read' | 'presentation' | 'print'
   const [activeChapterId, setActiveChapterId] = useState(null);
   const [collapsedSections, setCollapsedSections] = useState({});
+
+  // Load workspace records on mount
+  useEffect(() => {
+    if (shared.enabled) shared.load();
+  }, [shared.enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Build lookup map from workspace records (kind: dossierChapter)
+  const chapterContent = useMemo(() => {
+    const map = {};
+    for (const record of shared.records || []) {
+      if (record.kind === 'dossierChapter' && record.legacyId && record.data) {
+        map[record.legacyId] = record.data;
+      }
+    }
+    return map;
+  }, [shared.records]);
+
+  // Extract meta records
+  const metaBudget = chapterContent['_meta_budget'] || null;
+  const metaPrograms = chapterContent['_meta_programs'] || null;
+  const metaTraction = chapterContent['_meta_traction'] || null;
+
+  const { traction, status: tractionStatus, asOf: tractionAsOf } = useLiveTraction(metaTraction);
+
+  // Merge static CHAPTERS with Firestore narrative content
+  const getChapter = useCallback((id) => {
+    const base = CHAPTERS[id];
+    if (!base) return null;
+    const extra = chapterContent[id] || {};
+    return { ...base, ...extra };
+  }, [chapterContent]);
 
   if (!canAccessAdminV2Module(permissions, 'dossier')) {
     return (
@@ -623,15 +727,15 @@ export default function AdminV2MasterDossier() {
   }
 
   const chapterIds = useMemo(() => getChaptersForVersion(versionId), [versionId]);
-  const visibleChapters = useMemo(() => chapterIds.map(id => CHAPTERS[id]).filter(Boolean), [chapterIds]);
-  const activeChapter = activeChapterId ? CHAPTERS[activeChapterId] : null;
+  const visibleChapters = useMemo(() => chapterIds.map(id => getChapter(id)).filter(Boolean), [chapterIds, getChapter]);
+  const activeChapter = activeChapterId ? getChapter(activeChapterId) : null;
 
   const visibleSections = useMemo(() =>
     SECTIONS.map(s => ({
       ...s,
-      chapters: s.chapters.filter(id => chapterIds.includes(id)).map(id => CHAPTERS[id]).filter(Boolean),
+      chapters: s.chapters.filter(id => chapterIds.includes(id)).map(id => getChapter(id)).filter(Boolean),
     })).filter(s => s.chapters.length > 0),
-  [chapterIds]);
+  [chapterIds, getChapter]);
 
   const toggleSection = useCallback(id => {
     setCollapsedSections(s => ({ ...s, [id]: !s[id] }));
@@ -687,6 +791,28 @@ export default function AdminV2MasterDossier() {
         </button>
       </div>
 
+      {/* Workspace status banners */}
+      {shared.enabled && shared.status === 'loading' && (
+        <div style={{ padding: '10px 20px', background: 'rgba(34,219,230,0.07)', borderBottom: '1px solid var(--line)', fontSize: 12, color: 'var(--muted)' }}>
+          ⏳ Chargement du contenu depuis Firestore…
+        </div>
+      )}
+      {shared.enabled && shared.status === 'ready' && (shared.records || []).length === 0 && canEdit && (
+        <div style={{ padding: '10px 20px', background: 'rgba(255,215,0,0.07)', borderBottom: '1px solid rgba(255,215,0,0.2)', fontSize: 12, color: '#FFD700' }}>
+          ⚠ Aucun contenu en base. Exécutez <code>node scripts/seed-dossier-firestore.mjs</code> pour initialiser.
+        </div>
+      )}
+      {shared.enabled && shared.status === 'error' && (
+        <div style={{ padding: '10px 20px', background: 'rgba(255,107,107,0.07)', borderBottom: '1px solid rgba(255,107,107,0.2)', fontSize: 12, color: '#FF6B6B' }}>
+          ⚠ Workspace inaccessible : {shared.error} — le contenu des chapitres ne peut pas être affiché.
+        </div>
+      )}
+      {!shared.enabled && (
+        <div style={{ padding: '10px 20px', background: 'rgba(255,107,107,0.07)', borderBottom: '1px solid rgba(255,107,107,0.2)', fontSize: 12, color: '#FF6B6B' }}>
+          ⚠ Workspace non activé. Définissez <code>VITE_ADMIN_V2_SHARED_WORKSPACE=true</code> et rechargez.
+        </div>
+      )}
+
       {/* Body */}
       <div className="mdo-body">
         {/* Left nav */}
@@ -726,7 +852,7 @@ export default function AdminV2MasterDossier() {
                     key={ch.id}
                     className={`mdo-nav-chapter ${activeChapterId === ch.id ? 'active' : ''}`}
                     onClick={() => setActiveChapterId(ch.id)}
-                    title={ch.headline || ch.summary}
+                    title={ch.headline || ch.summary || ch.title}
                   >
                     <span className="mdo-nav-dot" style={{ background: cfg.color }} />
                     <span className="mdo-nav-id">{ch.id}</span>
@@ -768,12 +894,21 @@ export default function AdminV2MasterDossier() {
                   {SECTIONS.find(s => s.id === activeChapter.section)?.title}
                 </span>
               </div>
-              <ChapterView chapter={activeChapter} canEdit={canEdit} shared={shared} traction={traction} tractionStatus={tractionStatus} tractionAsOf={tractionAsOf} />
+              <ChapterView
+                chapter={activeChapter}
+                canEdit={canEdit}
+                shared={shared}
+                traction={traction}
+                tractionStatus={tractionStatus}
+                tractionAsOf={tractionAsOf}
+                budget={metaBudget}
+                programs={metaPrograms}
+              />
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 32, paddingTop: 20, borderTop: '1px solid var(--line)' }}>
                 {(() => {
                   const idx = chapterIds.indexOf(activeChapterId);
-                  const prev = idx > 0 ? CHAPTERS[chapterIds[idx - 1]] : null;
-                  const next = idx < chapterIds.length - 1 ? CHAPTERS[chapterIds[idx + 1]] : null;
+                  const prev = idx > 0 ? getChapter(chapterIds[idx - 1]) : null;
+                  const next = idx < chapterIds.length - 1 ? getChapter(chapterIds[idx + 1]) : null;
                   return (
                     <>
                       {prev ? (
