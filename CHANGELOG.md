@@ -6,6 +6,28 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-10 — Master Dossier V2 : sécurisation Option C — contenu vers Firestore
+
+**Branche** : `dev`  
+**Commits** : `62ffb649` (security) + merge intégration précédent  
+**Statut** : Bundle propre (audit statique ✅), audit bundle en cours — déploiement en attente GO/NO-GO
+
+**Sécurisation :**
+- `masterDossierData.js` : stripped de TOUS les champs narratifs (headline, summary, content, 36 chapitres) + suppression des exports TRACTION/PROGRAMS/BUDGET
+- `AdminV2MasterDossier.jsx` : charge le contenu depuis Firestore via `useWorkspaceCollection('dossierChapter')` + merge avec structure statique
+- `scripts/dossier-seed-data.json` : backup intégral des 36 chapitres + meta (budget/programmes/traction) — non bundlé
+- `scripts/seed-dossier-firestore.mjs` : script de seeding authentifié (Keychain, --dry-run, --emulator)
+- `.gitignore` : exclusion de `docs/strategy/`, `docs/pitch-factory/`, `docs/business/`, `docs/growth/` (fix S3)
+- 29 docs stratégiques supprimés du tracking git (`git rm --cached`)
+- `functions/.env.local` : `ADMIN_WORKSPACE_API_ENABLED=true`
+- `.env.local` : `VITE_ADMIN_V2_SHARED_WORKSPACE=true`
+
+**Risque S1 résiduel** : `knowledge.js` importe 9 `.md` via `?raw` → `AdminDocsPage` bundle — fix séparé requis
+
+**Delta prod→dev** : 24 commits F7 Admin V2 non déployés + 5 Master Dossier + 1 security = ~30 commits en attente
+
+---
+
 ## 2026-12-09 — Master Dossier V2 : finalisation complète + branche d'intégration
 
 **Branche** : `feat/admin-v2-master-dossier-integration`  
