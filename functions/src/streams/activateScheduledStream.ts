@@ -15,38 +15,54 @@ export async function activateScheduledStream(req: Request, res: Response, strea
   const user = await authenticateUser(req);
   const ref = streamRef(streamId);
 
-  // Validate ownership and status before provisioning Cloudflare
-  const snap = await ref.get();
-  if (!snap.exists) throw new ApiError('not_found', 'Stream not found');
-  const stream = snap.data() as StreamDocument;
-  if (stream.creatorId !== user.uid) throw new ApiError('forbidden', 'Only the creator can activate this stream');
-  if (stream.visibility !== 'public') throw new ApiError('forbidden', 'Only public lives can be activated');
+  // B4+concurrent: use a transaction to atomically reserve the 'preparing' slot before
+  // calling Cloudflare. Without this, two simultaneous requests would both read 'scheduled',
+  // both provision a CF input, and produce one orphaned input.
+  let idempotentPayload: Record<string, unknown> | null = null;
+  let streamTitle = '';
 
-  // B4: idempotent early-return — a retry on a stream already in 'preparing' with a live
-  // input avoids creating a second orphaned Cloudflare input.
-  if (stream.status === 'preparing' && stream.cloudflareLiveInputId) {
-    res.json({
-      stream: {
-        id: streamId,
-        status: 'preparing',
-        cloudflareLiveInputId: stream.cloudflareLiveInputId,
-        playbackUrl: stream.playbackUrl,
-        hlsManifestUrl: stream.hlsManifestUrl,
-      },
-      ingest: { url: null, webRTCUrl: null, streamKey: null },
-      idempotent: true,
-    });
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new ApiError('not_found', 'Stream not found');
+    const stream = snap.data() as StreamDocument;
+    if (stream.creatorId !== user.uid) throw new ApiError('forbidden', 'Only the creator can activate this stream');
+    if (stream.visibility !== 'public') throw new ApiError('forbidden', 'Only public lives can be activated');
+
+    // B4: idempotent early-return — a retry on a stream already in 'preparing' with a live
+    // input avoids creating a second orphaned Cloudflare input.
+    if (stream.status === 'preparing' && stream.cloudflareLiveInputId) {
+      idempotentPayload = {
+        stream: {
+          id: streamId,
+          status: 'preparing',
+          cloudflareLiveInputId: stream.cloudflareLiveInputId,
+          playbackUrl: stream.playbackUrl,
+          hlsManifestUrl: stream.hlsManifestUrl,
+        },
+        ingest: { url: null, webRTCUrl: null, streamKey: null },
+        idempotent: true,
+      };
+      return;
+    }
+
+    const conflict = assertStatus(stream.status, ['scheduled'], 'Activate');
+    if (conflict) throw new ApiError('conflict', conflict);
+
+    streamTitle = stream.title;
+    // Atomically claim the slot: scheduled → preparing.
+    // CF IDs are written in a separate update after provisioning completes.
+    tx.update(ref, { status: 'preparing', updatedAt: FieldValue.serverTimestamp() });
+  });
+
+  if (idempotentPayload !== null) {
+    res.json(idempotentPayload);
     return;
   }
 
-  const conflict = assertStatus(stream.status, ['scheduled'], 'Activate');
-  if (conflict) throw new ApiError('conflict', conflict);
-
-  const cloudflare = await createCloudflareClient().createLiveInput({ streamId, title: stream.title });
+  const cloudflare = await createCloudflareClient().createLiveInput({ streamId, title: streamTitle });
   const { liveInputId: cloudflareInputId, uid: cloudflareUid, playbackUrl, hlsManifestUrl, ingestUrl, streamKey } = cloudflare;
 
   await ref.update({
-    status: 'preparing',
     cloudflareLiveInputId: cloudflareInputId,
     cloudflareUid,
     playbackUrl,
