@@ -145,23 +145,27 @@ export async function updateScheduledStream(req: Request, res: Response, streamI
       }
     } catch { /* ignore */ }
 
+    // Fetch ALL confirmed registrations — rescheduleSentForTs tracks the last notified
+    // timestamp so each distinct reschedule date triggers a new notification.
     const registrationSnap = await db.collection('eventRegistrations')
       .where('streamId', '==', capturedStreamId)
       .where('confirmed', '==', true)
-      .where('rescheduleSent', '==', false)
       .get();
 
     const eventUrl = `${APP_URL}/event/${encodeURIComponent(capturedStreamId)}`;
+    const newTs = scheduledStartAt.toMillis();
     for (const regDoc of registrationSnap.docs) {
       const reg = regDoc.data();
       if (reg.unsubscribedAt) continue;
+      // Skip if this exact reschedule date was already notified (idempotency per timestamp)
+      if (Number(reg.rescheduleSentForTs) === newTs) continue;
       await sendEmail({
         to: reg.email as string,
         subject: `${streamTitle} has been rescheduled`,
         html: rescheduleEmail({ streamTitle, creatorName, eventUrl, newScheduledAt: newDate }),
-        idempotencyKey: `reschedule-${regDoc.id}-${scheduledStartAt.toMillis()}`,
+        idempotencyKey: `reschedule-${regDoc.id}-${newTs}`,
       });
-      await regDoc.ref.update({ rescheduleSent: true });
+      await regDoc.ref.update({ rescheduleSentForTs: newTs });
     }
   }).catch((err) => {
     console.error(`[updateScheduledStream] reschedule email error for stream ${capturedStreamId}:`, err);
