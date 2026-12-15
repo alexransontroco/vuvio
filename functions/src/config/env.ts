@@ -28,6 +28,7 @@ export const STREAM_TIMEOUTS = {
   reconnectAfterSeconds: 30,
   endAfterSeconds: 180,
   minHeartbeatWriteIntervalSeconds: 10,
+  preparingTimeoutSeconds: 600,
 } as const;
 
 function sv(secret: { value(): string }, envKey: string): string {

@@ -3,6 +3,7 @@ import { STREAM_TIMEOUTS } from '../config/env.js';
 import { collections, db } from '../shared/firestore.js';
 import { addStreamEvent } from './streamHelpers.js';
 import { endStream } from './endStream.js';
+import { createCloudflareClient } from '../cloudflare/cloudflareClient.js';
 import type { StreamDocument } from '../types/stream.js';
 
 function fakeResponse() {
@@ -14,14 +15,29 @@ function fakeResponse() {
 
 export async function monitorStreamHeartbeats() {
   const snap = await db.collection(collections.streams)
-    .where('status', 'in', ['live', 'reconnecting'])
+    .where('status', 'in', ['live', 'reconnecting', 'preparing'])
     .get();
 
   const nowMs = Date.now();
   await Promise.all(snap.docs.map(async (doc) => {
     const stream = doc.data() as StreamDocument;
-    const lastMs = stream.lastHeartbeatAt?.toMillis?.() ?? stream.startedAt?.toMillis?.() ?? stream.createdAt.toMillis();
+
+    // B3: for 'preparing', use updatedAt as reference (startedAt/lastHeartbeatAt are null)
+    const lastMs = stream.status === 'preparing'
+      ? (stream.updatedAt?.toMillis?.() ?? stream.createdAt.toMillis())
+      : (stream.lastHeartbeatAt?.toMillis?.() ?? stream.startedAt?.toMillis?.() ?? stream.createdAt.toMillis());
     const staleSeconds = Math.floor((nowMs - lastMs) / 1000);
+
+    // B3: watchdog for abandoned preparing sessions (> 10 min)
+    if (stream.status === 'preparing' && staleSeconds >= STREAM_TIMEOUTS.preparingTimeoutSeconds) {
+      await endStream({ body: { reason: 'preparing_timeout' } } as never, fakeResponse(), stream.id, 'preparing_timeout');
+      if (stream.cloudflareLiveInputId) {
+        createCloudflareClient().deleteLiveInput(stream.cloudflareLiveInputId).catch((err) => {
+          console.warn(`[monitor] failed to delete orphaned CF input ${stream.cloudflareLiveInputId}:`, err instanceof Error ? err.message : err);
+        });
+      }
+      return;
+    }
 
     if (stream.status === 'live' && staleSeconds >= STREAM_TIMEOUTS.reconnectAfterSeconds) {
       await doc.ref.update({
