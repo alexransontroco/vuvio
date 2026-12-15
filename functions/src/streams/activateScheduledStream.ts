@@ -21,6 +21,24 @@ export async function activateScheduledStream(req: Request, res: Response, strea
   const stream = snap.data() as StreamDocument;
   if (stream.creatorId !== user.uid) throw new ApiError('forbidden', 'Only the creator can activate this stream');
   if (stream.visibility !== 'public') throw new ApiError('forbidden', 'Only public lives can be activated');
+
+  // B4: idempotent early-return — a retry on a stream already in 'preparing' with a live
+  // input avoids creating a second orphaned Cloudflare input.
+  if (stream.status === 'preparing' && stream.cloudflareLiveInputId) {
+    res.json({
+      stream: {
+        id: streamId,
+        status: 'preparing',
+        cloudflareLiveInputId: stream.cloudflareLiveInputId,
+        playbackUrl: stream.playbackUrl,
+        hlsManifestUrl: stream.hlsManifestUrl,
+      },
+      ingest: { url: null, webRTCUrl: null, streamKey: null },
+      idempotent: true,
+    });
+    return;
+  }
+
   const conflict = assertStatus(stream.status, ['scheduled'], 'Activate');
   if (conflict) throw new ApiError('conflict', conflict);
 
