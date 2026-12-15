@@ -106,3 +106,50 @@ Pour chaque bug :
 | Date | Scope | Bugs trouvés | Bugs corrigés |
 |------|-------|-------------|--------------|
 | 2026-09-23 | Auth, Watch, Globe, Start Live, Streaming | 8 (4 majeurs, 4 mineurs) | 8 — commit `d75973b` |
+| 2026-12-10 | Creator Pilots — Share / OG / Tunnel | buildEventTitle status-blind, logo loopback manquant, allowedHosts all, og:image URL localhost | 4 — commit `670cef4c` + tsc post-commit |
+
+---
+
+## Registre de coordination — Lifecycle P0.a
+
+Branche `integrate/creator-pilots`. Pas de merge/push/deploy.
+
+### État au 2026-12-16
+
+| Commit | Description |
+|--------|-------------|
+| `0588b2a8` | chore(dev): environnement local dev (dev-start.sh, DEV-ENVIRONMENT.md) |
+| `ca10fbaa` | fix(lifecycle): B1 backward guard webhook + B2 notifications CF |
+| `78304d1c` | fix(lifecycle): B3 watchdog preparing timeout |
+| `9315e513` | fix(lifecycle): B4 idempotent activateScheduledStream |
+| `56897dc0` | fix(lifecycle): B5 notify subscribers on reschedule |
+| `63dd2a63` | test(lifecycle): P0.a suite 16 tests + CHANGELOG |
+| `eab283d9` | fix(lifecycle): B3-toctou — guard contre transition preparing→live |
+| `e4b1b7c5` | fix(lifecycle): B4-concurrent — CAS atomique scheduled→preparing |
+| `231dcae6` | fix(lifecycle): B5-successive — rescheduleSentForTs par timestamp |
+| `e2ae0d74` | test(lifecycle): 18/18 tests passent (B5-e/f successifs ajoutés) |
+
+### Corrections appliquées (lot de clôture)
+
+| # | Vérification | Résultat | Correction |
+|---|-------------|----------|-----------|
+| 1 | Reschedules successifs (B5) | **Bug confirmé** — `rescheduleSent=true` bloquait les 2e+ notifications | Remplacé par `rescheduleSentForTs: number\|null` — dédup par timestamp |
+| 2 | Activate concurrent (B4) | **Risque confirmé** — double CF input possible sans transaction | CAS dans Firestore transaction avant appel CF |
+| 3 | `liveStartSent` / `rescheduleSentForTs` init | `liveStartSent` ✓ dans les deux paths. `rescheduleSentForTs:null` ajouté | `registerForEvent.ts` mis à jour |
+| 4 | Watchdog TOCTOU (B3) | **Risque confirmé** — `endStream` pouvait tuer un live actif | Garde dans la transaction `endStream` sur `backendReason=preparing_timeout` |
+| 5 | Validations CF réelles | Documentées dans `docs/ops/LIFECYCLE-VALIDATIONS.md` | 5 scénarios CF-1 à CF-5 |
+| 6 | Vitest 5 échecs préexistants | Documentés — non régressés par P0.a | Voir section 4 de LIFECYCLE-VALIDATIONS.md |
+| 7 | Exigences de convergence | Ajoutées | C-1 (share URL), C-2 (APP_URL), C-3 (param ref) |
+
+### Dépendances pour les chantiers aval
+
+- **`eventRegistrations`** : `liveStartSent`, `rescheduleSent`, `rescheduleSentForTs` initialisés dans `registerForEvent`. Migration des docs existants en prod requise avant activation B2/B5.
+- **`Creator Pilot Program (5198)`** : ne pas supprimer les hooks et routes qui lisent `?ref=` (cf. C-3).
+- **`APP_URL` constant** : extraire dans `env.ts` lors de la convergence (cf. C-2).
+- **Tests manuels complets** : après fusion Creator Pilot Program (5198) + Creator Pilots Integration (5184).
+
+### Validations restantes avant merge vers main
+
+- [ ] CF-1 à CF-5 (voir `docs/ops/LIFECYCLE-VALIDATIONS.md`)
+- [ ] Migration `liveStartSent: false` pour les inscriptions existantes sans ce champ
+- [ ] Test concurrence B4-concurrent en staging (deux requêtes simultanées)

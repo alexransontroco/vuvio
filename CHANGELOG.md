@@ -279,6 +279,82 @@ Branche `feat/admin-v2-phase-c`. Reprise du chantier F5 après `4354ef7d`.
 
 ---
 
+## 2026-12-16 — Creator Pilots Integration — Lifecycle P0.a lot de clôture
+
+Branche `integrate/creator-pilots` — 18/18 tests passent. Aucun merge/push/deploy.
+
+**B3-TOCTOU — Guard preparing_timeout** (`endStream.ts`)
+- Si un stream passait de `preparing` à `live` entre la lecture du monitor et la commit de la transaction `endStream`, le live actif était terminé à tort.
+- Correction : la transaction vérifie `backendReason === 'preparing_timeout' && stream.status !== 'preparing'` et abandonne silencieusement.
+
+**B4-concurrent — CAS atomique scheduled→preparing** (`activateScheduledStream.ts`)
+- Deux requêtes simultanées pouvaient toutes deux lire `scheduled`, appeler CF et créer deux live inputs orphelins.
+- Correction : le check de statut et la mise à jour `scheduled→preparing` sont maintenant dans une transaction Firestore. La première commit gagne ; la seconde lit `preparing` sans CF IDs et reçoit 409.
+
+**B5-successive — Dedup par timestamp** (`createScheduledStream.ts`, `registerForEvent.ts`)
+- `rescheduleSent=true` (booléen) bloquait toutes les notifications de reprogrammation après la première.
+- Correction : remplacé par `rescheduleSentForTs: number|null` (epoch ms). Chaque nouveau `scheduledStartAt` distinct déclenche une notification ; la même date répétée est filtrée par comparaison de valeurs.
+- `registerForEvent.ts` initialise `rescheduleSentForTs:null` dans les deux paths (invité et compte).
+
+**Tests** : 18/18 (B5-e/f successifs ajoutés), build TypeScript propre.
+
+**Docs** :
+- `docs/ops/LIFECYCLE-VALIDATIONS.md` créé : 5 scénarios CF manuels, compatibilité arrière, Vitest 5 échecs préexistants, 3 exigences de convergence (C-1 share URL, C-2 APP_URL, C-3 paramètre ref).
+- `docs/agents.md` mis à jour : registre de coordination avec tous les commits, corrections et dépendances.
+
+**Commits** :
+- `eab283d9` fix(lifecycle): B3-toctou
+- `e4b1b7c5` fix(lifecycle): B4-concurrent
+- `231dcae6` fix(lifecycle): B5-successive
+- `e2ae0d74` test(lifecycle): 18/18 passent
+
+---
+
+## 2026-12-15 — Creator Pilots Integration — Lifecycle P0.a (B1–B5)
+
+Branche `integrate/creator-pilots` (worktree `~/Desktop/vuvio-creator-pilots-integration`).
+Aucune modification frontend, aucune nouvelle collection, aucun merge/push/deploy.
+
+**B1 — Guard backward webhook status** (`cloudflareWebhook.ts`)
+- La transition `CF live_input.started → status: connecting` s'exécutait de manière inconditionnelle, pouvant écraser un statut `live` déjà établi.
+- Correction : wrappé la mise à jour dans une transaction Firestore qui vérifie le statut courant ; seules les transitions `preparing → connecting` et `connecting → connecting` sont autorisées.
+
+**B2 — Notifications live-start déplacées vers le webhook CF** (`cloudflareWebhook.ts`, `startStream.ts`)
+- Les e-mails "stream is live" étaient envoyés depuis `startStream`, avant que Cloudflare confirme la diffusion (risque de faux positifs).
+- Correction : bloc email retiré de `startStream`, ajouté dans le handler `live_input.started` du webhook CF. Flag `liveStartSent` + clé d'idempotence `live-start-${regDoc.id}`.
+
+**B3 — Watchdog pour sessions `preparing` abandonnées** (`monitorStreamHeartbeats.ts`, `env.ts`)
+- Les streams bloqués en `preparing` (créateur parti après activation CF) consommaient un slot CF indéfiniment.
+- Correction : la requête de monitoring inclut maintenant `preparing` ; si `updatedAt` > 600 s, `endStream` est appelé et l'input CF orphelin est supprimé. Timeout configurable via `STREAM_TIMEOUTS.preparingTimeoutSeconds`.
+
+**B4 — Idempotence de `activateScheduledStream`** (`activateScheduledStream.ts`)
+- Une seconde requête sur un stream déjà `preparing + cloudflareLiveInputId` créait un second input CF orphelin.
+- Correction : early-return 200 avec `{ idempotent: true }` si le stream est déjà en `preparing` avec un input valide.
+
+**B5 — Notification e-mail sur reschedule** (`createScheduledStream.ts`)
+- Les abonnés inscrits à un événement n'étaient pas notifiés lors d'un changement de date.
+- Correction : bloc background Promise ajouté dans `updateScheduledStream` ; requête sur `eventRegistrations` filtrée par `confirmed=true, rescheduleSent=false` ; flag `rescheduleSent` + clé `reschedule-${regDoc.id}-${ts}`.
+
+**Environnement de développement**
+- `scripts/dev-start.sh` : script de démarrage fiable (kill ports → build → emulateurs → local-functions → seed → Vite).
+- `docs/ops/DEV-ENVIRONMENT.md` : référence complète ports/credentials/URLs/commandes.
+- `.gitignore` : logs emulateurs exclus.
+- `local-functions.mjs` : serveur Express port 5101 chargant `functions/lib/index.js` directement (bypass emulateur Functions).
+- `firebase.creator-pilots-emulator-test.json` : config dédiée (ports 8281/9311/9200, UI désactivée).
+
+**Tests**
+- `functions/scripts/testLifecycleP0a.mjs` : 16/16 tests passés (B1-a/b/c/d, B2-a/b, B3-a/b, B4-a/b/c/d, B5-a/b/c/d).
+- Build TypeScript `functions/` propre après chaque commit.
+
+**Commits** (sur `integrate/creator-pilots`) :
+- `0588b2a8` chore(dev): add local dev environment setup
+- `ca10fbaa` fix(lifecycle): B1 guard backward webhook status + B2 move live-start notifications
+- `78304d1c` fix(lifecycle): B3 watchdog for abandoned 'preparing' streams
+- `9315e513` fix(lifecycle): B4 idempotent activateScheduledStream
+- `56897dc0` fix(lifecycle): B5 notify registered subscribers on stream reschedule
+
+---
+
 ## 2026-11-24 — Réconciliation dev, tests automatisés et Node Catalina
 
 Branche locale `dev` synchronisée en fast-forward sur `origin/dev` dans le worktree dédié `/private/tmp/vuvio-dev-synced`. Les deux pointes étaient `7fa9665` après synchronisation. Les worktrees des autres branches, les stashes et les fichiers non suivis du checkout principal ont été préservés.
