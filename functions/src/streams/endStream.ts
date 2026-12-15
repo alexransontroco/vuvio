@@ -36,6 +36,16 @@ export async function endStream(req: Request, res: Response, streamId: string, b
       return;
     }
 
+    // B3-TOCTOU: if the monitor triggered this as preparing_timeout but the stream
+    // transitioned (e.g. to 'live') between the monitor's scan and this transaction,
+    // abort the termination to avoid killing an active stream.
+    if (backendReason === 'preparing_timeout' && stream.status !== 'preparing') {
+      alreadyEnded = true;
+      status = stream.status;
+      durationSeconds = stream.durationSeconds;
+      return;
+    }
+
     const endedAt = FieldValue.serverTimestamp();
     durationSeconds = secondsBetween(stream.startedAt, Timestamp.now());
     tx.update(ref, {
