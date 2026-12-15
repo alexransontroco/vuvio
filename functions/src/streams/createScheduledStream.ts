@@ -8,7 +8,11 @@ import { asRecord, parseApproximateLocation, parseEnvironment, parseVisibility, 
 import { assertGearOwnership } from '../gear/gearHelpers.js';
 import { initializeStats } from '../analytics/stats.js';
 import { addStreamEvent } from './streamHelpers.js';
+import { sendEmail } from '../events/emailService.js';
+import { rescheduleEmail } from '../events/emailTemplates.js';
 import type { StreamDocument } from '../types/stream.js';
+
+const APP_URL = 'https://vuvio.app';
 
 function parseScheduledStartAt(value: unknown) {
   if (typeof value !== 'string') throw new ApiError('bad_request', 'scheduledStartAt is required');
@@ -115,14 +119,52 @@ export async function updateScheduledStream(req: Request, res: Response, streamI
   const estimatedDurationMinutes = typeof body.estimatedDurationMinutes === 'number'
     ? Math.min(Math.max(Math.round(body.estimatedDurationMinutes), 1), 480) : null;
   const ref = db.collection(collections.streams).doc(streamId);
+  let creatorId = '';
+  let streamTitle = '';
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new ApiError('not_found', 'Stream not found');
     const stream = snap.data() as StreamDocument;
     if (stream.creatorId !== user.uid) throw new ApiError('forbidden', 'Not your stream');
     if (stream.status !== 'scheduled') throw new ApiError('bad_request', 'Only scheduled streams can be edited');
+    creatorId = stream.creatorId;
+    streamTitle = stream.title;
     tx.update(ref, { title, category, scheduledStartAt, environment, visibility, description, city,
       thumbnailUrl, estimatedDurationMinutes, updatedAt: FieldValue.serverTimestamp() });
+  });
+
+  // B5: notify registered subscribers of the rescheduled date in background
+  const capturedStreamId = streamId;
+  const newDate = scheduledStartAt.toDate();
+  Promise.resolve().then(async () => {
+    let creatorName = '';
+    try {
+      const userSnap = await db.collection(collections.users).doc(creatorId).get();
+      if (userSnap.exists) {
+        creatorName = String((userSnap.data() as Record<string, unknown>).displayName ?? '');
+      }
+    } catch { /* ignore */ }
+
+    const registrationSnap = await db.collection('eventRegistrations')
+      .where('streamId', '==', capturedStreamId)
+      .where('confirmed', '==', true)
+      .where('rescheduleSent', '==', false)
+      .get();
+
+    const eventUrl = `${APP_URL}/event/${encodeURIComponent(capturedStreamId)}`;
+    for (const regDoc of registrationSnap.docs) {
+      const reg = regDoc.data();
+      if (reg.unsubscribedAt) continue;
+      await sendEmail({
+        to: reg.email as string,
+        subject: `${streamTitle} has been rescheduled`,
+        html: rescheduleEmail({ streamTitle, creatorName, eventUrl, newScheduledAt: newDate }),
+        idempotencyKey: `reschedule-${regDoc.id}-${scheduledStartAt.toMillis()}`,
+      });
+      await regDoc.ref.update({ rescheduleSent: true });
+    }
+  }).catch((err) => {
+    console.error(`[updateScheduledStream] reschedule email error for stream ${capturedStreamId}:`, err);
   });
 
   res.json({ stream: { id: streamId, status: 'scheduled', scheduledStartAt } });
