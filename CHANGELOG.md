@@ -6,6 +6,49 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-17 — Intégration Lifecycle P0.a dans dev (B1-B5)
+
+**Worktree** : `~/Desktop/vuvio-admin-v2` — branche `dev`  
+**HEAD initial** : `7ba918a1` → **HEAD final** : `ea2df68e`  
+**Tests** : 18/18 passent  
+**TypeScript** : 0 erreur  
+**Frontend build** : exit 0 (1m05s)
+
+**Prérequis (étape 0 — commit `e5c01bc5`)** :
+- `emailService.ts` : wrapper Resend, no-op si `RESEND_API_KEY` absent
+- `emailTemplates.ts` : 5 templates (confirmation, reminder, liveStarted, cancellation, reschedule)
+- `resend@^4.8.0` ajouté dans `functions/package.json`
+- `resendApiKey` secret ajouté dans `config/env.ts`
+- `updateScheduledStream` : handler d'édition de stream générique (non pilot-specific)
+- `thumbnailUrl` + `estimatedDurationMinutes` dans `createScheduledStream` + type `StreamDocument`
+- Route `POST /streams/:id/edit` dans `index.ts`
+
+**Cherry-picks intégrés (source : `integrate/creator-pilots`) :**
+- `c790641e` ← `78304d1c` : B3 watchdog preparing timeout (`monitorStreamHeartbeats.ts`, `env.ts`)
+- `8a546293` ← `eab283d9` : B3-toctou guard preparing→live (`endStream.ts`)
+- `de775aac` ← `9315e513` : B4 idempotent activateScheduledStream
+- `af72e819` ← `e4b1b7c5` : B4-concurrent CAS atomique scheduled→preparing
+- `6f19f714` ← `ca10fbaa` : B1 backward guard webhook + B2 notifications CF déplacées
+- `a927814b` ← `56897dc0` : B5 notify subscribers on reschedule
+- `998b2816` ← `231dcae6` : B5-successive rescheduleSentForTs par timestamp
+- `dbf3f397` ← `e2ae0d74` : tests P0.a 18/18
+- `ea2df68e` ← `51a9abd9` : docs ops + LIFECYCLE-VALIDATIONS.md
+
+**Conflits résolus** :
+- `startStream.ts` : B2 voulait retirer du code email absent dans dev → restauré à HEAD
+- `registerForEvent.ts` : B5-successive modifiait un fichier pilot-specific → `git rm` (non porté dans dev)
+- `createScheduledStream.ts` : conflit B5 résolu en acceptant la version cherry-pick
+- `CHANGELOG.md` + `docs/agents.md` : conflit résolu en gardant les deux sections
+- `testLifecycleP0a.mjs` : conflit modify/delete résolu en acceptant la version cherry-pick
+
+**Limitations restantes** :
+- Index Firestore `eventRegistrations` non créés en prod (non bloquant pour tests locaux)
+- `RESEND_API_KEY` non configuré en prod (emails en no-op)
+- `TURN` non configuré en prod (documenté dans memory)
+- Validations CF manuelles CF-1→CF-5 (voir `docs/ops/LIFECYCLE-VALIDATIONS.md`)
+
+---
+
 ## 2026-12-10 — Master Dossier V2 : sécurisation Option C — contenu vers Firestore
 
 **Branche** : `dev`  

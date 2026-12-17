@@ -114,7 +114,7 @@ Pour chaque bug :
 
 Branche `integrate/creator-pilots`. Pas de merge/push/deploy.
 
-### État au 2026-12-16
+### État au 2026-12-16 (source W-cpi)
 
 | Commit | Description |
 |--------|-------------|
@@ -128,6 +128,27 @@ Branche `integrate/creator-pilots`. Pas de merge/push/deploy.
 | `e4b1b7c5` | fix(lifecycle): B4-concurrent — CAS atomique scheduled→preparing |
 | `231dcae6` | fix(lifecycle): B5-successive — rescheduleSentForTs par timestamp |
 | `e2ae0d74` | test(lifecycle): 18/18 tests passent (B5-e/f successifs ajoutés) |
+
+### Intégration dans dev — 2026-12-17
+
+**HEAD initial** : `7ba918a1` — **HEAD final** : `ea2df68e` — branche `dev` (worktree `~/Desktop/vuvio-admin-v2`)
+
+| Commit dev | Commit source (W-cpi) | Description |
+|-----------|----------------------|-------------|
+| `e5c01bc5` | *(étape 0 — préparation)* | email infra + updateScheduledStream + resend + thumbnailUrl/estimatedDurationMinutes + StreamDocument |
+| `c790641e` | `78304d1c` | B3 watchdog preparing timeout |
+| `8a546293` | `eab283d9` | B3-toctou guard preparing→live |
+| `de775aac` | `9315e513` | B4 idempotent activateScheduledStream |
+| `af72e819` | `e4b1b7c5` | B4-concurrent CAS atomique |
+| `6f19f714` | `ca10fbaa` | B1+B2 (startStream.ts non touché — déjà dans état cible) |
+| `a927814b` | `56897dc0` | B5 reschedule email (conflit résolu) |
+| `998b2816` | `231dcae6` | B5-successive rescheduleSentForTs (registerForEvent.ts non porté) |
+| `dbf3f397` | `e2ae0d74` | tests P0.a 18/18 |
+| `ea2df68e` | `51a9abd9` | docs ops + LIFECYCLE-VALIDATIONS.md |
+
+**Tests** : 18/18 (exécutés avec local-functions-dev.mjs port 5102, émulateurs W-cpi 8281/9311)  
+**TypeScript** : exit 0  
+**Frontend build** : exit 0
 
 ### Corrections appliquées (lot de clôture)
 
