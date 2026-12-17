@@ -59,6 +59,8 @@ export interface StreamDocument {
   recordingStatus?: 'processing' | 'available' | 'expired' | null;
   recordingExpiresAt?: Timestamp | null;
   remindersSent?: number[];
+  thumbnailUrl?: string | null;
+  estimatedDurationMinutes?: number | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

@@ -8,6 +8,11 @@ import { addStreamEvent } from '../streams/streamHelpers.js';
 import { endStream } from '../streams/endStream.js';
 import { getCloudflareEnv } from '../config/env.js';
 import { createCloudflareClient } from './cloudflareClient.js';
+import { sendEmail } from '../events/emailService.js';
+import { liveStartedEmail } from '../events/emailTemplates.js';
+import type { StreamDocument } from '../types/stream.js';
+
+const APP_URL = 'https://vuvio.app';
 
 const eventMap: Record<string, string> = {
   'live_input.connected': 'input_connected',
@@ -124,9 +129,63 @@ export async function cloudflareWebhook(req: Request, res: Response) {
 
   if (event.streamId) {
     const streamRef = db.collection(collections.streams).doc(event.streamId);
+
+    // B1: guard backward state — only advance to 'connecting' from 'preparing'/'connecting'
     if (event.mapped === 'input_connected' || event.mapped === 'live_started') {
-      await streamRef.set({ status: 'connecting', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(streamRef);
+        if (!snap.exists) return;
+        const currentStatus = (snap.data() as StreamDocument).status;
+        if (currentStatus === 'preparing' || currentStatus === 'connecting') {
+          tx.update(streamRef, { status: 'connecting', updatedAt: FieldValue.serverTimestamp() });
+        } else {
+          console.log(`[cloudflare-webhook] skipping backward status update: ${event.mapped} while status=${currentStatus}`);
+        }
+      });
     }
+
+    // B2: notify registered subscribers when Cloudflare confirms live started
+    if (event.mapped === 'live_started') {
+      const capturedStreamId = event.streamId;
+      const streamSnap = await db.collection(collections.streams).doc(capturedStreamId).get();
+      const streamData = streamSnap.data() as StreamDocument | undefined;
+      if (streamData) {
+        const streamTitle = streamData.title;
+        const creatorId = streamData.creatorId;
+        Promise.resolve().then(async () => {
+          let creatorName = '';
+          try {
+            const userSnap = await db.collection(collections.users).doc(creatorId).get();
+            if (userSnap.exists) {
+              creatorName = String((userSnap.data() as Record<string, unknown>).displayName ?? '');
+            }
+          } catch { /* ignore */ }
+
+          const registrationSnap = await db.collection('eventRegistrations')
+            .where('streamId', '==', capturedStreamId)
+            .where('confirmed', '==', true)
+            .where('notifyOnStart', '==', true)
+            .where('liveStartSent', '==', false)
+            .get();
+
+          const watchUrl = `${APP_URL}/watch?live=${encodeURIComponent(capturedStreamId)}&mode=view`;
+          for (const regDoc of registrationSnap.docs) {
+            const reg = regDoc.data();
+            if (reg.unsubscribedAt) continue;
+            await sendEmail({
+              to: reg.email as string,
+              subject: `${streamTitle} is live now!`,
+              html: liveStartedEmail({ streamTitle, creatorName, watchUrl }),
+              idempotencyKey: `live-start-${regDoc.id}`,
+            });
+            await regDoc.ref.update({ liveStartSent: true });
+          }
+        }).catch((err) => {
+          console.error(`[cloudflare-webhook] live-start email error for stream ${capturedStreamId}:`, err);
+        });
+      }
+    }
+
     if (event.mapped === 'input_disconnected') {
       await streamRef.set({ networkStatus: 'disconnected', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     }
