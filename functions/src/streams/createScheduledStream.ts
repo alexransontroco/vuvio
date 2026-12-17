@@ -35,6 +35,10 @@ export async function createScheduledStream(req: Request, res: Response) {
   const approximateLocation = parseApproximateLocation(body);
   const city = stringField(body, 'city', { max: 80 }) ?? null;
   const countryCode = stringField(body, 'countryCode', { max: 2 })?.toUpperCase() ?? null;
+  const thumbnailUrl = stringField(body, 'thumbnailUrl', { max: 500 }) ?? null;
+  const estimatedDurationMinutes = typeof body.estimatedDurationMinutes === 'number'
+    ? Math.min(Math.max(Math.round(body.estimatedDurationMinutes), 1), 480)
+    : null;
 
   const ref = db.collection(collections.streams).doc();
   const now = FieldValue.serverTimestamp();
@@ -65,6 +69,8 @@ export async function createScheduledStream(req: Request, res: Response) {
     currentViewerCount: 0,
     peakViewerCount: 0,
     totalUniqueViewers: 0,
+    thumbnailUrl,
+    estimatedDurationMinutes,
     gearIds,
     networkStatus: 'unknown',
     interruptionCount: 0,
@@ -92,4 +98,32 @@ export async function createScheduledStream(req: Request, res: Response) {
       scheduledStartAt,
     },
   });
+}
+
+
+export async function updateScheduledStream(req: Request, res: Response, streamId: string) {
+  const user = await authenticateUser(req);
+  const body = asRecord(req.body);
+  const title = stringField(body, 'title', { required: true, max: 120 })!;
+  const category = stringField(body, 'category', { required: true, max: 64 })!;
+  const scheduledStartAt = parseScheduledStartAt(body.scheduledStartAt);
+  const environment = parseEnvironment(body.environment);
+  const visibility = parseVisibility(body.visibility);
+  const description = stringField(body, 'description', { max: 500 }) ?? null;
+  const city = stringField(body, 'city', { max: 80 }) ?? null;
+  const thumbnailUrl = stringField(body, 'thumbnailUrl', { max: 500 }) ?? null;
+  const estimatedDurationMinutes = typeof body.estimatedDurationMinutes === 'number'
+    ? Math.min(Math.max(Math.round(body.estimatedDurationMinutes), 1), 480) : null;
+  const ref = db.collection(collections.streams).doc(streamId);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new ApiError('not_found', 'Stream not found');
+    const stream = snap.data() as StreamDocument;
+    if (stream.creatorId !== user.uid) throw new ApiError('forbidden', 'Not your stream');
+    if (stream.status !== 'scheduled') throw new ApiError('bad_request', 'Only scheduled streams can be edited');
+    tx.update(ref, { title, category, scheduledStartAt, environment, visibility, description, city,
+      thumbnailUrl, estimatedDurationMinutes, updatedAt: FieldValue.serverTimestamp() });
+  });
+
+  res.json({ stream: { id: streamId, status: 'scheduled', scheduledStartAt } });
 }

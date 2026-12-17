@@ -3,7 +3,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { sendError, ApiError } from './shared/errors.js';
 import { cloudflareAccountId, cloudflareApiToken, cloudflareCustomerCode, cloudflareWebhookSecret, openaiApiKey, icecatUsername, icecatPassword } from './config/env.js';
 import { createStream } from './streams/createStream.js';
-import { createScheduledStream } from './streams/createScheduledStream.js';
+import { createScheduledStream, updateScheduledStream } from './streams/createScheduledStream.js';
 import { startStream } from './streams/startStream.js';
 import { heartbeatStream } from './streams/heartbeatStream.js';
 import { endStream } from './streams/endStream.js';
@@ -89,6 +89,7 @@ export const api = onRequest({
 
     if (req.method === 'POST' && parts[0] === 'streams' && parts.length === 1) return await createStream(req, res);
     if (req.method === 'POST' && parts[0] === 'streams' && parts[1] === 'scheduled') return await createScheduledStream(req, res);
+    if (req.method === 'POST' && parts[0] === 'streams' && parts[1] && parts[2] === 'edit' && parts.length === 3) return await updateScheduledStream(req, res, parts[1]);
     if (req.method === 'GET' && parts[0] === 'streams' && parts[1] === 'live') return await listLiveStreams(req, res);
     if (req.method === 'GET' && parts[0] === 'streams' && parts[1] === 'scheduled') return await listScheduledStreams(req, res);
     if (req.method === 'GET' && parts[0] === 'globe' && parts[1] === 'streams') return await listGlobeStreams(req, res);

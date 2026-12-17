@@ -18,6 +18,7 @@ export const icecatPassword = defineSecret('ICECAT_PASSWORD');
 // eBay credentials are plain env vars on Cloud Run (not Secret Manager)
 export const ebayClientId = { value: () => process.env.EBAY_CLIENT_ID || '' };
 export const ebayClientSecret = { value: () => process.env.EBAY_CLIENT_SECRET || '' };
+export const resendApiKey = defineSecret('RESEND_API_KEY');
 export const icecatLanguage = process.env.ICECAT_LANGUAGE || 'en';
 export const icecatMarket = process.env.ICECAT_MARKET || 'GB';
 export const ebayMarketplaceId = process.env.EBAY_MARKETPLACE_ID || 'EBAY_FR';
