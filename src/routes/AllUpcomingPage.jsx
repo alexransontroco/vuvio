@@ -1,10 +1,13 @@
-import { Bell, BellOff, CalendarClock, ChevronLeft, MapPin, Search, X } from 'lucide-react';
+import { Bell, BellOff, CalendarClock, ChevronLeft, MapPin, Radio, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { upcomingStreams } from '../data/mockStreams.js';
 import { getCountdownState, makeCountdownLabels } from '../utils/countdown.js';
 import { getUpcomingReminders, removeUpcomingReminder, saveUpcomingReminder } from '../services/upcomingReminderService.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useScheduledStreams } from '../hooks/useScheduledStreams.ts';
+import { useStartScheduledLive } from '../hooks/useStartScheduledLive.js';
 
 const fallbackImage = '/assets/icons/icon-512.png';
 
@@ -15,7 +18,7 @@ function matchesSearch(item, query) {
     .some((f) => String(f ?? '').toLowerCase().includes(q));
 }
 
-function UpcomingCard({ item, onOpen, onRemind, reminded }) {
+function UpcomingCard({ item, onOpen, onRemind, reminded, isOwner, onStart, startingId }) {
   const { t } = useTranslation();
   const cLabels = makeCountdownLabels(t);
   const [now, setNow] = useState(() => new Date());
@@ -29,6 +32,7 @@ function UpcomingCard({ item, onOpen, onRemind, reminded }) {
   const dateLabel = item.day === 'TODAY'
     ? t('explore.dateToday', { time: item.time })
     : t('explore.dateTomorrow', { time: item.time });
+  const isStarting = startingId === item.id;
 
   return (
     <article
@@ -76,23 +80,39 @@ function UpcomingCard({ item, onOpen, onRemind, reminded }) {
             {item.locationLabel}
           </span>
         ) : null}
-        <button
-          type="button"
-          className={reminded ? 'ep-upcoming-card__notify is-set' : 'ep-upcoming-card__notify'}
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemind(item);
-          }}
-          aria-label={reminded ? t('explore.reminderSet') : t('explore.setReminder')}
-        >
-          {reminded ? t('explore.reminderOn') : t('explore.remindMe')}
-        </button>
+        {isOwner ? (
+          <button
+            type="button"
+            className="ep-upcoming-card__notify is-owner"
+            disabled={isStarting}
+            onClick={(e) => {
+              e.stopPropagation();
+              onStart?.(item);
+            }}
+            aria-label="Start this live now"
+          >
+            <Radio size={11} strokeWidth={2} />
+            {isStarting ? 'Starting…' : 'Start now'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={reminded ? 'ep-upcoming-card__notify is-set' : 'ep-upcoming-card__notify'}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemind(item);
+            }}
+            aria-label={reminded ? t('explore.reminderSet') : t('explore.setReminder')}
+          >
+            {reminded ? t('explore.reminderOn') : t('explore.remindMe')}
+          </button>
+        )}
       </div>
     </article>
   );
 }
 
-function DetailSheet({ item, onClose, onRemind, reminded }) {
+function DetailSheet({ item, onClose, onRemind, reminded, isOwner, onStart, startingId }) {
   const { t } = useTranslation();
   const cLabels = makeCountdownLabels(t);
   const [now, setNow] = useState(() => new Date());
@@ -148,6 +168,17 @@ function DetailSheet({ item, onClose, onRemind, reminded }) {
         ) : null}
         <p className="home-upcoming-sheet__description">{item.description ?? t('explore.detailsBeforeLive')}</p>
         <div className="home-upcoming-sheet__actions">
+          {isOwner ? (
+            <button
+              type="button"
+              className="is-primary"
+              disabled={startingId === item.id}
+              onClick={() => onStart?.(item)}
+            >
+              <Radio size={15} strokeWidth={1.9} />
+              {startingId === item.id ? 'Starting…' : 'Start now'}
+            </button>
+          ) : null}
           <button
             type="button"
             className={reminded ? 'is-active' : ''}
@@ -166,14 +197,38 @@ export default function AllUpcomingPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const searchRef = useRef(null);
   const [search, setSearch] = useState('');
-  const [openItem, setOpenItem] = useState(() => upcomingStreams.find((item) => item.id === searchParams.get('live')) ?? null);
   const [remindedIds, setRemindedIds] = useState(() => new Set(Object.keys(getUpcomingReminders())));
 
+  // Real scheduled streams from API — falls back to mocks when empty
+  const realStreams = useScheduledStreams();
+  const allStreams = useMemo(() => {
+    if (realStreams.length > 0) return realStreams;
+    return upcomingStreams;
+  }, [realStreams]);
+
+  const [openItem, setOpenItem] = useState(() => {
+    const liveParam = searchParams.get('live');
+    return liveParam ? (allStreams.find((item) => item.id === liveParam) ?? null) : null;
+  });
+
+  const { startScheduledLive, startingId, error: startError } = useStartScheduledLive({ user, userCoordinates: null });
+
+  const handleStart = async (item) => {
+    const liveId = await startScheduledLive(item);
+    if (liveId) navigate(`/live/${encodeURIComponent(liveId)}`, { state: { scheduledActivation: true } });
+  };
+
   const filtered = useMemo(() => {
-    return upcomingStreams.filter((s) => matchesSearch(s, search));
-  }, [search]);
+    const results = allStreams.filter((s) => matchesSearch(s, search));
+    return results.sort((a, b) => {
+      const aTime = a.startsAt ? new Date(a.startsAt).getTime() : Infinity;
+      const bTime = b.startsAt ? new Date(b.startsAt).getTime() : Infinity;
+      return aTime - bTime;
+    });
+  }, [allStreams, search]);t
 
   const hasSearch = search.trim().length > 0;
 
@@ -230,6 +285,10 @@ export default function AllUpcomingPage() {
           : t('allLives.perspectiveCount_other', { count: filtered.length })}
       </div>
 
+      {startError ? (
+        <p style={{ padding: '0 16px 8px', fontSize: 13, color: 'var(--color-error, #f87171)' }}>{startError}</p>
+      ) : null}
+
       {filtered.length ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, padding: '0 16px 80px' }}>
           {filtered.map((item) => (
@@ -239,6 +298,9 @@ export default function AllUpcomingPage() {
               onOpen={setOpenItem}
               onRemind={handleRemind}
               reminded={remindedIds.has(item.id)}
+              isOwner={Boolean(item.creatorId && item.creatorId === user?.uid)}
+              onStart={handleStart}
+              startingId={startingId}
             />
           ))}
         </div>
@@ -256,6 +318,9 @@ export default function AllUpcomingPage() {
           onClose={() => setOpenItem(null)}
           onRemind={handleRemind}
           reminded={remindedIds.has(openItem.id)}
+          isOwner={Boolean(openItem.creatorId && openItem.creatorId === user?.uid)}
+          onStart={handleStart}
+          startingId={startingId}
         />
       ) : null}
     </section>

@@ -1,8 +1,11 @@
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getCreatedLives, subscribeToCreatedLives } from '../services/createdLiveService.js';
+import { endStream } from '../services/streamApi.ts';
 import { CreatorLiveSession } from './WatchPage.jsx';
+
+const PREPARING_OVERLAY_MS = 15000;
 
 export default function LivePage() {
   const { liveId } = useParams();
@@ -15,6 +18,17 @@ export default function LivePage() {
   const handleEndingChange = useCallback((isEnding, id) => {
     setEndingLiveId(isEnding ? id : null);
   }, []);
+
+  // Preparing overlay — shown briefly after activating a scheduled live
+  const isScheduledActivation = location.state?.scheduledActivation === true;
+  const [preparingVisible, setPreparingVisible] = useState(isScheduledActivation);
+  const abandonRef = useRef(false);
+
+  useEffect(() => {
+    if (!preparingVisible) return;
+    const timer = setTimeout(() => setPreparingVisible(false), PREPARING_OVERLAY_MS);
+    return () => clearTimeout(timer);
+  }, [preparingVisible]);
 
   useEffect(() => {
     getCreatedLives().then((lives) => {
@@ -41,6 +55,16 @@ export default function LivePage() {
     }
   }, [loaded, user, liveId, createdLives, endingLiveId, navigate, location.search]);
 
+  const handleAbandonPreparation = async () => {
+    if (abandonRef.current) return;
+    abandonRef.current = true;
+    setPreparingVisible(false);
+    try {
+      await endStream(liveId, 'error');
+    } catch {}
+    navigate(-1);
+  };
+
   const live = createdLives.find((l) => l.id === liveId);
 
   // Show spinner while loading, nothing (redirect pending) once loaded but unauthorized
@@ -55,5 +79,31 @@ export default function LivePage() {
     return null;
   }
 
-  return <CreatorLiveSession live={live} onEndingChange={handleEndingChange} />;
+  return (
+    <>
+      {preparingVisible && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center',
+          background: 'rgba(0,0,0,0.85)', gap: 16,
+        }}>
+          <span className="auth-submit__spinner" aria-label="Setting up broadcast…" style={{ width: 32, height: 32 }} />
+          <span style={{ color: '#fff', fontSize: 15, fontWeight: 500 }}>Setting up broadcast…</span>
+          <button
+            type="button"
+            onClick={handleAbandonPreparation}
+            style={{
+              marginTop: 8, padding: '8px 20px', borderRadius: 20,
+              border: '1px solid rgba(255,255,255,0.3)', background: 'transparent',
+              color: 'rgba(255,255,255,0.7)', fontSize: 13, cursor: 'pointer',
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+      <CreatorLiveSession live={live} onEndingChange={handleEndingChange} />
+    </>
+  );
 }

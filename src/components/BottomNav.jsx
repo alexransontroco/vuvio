@@ -10,7 +10,8 @@ import { SUBCATEGORY_EQUIPMENT_TYPES } from '../data/equipmentModel.js';
 import { createLocalLive, registerCreatedLiveStream } from '../services/createdLiveService.js';
 import { getStreamDestinations, registerLiveDestinations, saveStreamDestination, deleteStreamDestination } from '../services/streamDestinationsService.js';
 import StreamDestinationSheet from './StreamDestinationSheet.jsx';
-import { activateScheduledStream, getMyScheduledStreams, scheduleStream, startStream } from '../services/streamApi.ts';
+import { getMyScheduledStreams, scheduleStream } from '../services/streamApi.ts';
+import { useStartScheduledLive } from '../hooks/useStartScheduledLive.js';
 import { requestVuvioMediaStream } from '../platform/media.js';
 import {
   addEquipmentItem,
@@ -689,7 +690,6 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
   const [scheduleError, setScheduleError] = useState('');
   const [scheduledLives, setScheduledLives] = useState([]);
   const [scheduledLivesLoading, setScheduledLivesLoading] = useState(false);
-  const [startingScheduledId, setStartingScheduledId] = useState(null);
   const [locationStatus, setLocationStatus] = useState('loading');
   const [userCoordinates, setUserCoordinates] = useState(null);
   const [userPlace, setUserPlace] = useState(null);
@@ -765,12 +765,20 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
     setScheduleError('');
   }, [location.pathname]);
 
+  const {
+    startScheduledLive: activateAndLaunch,
+    startingId: startingScheduledId,
+    error: liveStartError,
+    clearError: clearLiveStartError,
+  } = useStartScheduledLive({ user, userCoordinates });
+
   const closeCreate = () => {
     setCreateOpen(false);
     setCreateMode('actions');
     setDraft(initialLiveDraft);
     setScheduleStatus('idle');
     setScheduleError('');
+    clearLiveStartError();
   };
 
   const updateDraft = (key, value) => {
@@ -844,39 +852,11 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
     }
   };
 
-  const startScheduledLive = async (item) => {
-    if (startingScheduledId) return;
-    setStartingScheduledId(item.id);
-    try {
-      const activated = await activateScheduledStream(item.id);
-      await startStream(item.id);
-      const stream = activated.stream ?? {};
-      const ingest = activated.ingest ?? {};
-      const family = item.environment === 'water' ? 'water' : item.environment === 'air' ? 'air' : 'earth';
-      const subcategory = item.subcategories?.[0] || item.category || 'Walking';
-      const live = createLocalLive({
-        id: item.id,
-        backendStreamId: item.id,
-        family,
-        subcategory,
-        title: item.title || 'Scheduled live',
-        description: item.description || item.title || 'Scheduled live',
-        privacy: item.visibility === 'private' ? 'Private' : item.visibility === 'followers' ? 'Followers' : 'Everyone',
-        quality: draft.quality || '1080p',
-        location: [item.city, item.countryCode].filter(Boolean).join(', '),
-        hasCameraStream: true,
-        cloudflareLiveInputId: stream.cloudflareLiveInputId || null,
-        hlsManifestUrl: stream.hlsManifestUrl || null,
-        playbackUrl: stream.playbackUrl || null,
-        webRTCUrl: ingest.webRTCUrl || null,
-        streamKey: ingest.streamKey || null,
-      }, user?.uid, item.approximateLocation ? [item.approximateLocation.longitude, item.approximateLocation.latitude] : userCoordinates);
+  const handleStartScheduled = async (item) => {
+    const liveId = await activateAndLaunch(item, draft.quality || '1080p');
+    if (liveId) {
       closeCreate();
-      navigate(`/live/${encodeURIComponent(live.id)}`);
-    } catch (err) {
-      setScheduleError(err instanceof Error ? err.message : 'Could not start this live');
-    } finally {
-      setStartingScheduledId(null);
+      navigate(`/live/${encodeURIComponent(liveId)}`, { state: { scheduledActivation: true } });
     }
   };
 
@@ -1006,9 +986,11 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
                   items={scheduledLives}
                   loading={scheduledLivesLoading}
                   startingId={startingScheduledId}
-                  onStart={startScheduledLive}
+                  onStart={handleStartScheduled}
                 />
-                {scheduleError ? <p className="schedule-error">{scheduleError}</p> : null}
+                {(scheduleError || liveStartError) ? (
+                  <p className="schedule-error">{scheduleError || liveStartError}</p>
+                ) : null}
               </div>
             )}
           </div>

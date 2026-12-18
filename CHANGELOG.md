@@ -6,6 +6,37 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-18 — P0.b : Raccordement Scheduled Live / Start a Live
+
+**Branche** : `fix/mvp-stabilization-20261205`  
+**Tests** : 9/9 frontend, build dev ✓ (erreur `react-easy-crop` pré-existante, hors scope)
+
+**Hook partagé `useStartScheduledLive.js`** :
+- Extrait de BottomNav — utilisable depuis BottomNav ET AllUpcomingPage
+- Gère les 3 cas de réponse : normal (200 + ingest), idempotent (200 + null ingest déjà `preparing`), conflit 409 (stream déjà `live`/`connecting` → rejoin)
+- `activateScheduledStream` → `startStream` (fire-and-forget) → `createLocalLive` → retourne `live.id`
+- Pas de `webRTCUrl`/`streamKey` transmis à `createLocalLive` : `CreatorLiveSession` refetch ses propres credentials
+
+**BottomNav.jsx** :
+- Remplace l'inline `startScheduledLive` + `startingScheduledId` par le hook
+- `closeCreate` appelle `clearLiveStartError` pour reset l'état d'erreur
+- Affiche les erreurs de démarrage séparément des erreurs de scheduling
+- Navigation avec `state: { scheduledActivation: true }` pour signaler l'overlay
+
+**LivePage.jsx** :
+- Overlay "Setting up broadcast…" affiché 15s après activation d'un scheduled live
+- Bouton "Cancel" qui appelle `endStream(liveId, 'error')` puis `navigate(-1)` (abandon de préparation)
+- Protection `abandonRef` contre double-clic
+
+**AllUpcomingPage.jsx** :
+- `useScheduledStreams` remplace les mocks — fallback mocks si API vide
+- `useAuth` détecte le propriétaire (`item.creatorId === user?.uid`)
+- Bouton "Start now" dans `UpcomingCard` ET `DetailSheet` pour les propriétaires
+- Erreur de démarrage affichée en haut de la liste
+- `useStartScheduledLive` hook partagé + navigation avec `scheduledActivation: true`
+
+---
+
 ## 2026-12-17 — Intégration Lifecycle P0.a dans dev (B1-B5)
 
 **Worktree** : `~/Desktop/vuvio-admin-v2` — branche `dev`  
