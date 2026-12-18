@@ -18,7 +18,7 @@ import { LivePresenceOverlay } from '../components/social/LivePresenceOverlay.js
 import { lives } from '../data/lives.js';
 import { mapStreams } from '../data/mapStreams.js';
 import { streams, upcomingStreams } from '../data/mockStreams.js';
-import { getCreatedLives, getCreatedLiveStream, registerCreatedLiveStream, subscribeToCreatedLives, publishLivePing, updateCreatedLive, waitForCreatedLiveSaved } from '../services/createdLiveService.js';
+import { getCreatedLives, getCreatedLiveStream, registerCreatedLiveStream, subscribeToCreatedLives, publishLivePing, updateCreatedLive, waitForCreatedLiveSaved, consumeScheduledLiveIngest } from '../services/createdLiveService.js';
 import { getLiveDestinations, clearLiveDestinations, createCloudflareOutput, deleteCloudflareOutput } from '../services/streamDestinationsService.js';
 import { startBroadcast, stopBroadcast, watchBroadcast, closePeer, getLocalStream, getRemoteStream, startRtmpRelayBroadcast, stopRtmpRelayBroadcast, stopRtmpRelayBroadcastSync, startWhipConnection, startWhepViewer, stopWhepViewer, pauseWhipTracks, resumeWhipTracks, pauseRelayTracks, resumeRelayTracks } from '../services/webrtcService.js';
 import PauseLiveSheet from '../components/live/PauseLiveSheet.jsx';
@@ -933,7 +933,7 @@ function WatchPage() {
   const [locationStatus, setLocationStatus] = useState('loading');
   const [userLocation, setUserLocation] = useState(fallbackUserLocation);
   const [firestoreLives, setFirestoreLives] = useState([]);
-  const scheduledStreams = useScheduledStreams();
+  const { items: scheduledStreams } = useScheduledStreams();
 
   useEffect(() => subscribeToCreatedLives(setFirestoreLives), []);
 
@@ -1571,96 +1571,105 @@ function CreatorLiveSession({ live, onEndingChange }) {
       try {
         // ── Step 1: Create Cloudflare live input ──
         if (!(await waitForCreatedLiveSaved(live.id))) throw new Error('Live could not be saved');
-        // Always call the backend — never reuse webRTCUrl/streamKey cached in Firestore,
-        // as those credentials may point to a deleted live input.
-        try {
-          const token = await user.getIdToken();
-          const destinations = getLiveDestinations(live.id);
-          const cfResponse = await fetch('/api/cloudflare/live-input/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({
-              streamId: live.id,
-              title: live.title || live.experienceTitle || live.name || live.id,
-              ...(destinations.length > 0 && {
-                destinations: destinations.map((d) => ({
-                  url: d.streamUrl,
-                  streamKey: d.streamKey,
-                  provider: d.provider,
-                  name: d.name,
-                })),
+
+        // For scheduled live starts, useStartScheduledLive stashes CF_INPUT_1 credentials
+        // (returned by activateScheduledStream) so we can reuse that input here instead of
+        // calling createLiveInputHandler (which creates CF_INPUT_2 without streamId metadata,
+        // breaking the webhook state machine, watchdog, and subscriber notifications).
+        const scheduledIngest = consumeScheduledLiveIngest(live.id);
+        if (scheduledIngest) {
+          whipCredentials = { url: scheduledIngest.webRTCUrl, key: scheduledIngest.streamKey };
+          console.log('[INGEST][SCHEDULED-REUSE] liveId=%s — reusing CF input from activateScheduledStream', live.id);
+        } else {
+          try {
+            const token = await user.getIdToken();
+            const destinations = getLiveDestinations(live.id);
+            const cfResponse = await fetch('/api/cloudflare/live-input/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              body: JSON.stringify({
+                streamId: live.id,
+                title: live.title || live.experienceTitle || live.name || live.id,
+                ...(destinations.length > 0 && {
+                  destinations: destinations.map((d) => ({
+                    url: d.streamUrl,
+                    streamKey: d.streamKey,
+                    provider: d.provider,
+                    name: d.name,
+                  })),
+                }),
               }),
-            }),
-          });
-          if (cfResponse.ok) {
-            const cfData = await cfResponse.json();
-            console.log('[INGEST][CREATE-RESPONSE] vuvioLiveId=%s cloudflareLiveInputUid=%s relayUrl=%s hasIngestUrl=%s hasStreamKey=%s hasWebRTCUrl=%s', live.id, cfData.liveInputId || 'MISSING', cfData.relayUrl || 'none', !!(cfData.rtmpsIngestUrl || cfData.ingestUrl), !!(cfData.rtmpsStreamKey || cfData.streamKey), !!cfData.webRTCUrl);
-            if (cfData.liveInputId) cloudflareLiveInputId = cfData.liveInputId;
-            if (cfData.webRTCUrl) {
-              whipCredentials = { url: cfData.webRTCUrl, key: cfData.streamKey };
-            }
-            if (cfData.relayUrl && cfData.rtmpsIngestUrl && cfData.rtmpsStreamKey) {
-              relayCredentials = { relayUrl: cfData.relayUrl, ingestUrl: cfData.rtmpsIngestUrl, streamKey: cfData.rtmpsStreamKey };
-            }
-
-            // Push hlsManifestUrl into local live state immediately so viewers can start HLS
-            // without waiting for the Firestore subscription to round-trip.
-            if (cfData.hlsManifestUrl || cfData.whepUrl) {
-              if (cfData.hlsManifestUrl) capturedHlsManifestUrl = cfData.hlsManifestUrl;
-              if (cfData.whepUrl) capturedWhepUrl = cfData.whepUrl;
-              updateCreatedLive(live.id, {
-                hlsManifestUrl: cfData.hlsManifestUrl,
-                whepUrl: cfData.whepUrl || null,
-                cloudflareLiveInputId: cfData.liveInputId || cloudflareLiveInputId,
-                playbackUrl: cfData.playbackUrl || cfData.hlsManifestUrl,
-              });
-            }
-
-            // ?relayLocal=1 overrides the relay URL to localhost:8787
-            // Credentials always come from the backend response, never from sessionStorage
-            // relayLocal is also read from sessionStorage so it survives navigation
-            try {
-              const params = new URLSearchParams(window.location.search);
-              const relayLocalActive = params.get('relayLocal') || sessionStorage.getItem('vuvio.relayLocal');
-              if (relayLocalActive) {
-                const ingestUrl = cfData.rtmpsIngestUrl || cfData.ingestUrl;
-                const streamKey = cfData.rtmpsStreamKey || cfData.streamKey;
-                if (ingestUrl && streamKey) {
-                  const relayProtocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-                  const relayHost = window.location.hostname || 'localhost';
-                  relayCredentials = { relayUrl: `${relayProtocol}//${relayHost}:8787`, ingestUrl, streamKey };
-                  whipCredentials = null;
-                  console.log('[INGEST][OVERRIDE] relayLocal=1 → using %s', relayCredentials.relayUrl);
-                } else {
-                  console.warn('[INGEST][OVERRIDE] relayLocal=1 but backend returned no RTMPS credentials');
-                }
+            });
+            if (cfResponse.ok) {
+              const cfData = await cfResponse.json();
+              console.log('[INGEST][CREATE-RESPONSE] vuvioLiveId=%s cloudflareLiveInputUid=%s relayUrl=%s hasIngestUrl=%s hasStreamKey=%s hasWebRTCUrl=%s', live.id, cfData.liveInputId || 'MISSING', cfData.relayUrl || 'none', !!(cfData.rtmpsIngestUrl || cfData.ingestUrl), !!(cfData.rtmpsStreamKey || cfData.streamKey), !!cfData.webRTCUrl);
+              if (cfData.liveInputId) cloudflareLiveInputId = cfData.liveInputId;
+              if (cfData.webRTCUrl) {
+                whipCredentials = { url: cfData.webRTCUrl, key: cfData.streamKey };
               }
-            } catch (_) {}
+              if (cfData.relayUrl && cfData.rtmpsIngestUrl && cfData.rtmpsStreamKey) {
+                relayCredentials = { relayUrl: cfData.relayUrl, ingestUrl: cfData.rtmpsIngestUrl, streamKey: cfData.rtmpsStreamKey };
+              }
 
-            // ── Handle multistream outputs returned by create ──
-            if (Array.isArray(cfData.outputs) && cfData.outputs.length > 0) {
-              setOutputStatuses(cfData.outputs.map((o) => ({
-                outputId: o.outputId || null,
-                provider: o.provider ?? 'custom',
-                name: o.name ?? o.provider ?? 'Custom RTMP',
-                status: o.status ?? (o.outputId ? 'live' : 'error'),
-              })));
-              activeOutputIdsRef.current = cfData.outputs
-                .filter((o) => o.outputId)
-                .map((o) => ({ liveInputId: cfData.liveInputId, outputId: o.outputId }));
-              clearLiveDestinations(live.id);
-              console.log(`[MULTISTREAM] ${cfData.outputs.length} output(s) created inline with live input`);
-            }
+              // Push hlsManifestUrl into local live state immediately so viewers can start HLS
+              // without waiting for the Firestore subscription to round-trip.
+              if (cfData.hlsManifestUrl || cfData.whepUrl) {
+                if (cfData.hlsManifestUrl) capturedHlsManifestUrl = cfData.hlsManifestUrl;
+                if (cfData.whepUrl) capturedWhepUrl = cfData.whepUrl;
+                updateCreatedLive(live.id, {
+                  hlsManifestUrl: cfData.hlsManifestUrl,
+                  whepUrl: cfData.whepUrl || null,
+                  cloudflareLiveInputId: cfData.liveInputId || cloudflareLiveInputId,
+                  playbackUrl: cfData.playbackUrl || cfData.hlsManifestUrl,
+                });
+              }
 
-            if (!whipCredentials && !relayCredentials) {
-              console.warn('[INGEST] No relay or WHIP credentials returned — recording will be unavailable');
+              // ?relayLocal=1 overrides the relay URL to localhost:8787
+              // Credentials always come from the backend response, never from sessionStorage
+              // relayLocal is also read from sessionStorage so it survives navigation
+              try {
+                const params = new URLSearchParams(window.location.search);
+                const relayLocalActive = params.get('relayLocal') || sessionStorage.getItem('vuvio.relayLocal');
+                if (relayLocalActive) {
+                  const ingestUrl = cfData.rtmpsIngestUrl || cfData.ingestUrl;
+                  const streamKey = cfData.rtmpsStreamKey || cfData.streamKey;
+                  if (ingestUrl && streamKey) {
+                    const relayProtocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+                    const relayHost = window.location.hostname || 'localhost';
+                    relayCredentials = { relayUrl: `${relayProtocol}//${relayHost}:8787`, ingestUrl, streamKey };
+                    whipCredentials = null;
+                    console.log('[INGEST][OVERRIDE] relayLocal=1 → using %s', relayCredentials.relayUrl);
+                  } else {
+                    console.warn('[INGEST][OVERRIDE] relayLocal=1 but backend returned no RTMPS credentials');
+                  }
+                }
+              } catch (_) {}
+
+              // ── Handle multistream outputs returned by create ──
+              if (Array.isArray(cfData.outputs) && cfData.outputs.length > 0) {
+                setOutputStatuses(cfData.outputs.map((o) => ({
+                  outputId: o.outputId || null,
+                  provider: o.provider ?? 'custom',
+                  name: o.name ?? o.provider ?? 'Custom RTMP',
+                  status: o.status ?? (o.outputId ? 'live' : 'error'),
+                })));
+                activeOutputIdsRef.current = cfData.outputs
+                  .filter((o) => o.outputId)
+                  .map((o) => ({ liveInputId: cfData.liveInputId, outputId: o.outputId }));
+                clearLiveDestinations(live.id);
+                console.log(`[MULTISTREAM] ${cfData.outputs.length} output(s) created inline with live input`);
+              }
+
+              if (!whipCredentials && !relayCredentials) {
+                console.warn('[INGEST] No relay or WHIP credentials returned — recording will be unavailable');
+              }
+            } else {
+              console.warn('[INGEST] Cloudflare live input creation failed — HTTP', cfResponse.status);
             }
-          } else {
-            console.warn('[INGEST] Cloudflare live input creation failed — HTTP', cfResponse.status);
+          } catch (cfErr) {
+            console.warn('[INGEST] Cloudflare setup error:', cfErr.message);
           }
-        } catch (cfErr) {
-          console.warn('[INGEST] Cloudflare setup error:', cfErr.message);
-        }
+        } // end else (normal CF live input creation)
 
         // ── Step 2: Acquire camera stream + start P2P signaling ──
         const existingStream = getCreatedLiveStream(live.id);

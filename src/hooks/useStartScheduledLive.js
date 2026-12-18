@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { activateScheduledStream, getStream, startStream } from '../services/streamApi.ts';
-import { createLocalLive } from '../services/createdLiveService.js';
+import { createLocalLive, storeScheduledLiveIngest } from '../services/createdLiveService.js';
 
 const familyFromEnvironment = (env) =>
   env === 'water' ? 'water' : env === 'air' ? 'air' : 'earth';
@@ -105,6 +105,13 @@ export function useStartScheduledLive({ user, userCoordinates } = {}) {
       console.warn('[StartScheduledLive] startStream signal failed:', e.message),
     );
 
+    // Stash CF_INPUT_1 credentials so CreatorLiveSession can reuse them and skip
+    // /api/cloudflare/live-input/create (which would create CF_INPUT_2 without streamId
+    // metadata, breaking the webhook state machine and watchdog).
+    if (ingestData.webRTCUrl && ingestData.streamKey) {
+      storeScheduledLiveIngest(item.id, ingestData.webRTCUrl, ingestData.streamKey);
+    }
+
     const live = createLocalLive({
       id: item.id,
       backendStreamId: item.id,
@@ -113,8 +120,6 @@ export function useStartScheduledLive({ user, userCoordinates } = {}) {
       cloudflareLiveInputId: streamData.cloudflareLiveInputId || null,
       hlsManifestUrl: streamData.hlsManifestUrl || null,
       playbackUrl: streamData.playbackUrl || null,
-      // webRTCUrl/streamKey omitted: CreatorLiveSession fetches fresh credentials
-      // via /api/cloudflare/live-input/create to avoid stale cached keys
     }, user.uid, coordsFromItem(item, userCoordinates));
 
     setStartingId(null);

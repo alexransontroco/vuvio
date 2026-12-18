@@ -68,6 +68,7 @@ function toScheduledItem(raw: Record<string, unknown>): ScheduledStreamItem | nu
 
 export function useScheduledStreams() {
   const [items, setItems] = useState<ScheduledStreamItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,10 +79,13 @@ export function useScheduledStreams() {
           .map(toScheduledItem)
           .filter((item): item is ScheduledStreamItem => item !== null);
         setItems(parsed);
+        setLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setLoaded(true);
+      });
     return () => { cancelled = true; };
   }, []);
 
-  return items;
+  return { items, loaded };
 }

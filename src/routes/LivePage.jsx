@@ -2,7 +2,6 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getCreatedLives, subscribeToCreatedLives } from '../services/createdLiveService.js';
-import { endStream } from '../services/streamApi.ts';
 import { CreatorLiveSession } from './WatchPage.jsx';
 
 const PREPARING_OVERLAY_MS = 15000;
@@ -55,14 +54,14 @@ export default function LivePage() {
     }
   }, [loaded, user, liveId, createdLives, endingLiveId, navigate, location.search]);
 
-  const handleAbandonPreparation = async () => {
+  const handleAbandonPreparation = () => {
     if (abandonRef.current) return;
     abandonRef.current = true;
     setPreparingVisible(false);
-    try {
-      await endStream(liveId, 'error');
-    } catch {}
     navigate(-1);
+    // Stream stays in 'preparing' — backend watchdog (B3) resets it to 'scheduled'
+    // after preparingTimeoutSeconds (~10 min), preserving the creator's ability to restart.
+    // Calling endStream here would transition to 'completed', permanently blocking restart.
   };
 
   const live = createdLives.find((l) => l.id === liveId);

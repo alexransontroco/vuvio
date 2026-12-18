@@ -5,6 +5,7 @@ const STORAGE_KEY = 'vuvio:createdLives';
 const CREATED_LIVE_EVENT = 'vuvio:created-live';
 const activeLiveStreams = new Map();
 const pendingLiveSaves = new Map();
+const scheduledLiveIngestStore = new Map();
 const LOCAL_LIVE_GRACE_MS = 2 * 60 * 1000;
 const RETIRED_LIVE_IDS = new Set([
   'created-1785259033066',
@@ -257,6 +258,17 @@ export function registerCreatedLiveStream(liveId, stream) {
 
 export function getCreatedLiveStream(liveId) {
   return activeLiveStreams.get(liveId) ?? null;
+}
+
+export function storeScheduledLiveIngest(liveId, webRTCUrl, streamKey) {
+  if (!liveId || !webRTCUrl || !streamKey) return;
+  scheduledLiveIngestStore.set(liveId, { webRTCUrl, streamKey });
+}
+
+export function consumeScheduledLiveIngest(liveId) {
+  const creds = scheduledLiveIngestStore.get(liveId) ?? null;
+  scheduledLiveIngestStore.delete(liveId);
+  return creds;
 }
 
 export function subscribeToCreatedLives(callback) {

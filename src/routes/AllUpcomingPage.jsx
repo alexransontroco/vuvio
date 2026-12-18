@@ -202,12 +202,14 @@ export default function AllUpcomingPage() {
   const [search, setSearch] = useState('');
   const [remindedIds, setRemindedIds] = useState(() => new Set(Object.keys(getUpcomingReminders())));
 
-  // Real scheduled streams from API — falls back to mocks when empty
-  const realStreams = useScheduledStreams();
+  // Real scheduled streams from API.
+  // While loading, show mocks as a placeholder; once loaded, use real data only
+  // (empty list = empty state — never substitute fake events for a genuinely empty schedule).
+  const { items: realStreams, loaded: realLoaded } = useScheduledStreams();
   const allStreams = useMemo(() => {
-    if (realStreams.length > 0) return realStreams;
-    return upcomingStreams;
-  }, [realStreams]);
+    if (!realLoaded) return upcomingStreams;
+    return realStreams;
+  }, [realStreams, realLoaded]);
 
   const [openItem, setOpenItem] = useState(() => {
     const liveParam = searchParams.get('live');
