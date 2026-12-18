@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#03050d">
+<title>Vuvio · essai du globe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%230a1024' stroke='%235ee7ff' stroke-width='3'/%3E%3Ccircle cx='21' cy='11' r='3' fill='%23ff3d5f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preconnect" href="https://gibs.earthdata.nasa.gov" crossorigin>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="ciel" aria-hidden="true"></canvas>
+<div id="carte" aria-label="Globe des directs"></div>
+
+<header class="haut">
+  <div class="marque">
+    <span class="logo">vuvio</span>
+    <span class="sous">globe · essai</span>
+  </div>
+  <div class="compteur" role="status" aria-live="off">
+    <span class="point-live" aria-hidden="true"></span>
+    <b id="nbDirects">0</b><span>en direct</span>
+  </div>
+</header>
+
+<nav class="filtres" aria-label="Catégories">
+  <button type="button" class="filtre" data-cat="tous" aria-pressed="true">Tous <span class="n" data-n="tous"></span></button>
+  <button type="button" class="filtre" data-cat="air" aria-pressed="false" style="--c:var(--air)"><i class="pt"></i>Air <span class="n" data-n="air"></span></button>
+  <button type="button" class="filtre" data-cat="terre" aria-pressed="false" style="--c:var(--terre)"><i class="pt"></i>Terre <span class="n" data-n="terre"></span></button>
+  <button type="button" class="filtre" data-cat="eau" aria-pressed="false" style="--c:var(--eau)"><i class="pt"></i>Eau <span class="n" data-n="eau"></span></button>
+</nav>
+
+<div class="outils">
+  <button type="button" class="outil souris" id="btnPlus" aria-label="Zoomer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" class="outil souris" id="btnMoins" aria-label="Dézoomer"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button type="button" class="outil" id="btnPlanete" aria-label="Revenir à la planète entière"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z"/></svg></button>
+  <button type="button" class="outil" id="btnEssai" aria-label="Réglages et mesures de l’essai" aria-expanded="false" aria-controls="essai"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+</div>
+
+<section id="fiche" class="feuille" role="dialog" aria-labelledby="ficheTitre" hidden>
+  <button type="button" class="fermer" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="apercu" id="ficheApercu">
+    <svg class="motif" viewBox="0 0 24 24" aria-hidden="true"><use id="ficheMotif" href="#ic-air"/></svg>
+    <span class="badge-live" id="ficheEtat">EN DIRECT</span>
+    <span class="spect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><b id="ficheSpect"></b><span class="sr">spectateurs</span></span>
+    <span class="depuis" id="ficheDepuis"></span>
+  </div>
+  <h2 id="ficheTitre"></h2>
+  <div class="createur">
+    <span class="av" id="ficheAv"></span>
+    <div class="qui"><b id="ficheCreateur"></b><span id="ficheLieu"></span></div>
+    <span class="cat" id="ficheCat"></span>
+  </div>
+  <button type="button" class="principal" id="ficheRegarder">Regarder le direct</button>
+</section>
+
+<section id="liste" class="feuille" role="dialog" aria-labelledby="listeTitre" hidden>
+  <button type="button" class="fermer" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 id="listeTitre"></h2>
+  <ul id="listeDirects" class="liste"></ul>
+</section>
+
+<section id="essai" class="feuille" role="dialog" aria-labelledby="essaiTitre" hidden>
+  <button type="button" class="fermer" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 id="essaiTitre">L’essai</h2>
+  <div class="reglage">
+    <span class="etiq" id="etiqN">Directs simulés</span>
+    <div class="segments" role="group" aria-labelledby="etiqN" data-reglage="n">
+      <button type="button" data-val="30">30</button><button type="button" data-val="300">300</button><button type="button" data-val="3000">3 000</button><button type="button" data-val="10000">10 000</button>
+    </div>
+  </div>
+  <div class="reglage">
+    <span class="etiq" id="etiqFond">Fond de carte</span>
+    <div class="segments" role="group" aria-labelledby="etiqFond" data-reglage="fond">
+      <button type="button" data-val="jn">Jour et nuit</button><button type="button" data-val="nuit">Nuit</button><button type="button" data-val="simple">Rues seules</button>
+    </div>
+    <p class="note soleil" id="soleilTexte"></p>
+  </div>
+  <div class="reglage">
+    <span class="etiq" id="etiqJour">Dessin du jour</span>
+    <div class="segments" role="group" aria-labelledby="etiqJour" data-reglage="jour">
+      <button type="button" data-val="nature">Nature</button><button type="button" data-val="etalonne">Étalonné</button><button type="button" data-val="vuvio">Bleu Vuvio</button>
+    </div>
+  </div>
+  <label class="bascule"><input type="checkbox" id="optPastilles"><span>Pastilles avec photo près du centre</span></label>
+  <label class="bascule"><input type="checkbox" id="optFps"><span>Compteur d’images par seconde</span></label>
+  <button type="button" class="principal" id="btnVol">Lancer le vol de mesure (18 s)</button>
+  <div id="resultats" hidden>
+    <p class="verdict" id="verdict"></p>
+    <dl id="mesures"></dl>
+    <button type="button" class="secondaire" id="btnCopier">Copier les résultats</button>
+  </div>
+  <p class="note">Directs simulés dans ce navigateur, mis à jour toutes les 2 s, positions arrondies à environ 1 km. Rien n’est envoyé.</p>
+  <p class="note petit">MapLibre GL JS 5.24.1 (BSD) · rues © OpenStreetMap, OpenFreeMap · jour : NASA Blue Marble · nuit : NASA Black Marble 2016 (GIBS) · villes : Natural Earth · <span id="versionEssai"></span></p>
+</section>
+
+<div id="vol" class="vol" hidden role="status"><span class="point-live" aria-hidden="true"></span><span id="volTexte">Vol de mesure…</span></div>
+<div id="fps" class="fps" hidden aria-hidden="true"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-air" viewBox="0 0 24 24"><path d="M3 8.5h10.5a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h7"/></symbol>
+  <symbol id="ic-terre" viewBox="0 0 24 24"><path d="M2.5 19.5l6.5-11 4 6.5 2.5-3.8 6 8.3z"/></symbol>
+  <symbol id="ic-eau" viewBox="0 0 24 24"><path d="M2.5 9c2.4 0 2.4-2 4.8-2s2.4 2 4.7 2 2.4-2 4.7-2 2.4 2 4.8 2M2.5 15c2.4 0 2.4-2 4.8-2s2.4 2 4.7 2 2.4-2 4.7-2 2.4 2 4.8 2"/></symbol>
+</svg>
+
+<script src="lib/maplibre-gl.js"></script>
+<script src="villes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
