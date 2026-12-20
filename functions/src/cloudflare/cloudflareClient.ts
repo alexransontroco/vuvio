@@ -150,6 +150,9 @@ export function createCloudflareClient(): CloudflareClient {
 
   return {
     async createLiveInput(input) {
+      if (!configured) {
+        throw new ApiError('server_error', 'Cloudflare Stream is not configured');
+      }
       const payload = {
         meta: { name: input.title, streamId: input.streamId },
         recording: { mode: 'automatic', requireSignedURLs: false, allowedOrigins: [], timeoutSeconds: 10 },

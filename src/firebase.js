@@ -26,8 +26,9 @@ export const storage   = getStorage(app);
 export const functions = getFunctions(app);
 
 if (useEmulators) {
-  connectAuthEmulator(auth, `http://127.0.0.1:${import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_PORT || 9099}`, { disableWarnings: true });
-  connectFirestoreEmulator(db, '127.0.0.1', Number(import.meta.env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT || 8080));
-  connectStorageEmulator(storage, '127.0.0.1', Number(import.meta.env.VITE_FIREBASE_STORAGE_EMULATOR_PORT || 9199));
-  connectFunctionsEmulator(functions, '127.0.0.1', Number(import.meta.env.VITE_FIREBASE_FUNCTIONS_EMULATOR_PORT || 5001));
+  const emulatorHost = import.meta.env.VITE_FIREBASE_EMULATOR_HOST || '127.0.0.1';
+  connectAuthEmulator(auth, `http://${emulatorHost}:${import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_PORT || 9099}`, { disableWarnings: true });
+  connectFirestoreEmulator(db, emulatorHost, Number(import.meta.env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT || 8080));
+  connectStorageEmulator(storage, emulatorHost, Number(import.meta.env.VITE_FIREBASE_STORAGE_EMULATOR_PORT || 9199));
+  connectFunctionsEmulator(functions, emulatorHost, Number(import.meta.env.VITE_FIREBASE_FUNCTIONS_EMULATOR_PORT || 5001));
 }

@@ -74,6 +74,39 @@ export function scheduleStream(input: ScheduleStreamInput) {
   });
 }
 
+export function updateScheduledStream(streamId: string, input: ScheduleStreamInput) {
+  return apiRequest<{ stream: { id: string; status: string; scheduledStartAt: unknown } }>(`/streams/${encodeURIComponent(streamId)}/edit`, {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function registerForEvent(streamId: string, input: { email: string; notifyOnStart?: boolean; creatorRef?: string | null }) {
+  return apiRequest<{ success: boolean; message: string; cancelToken?: string }>(`/events/${encodeURIComponent(streamId)}/register`, {
+    method: 'POST',
+    authRequired: false,
+    body: input,
+  });
+}
+
+export function getEventRegistration(streamId: string) {
+  return apiRequest<{ registered: boolean; pending: boolean; notifyOnStart: boolean }>(`/events/${encodeURIComponent(streamId)}/registration`, {
+    authRequired: true,
+  });
+}
+
+export function unregisterFromEvent(streamId: string, cancelToken?: string) {
+  return apiRequest<{ success: boolean }>(`/events/${encodeURIComponent(streamId)}/unregister`, {
+    method: 'POST',
+    authRequired: false,
+    body: { cancelToken },
+  });
+}
+
+export function getPublicProfile(uid: string) {
+  return apiRequest<Record<string, unknown>>(`/users/public/${encodeURIComponent(uid)}`, { authRequired: false });
+}
+
 export function getScheduledStreams(filters: Record<string, string | number | undefined> = {}) {
   const params = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {

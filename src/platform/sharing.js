@@ -1,5 +1,6 @@
 import { Share } from '@capacitor/share';
 import { isNativePlatform, toPublicVuvioUrl } from './platform.js';
+import { copyTextToClipboard } from '../utils/clipboard.js';
 
 export async function shareVuvioContent({ title = 'Vuvio', text = '', url = '/', files } = {}) {
   const publicUrl = toPublicVuvioUrl(url);
@@ -28,10 +29,8 @@ export async function shareVuvioContent({ title = 'Vuvio', text = '', url = '/',
     }
   }
 
-  try {
-    await navigator.clipboard.writeText(publicUrl);
-    return { success: true, fallback: 'copied' };
-  } catch {
-    return { success: false, fallback: 'copy-failed' };
-  }
+  const copied = await copyTextToClipboard(publicUrl);
+  return copied
+    ? { success: true, fallback: 'copied' }
+    : { success: false, fallback: 'copy-failed' };
 }

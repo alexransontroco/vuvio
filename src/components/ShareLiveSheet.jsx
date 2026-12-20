@@ -1,13 +1,21 @@
-import { Check, ChevronLeft, Copy, Download, Eye, Link2, MapPin, Share2, Sliders, X } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Download, Eye, Image, Link2, MapPin, Share2, Sliders, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
+  buildEventInviteText,
   copyLiveLink,
+  shareEventNative,
+  shareEventToFacebook,
+  shareEventToWhatsApp,
+  shareEventToX,
   shareNative,
   shareToFacebook,
   shareToWhatsApp,
   shareToX,
 } from '../services/shareService.js';
 import { canShareFile, createWatermarkedThumbnail } from '../services/shareWatermark.js';
+import { toPublicVuvioUrl } from '../platform/platform.js';
+import EventPosterSheet from './EventPosterSheet.jsx';
 import '../styles/components/share-live.css';
 
 // ─── Platform icons ───────────────────────────────────────────────────────────
@@ -537,10 +545,136 @@ function MainShareSheet({ live, onClose, onCustomize }) {
   );
 }
 
+function ScheduledEventShareSheet({ live, shareUrl, isPilot, loading, onClose }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en';
+  const [copied, setCopied] = useState(false);
+  const [copiedText, setCopiedText] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [showPosters, setShowPosters] = useState(false);
+  const publicUrl = loading ? '' : toPublicVuvioUrl(shareUrl);
+
+  const handleCopy = useCallback(async () => {
+    if (loading) return;
+    const success = await copyLiveLink(live?.id, publicUrl);
+    setCopied(success);
+    setCopyFailed(!success);
+    if (success) window.setTimeout(() => setCopied(false), 2400);
+  }, [live?.id, publicUrl]);
+
+  const handleCopyText = useCallback(async () => {
+    if (loading) return;
+    const { copyTextToClipboard } = await import('../utils/clipboard.js');
+    const inviteText = buildEventInviteText(live, publicUrl, lang);
+    const success = await copyTextToClipboard(inviteText);
+    if (success) {
+      setCopiedText(true);
+      window.setTimeout(() => setCopiedText(false), 2400);
+    }
+  }, [live, publicUrl, loading, lang]);
+
+  const handleFacebook  = useCallback(() => { if (!loading) shareEventToFacebook(publicUrl); }, [publicUrl, loading]);
+  const handleWhatsApp  = useCallback(() => { if (!loading) shareEventToWhatsApp(live, publicUrl); }, [live, publicUrl, loading]);
+  const handleX         = useCallback(() => { if (!loading) shareEventToX(live, publicUrl); }, [live, publicUrl, loading]);
+  const handleNative    = useCallback(async () => {
+    if (loading) return;
+    const result = await shareEventNative(live, publicUrl);
+    if (result?.fallback === 'copied') setCopied(true);
+  }, [live, publicUrl, loading]);
+
+  const SOCIALS = [
+    { id: 'facebook',  Icon: FacebookIcon,  label: 'Facebook',  color: 'rgba(24,119,242,0.13)',   onClick: handleFacebook },
+    { id: 'whatsapp',  Icon: WhatsAppIcon,  label: 'WhatsApp',  color: 'rgba(37,211,102,0.12)',   onClick: handleWhatsApp },
+    { id: 'x',         Icon: XIcon,         label: 'X',         color: 'rgba(255,255,255,0.05)',  onClick: handleX },
+    { id: 'more',      Icon: Share2,        label: t('event.moreShareOptions') || 'More',  color: 'rgba(53,227,220,0.09)', onClick: handleNative },
+  ];
+
+  if (showPosters) {
+    return (
+      <EventPosterSheet
+        event={live}
+        shareUrl={publicUrl}
+        onBack={() => setShowPosters(false)}
+      />
+    );
+  }
+
+  return (
+    <div className="sls-sheet sls-sheet--event" role="dialog" aria-modal="true" aria-label={t('event.shareTitle')}>
+      <button type="button" className="sls-backdrop" onClick={onClose} aria-label={t('common.close')} />
+      <div className="sls-panel sls-event-share-panel">
+        <span className="sls-handle" aria-hidden="true" />
+
+        <div className="sls-header">
+          <div>
+            <h2 className="sls-header__title">{t('event.shareTitle')}</h2>
+            {live?.title ? <p className="sls-header__sub">{live.title}</p> : null}
+          </div>
+          <button type="button" className="sls-close-btn" onClick={onClose} aria-label={t('common.close')}>
+            <X size={17} strokeWidth={2} />
+          </button>
+        </div>
+
+        {/* Social grid — 4 buttons */}
+        <div className="sls-social-grid sls-social-grid--4 sls-event-socials">
+          {SOCIALS.map(({ id, Icon, label, color, onClick }) => (
+            <button
+              key={id}
+              type="button"
+              className="sls-social-btn"
+              onClick={onClick}
+              disabled={loading}
+              aria-label={label}
+            >
+              <span className="sls-social-btn__icon" style={{ background: color }}>
+                <Icon size={id === 'more' ? 20 : undefined} strokeWidth={id === 'more' ? 2 : undefined} />
+              </span>
+              <span className="sls-social-btn__label">{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Link display */}
+        <div className="sls-event-share-link" aria-label={t('event.shareLink')}>
+          {loading ? t('event.preparingShareLink') : publicUrl}
+        </div>
+        {!loading && isPilot ? (
+          <p className="sls-event-share-note">{t('event.pilotAttribution')}</p>
+        ) : null}
+
+        {/* Copy link */}
+        <button type="button" className="sls-copy-link-btn" onClick={handleCopy} disabled={loading}>
+          {copied
+            ? <><Check size={16} strokeWidth={2.4} /> {t('event.shareCopied')}</>
+            : <><Link2 size={16} strokeWidth={2} /> {t('event.copyLink')}</>}
+        </button>
+        {copyFailed ? <p className="sls-event-share-error" role="status">{t('event.copyFailed')}</p> : null}
+
+        {/* Copy invite text */}
+        <button type="button" className="sls-secondary-btn sls-event-copy-text-btn" onClick={handleCopyText} disabled={loading}>
+          {copiedText
+            ? <><Check size={14} strokeWidth={2.4} /> {t('event.shareCopied')}</>
+            : <><Copy size={14} strokeWidth={2} /> {t('event.copyInviteText') || 'Copy invite text'}</>}
+        </button>
+
+        {/* Promotional posters */}
+        <button type="button" className="sls-event-posters-btn" onClick={() => setShowPosters(true)} disabled={loading}>
+          <Image size={15} strokeWidth={2} />
+          {t('event.createPoster') || (lang === 'fr' ? 'Créer une affiche' : 'Create a poster')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Root export ──────────────────────────────────────────────────────────────
 
-export default function ShareLiveSheet({ live, onClose }) {
+export default function ShareLiveSheet({ live, onClose, shareUrl, isPilot = false, loading = false }) {
   const [showCustomize, setShowCustomize] = useState(false);
+
+  if (shareUrl) {
+    return <ScheduledEventShareSheet live={live} shareUrl={shareUrl} isPilot={isPilot} loading={loading} onClose={onClose} />;
+  }
 
   if (showCustomize) {
     return <CustomizeScreen live={live} onBack={() => setShowCustomize(false)} />;

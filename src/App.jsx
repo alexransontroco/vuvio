@@ -88,6 +88,7 @@ const NotFoundPage        = lazy(() => import('./routes/NotFoundPage.jsx'));
 const IntroPreviewPage    = lazy(() => import('./routes/IntroPreviewPage.jsx'));
 const IntroPreviewV1Page  = lazy(() => import('./routes/IntroPreviewV1Page.jsx'));
 const StudioPage          = lazy(() => import('./routes/StudioPage.jsx'));
+const EventPage           = lazy(() => import('./routes/EventPage.jsx'));
 
 
 // ── Onboarding experimental (RPG companion) ───────────────────────────────────
@@ -155,6 +156,7 @@ export default function App() {
       <Route path="/agents" element={<Lazy component={AgentsPage} />} />
       <Route path="/live/:liveId/summary" element={<Lazy component={LiveSummaryPage} />} />
       <Route path="/live/:liveId/recap" element={<Lazy component={LiveRecapPage} />} />
+      <Route path="/event/:streamId" element={<Lazy component={EventPage} />} />
       <Route path="/desktop" element={<Lazy component={DesktopLayout} />} />
       <Route path="/admin" element={<Navigate to="/admin/docs" replace />} />
       <Route path="/admin/docs" element={<AdminRoute><Lazy component={AdminDocsPage} /></AdminRoute>} />

@@ -34,6 +34,14 @@ export async function sendEmail({
   html: string;
   idempotencyKey: string;
 }): Promise<boolean> {
+  const isFirebaseEmulator = process.env.FUNCTIONS_EMULATOR === 'true'
+    || Boolean(process.env.FIREBASE_EMULATOR_HUB);
+  const isDeployedFunction = Boolean(process.env.K_SERVICE && process.env.FUNCTION_TARGET);
+  if (isFirebaseEmulator || !isDeployedFunction) {
+    console.info(`[emailService] Local email suppressed (key: ${idempotencyKey})`);
+    return false;
+  }
+
   const resend = getResend();
   if (!resend) {
     console.warn(`[emailService] RESEND_API_KEY not set — skipping email to ${to} (key: ${idempotencyKey})`);

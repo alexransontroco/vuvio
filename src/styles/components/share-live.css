@@ -467,6 +467,17 @@
   margin-bottom: 20px;
 }
 
+/* 4-item single-row grid for event share sheet */
+.sls-social-grid--4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px 4px;
+  margin-bottom: 14px;
+}
+
+.sls-event-socials {
+  margin-top: 4px;
+}
+
 .sls-social-btn {
   display: flex;
   flex-direction: column;
@@ -660,6 +671,101 @@
 .sls-copy-link-btn:active {
   background: rgba(53, 227, 220, 0.12);
   color: var(--vuvio-cyan, #35e3dc);
+}
+
+.sls-event-share-panel {
+  gap: 12px;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
+}
+
+.sls-event-share-panel .sls-header {
+  margin-bottom: 4px;
+}
+
+.sls-event-share-link {
+  padding: 13px 14px;
+  border: 0.5px solid rgba(134, 202, 224, 0.16);
+  border-radius: 12px;
+  background: rgba(11, 38, 55, 0.72);
+  color: var(--vuvio-text-primary, #f5fbff);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.sls-event-share-note,
+.sls-event-share-error {
+  margin: 0;
+  color: var(--vuvio-text-muted, #6f8c9d);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.sls-event-share-note {
+  padding: 10px 12px;
+  border-left: 2px solid rgba(53, 227, 220, 0.58);
+  border-radius: 0 8px 8px 0;
+  background: rgba(53, 227, 220, 0.055);
+  color: var(--vuvio-text-secondary, #a8becb);
+}
+
+.sls-event-share-error {
+  color: #ffb3b3;
+}
+
+.sls-event-share-native {
+  margin-top: 2px;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.sls-event-copy-text-btn {
+  width: 100%;
+  min-height: 42px;
+  font-size: 13px;
+  margin-top: 0;
+}
+
+.sls-event-share-panel button:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
+@media (min-width: 641px) {
+  .sls-sheet--event {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .sls-sheet--event .sls-event-share-panel {
+    width: min(580px, calc(100vw - 48px));
+    max-height: min(80dvh, 620px);
+    padding: 22px 24px 24px;
+    border-bottom: 0.5px solid rgba(134, 202, 224, 0.12);
+    border-radius: 22px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.56);
+    animation: sls-event-modal-in 220ms ease-out both;
+  }
+
+  .sls-sheet--event .sls-handle { display: none; }
+}
+
+@keyframes sls-event-modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 640px) {
+  .sls-event-share-panel {
+    max-height: min(85dvh, 580px);
+    padding-inline: 16px;
+  }
+
+  .sls-event-share-link {
+    font-size: 12px;
+  }
 }
 
 /* ── Customize link ──────────────────────────────────────────────────────── */
@@ -1369,4 +1475,291 @@
 
 .lsb-banner__dismiss:active {
   background: rgba(134, 202, 224, 0.16);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Event poster sheet
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.sls-poster-sheet .sls-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.sls-poster-panel {
+  gap: 0;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
+  max-height: min(96dvh, 900px);
+  overflow: hidden;
+}
+
+/* Nav bar */
+.sls-poster-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 16px;
+  flex-shrink: 0;
+}
+
+.sls-poster-nav__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vuvio-text-primary, #f5fbff);
+  letter-spacing: -0.01em;
+}
+
+/* Format tabs */
+.sls-poster-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 14px;
+  flex-shrink: 0;
+}
+
+.sls-poster-tabs::-webkit-scrollbar { display: none; }
+
+.sls-poster-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(134, 202, 224, 0.14);
+  background: rgba(11, 38, 55, 0.5);
+  color: var(--vuvio-text-muted, #6f8c9d);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.sls-poster-tab--active {
+  background: rgba(53, 227, 220, 0.1);
+  border-color: rgba(53, 227, 220, 0.42);
+  color: var(--vuvio-cyan, #35e3dc);
+}
+
+.sls-poster-tab__size {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+/* Canvas preview wrapper */
+.sls-poster-preview-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 0 12px;
+  overflow: hidden;
+}
+
+.sls-poster-preview {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(3, 8, 18, 0.9);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Facebook: 1200×630 — wide landscape */
+.sls-poster-preview--facebook {
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  max-height: 42dvh;
+}
+
+/* Square: 1080×1080 */
+.sls-poster-preview--square {
+  aspect-ratio: 1 / 1;
+  height: min(50dvh, 320px);
+  width: min(50dvh, 320px);
+}
+
+/* Story: 1080×1920 — tall portrait */
+.sls-poster-preview--story {
+  aspect-ratio: 9 / 16;
+  height: min(55dvh, 400px);
+  width: auto;
+}
+
+.sls-poster-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.2s ease;
+}
+
+/* Skeleton while rendering */
+.sls-poster-skeleton {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 38, 55, 0.6);
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.sls-poster-skeleton__shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(53, 227, 220, 0.05) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: sls-poster-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes sls-poster-shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+/* Error state */
+.sls-poster-error-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  color: var(--vuvio-text-muted, #6f8c9d);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Story tip */
+.sls-poster-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(53, 227, 220, 0.055);
+  border-left: 2px solid rgba(53, 227, 220, 0.42);
+  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.sls-poster-tip__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--vuvio-cyan, #35e3dc);
+}
+
+.sls-poster-tip p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--vuvio-text-secondary, #a8becb);
+}
+
+/* Actions */
+.sls-poster-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+.sls-poster-export-btn {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+  gap: 8px;
+}
+
+.sls-poster-export-btn--done {
+  background: rgba(53, 227, 220, 0.14) !important;
+  color: var(--vuvio-cyan, #35e3dc) !important;
+}
+
+.sls-poster-export-error {
+  margin: 0;
+  font-size: 12px;
+  color: #ffb3b3;
+  text-align: center;
+}
+
+/* Posters access button in event share sheet */
+.sls-event-posters-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 0.5px solid rgba(134, 202, 224, 0.16);
+  background: rgba(11, 38, 55, 0.5);
+  color: var(--vuvio-text-secondary, #a8becb);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.sls-event-posters-btn:hover {
+  background: rgba(53, 227, 220, 0.07);
+  color: var(--vuvio-text-primary, #f5fbff);
+}
+
+.sls-event-posters-btn:active {
+  background: rgba(53, 227, 220, 0.12);
+}
+
+.sls-event-posters-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Desktop modal for poster sheet */
+@media (min-width: 641px) {
+  .sls-poster-sheet {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .sls-poster-sheet .sls-poster-panel {
+    width: min(600px, calc(100vw - 48px));
+    max-height: min(88dvh, 820px);
+    padding: 22px 24px 24px;
+    border-bottom: 0.5px solid rgba(134, 202, 224, 0.12);
+    border-radius: 22px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+    animation: sls-event-modal-in 220ms ease-out both;
+  }
+
+  .sls-poster-sheet .sls-handle { display: none; }
+
+  .sls-poster-preview--facebook {
+    max-height: 50dvh;
+  }
+
+  .sls-poster-preview--square {
+    height: min(55dvh, 400px);
+    width: min(55dvh, 400px);
+  }
+
+  .sls-poster-preview--story {
+    height: min(60dvh, 480px);
+  }
 }

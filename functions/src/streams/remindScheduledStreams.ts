@@ -1,6 +1,10 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { collections, db } from '../shared/firestore.js';
 import type { StreamDocument } from '../types/stream.js';
+import { sendEmail } from '../events/emailService.js';
+import { reminderEmail } from '../events/emailTemplates.js';
+
+const APP_URL = 'https://vuvio.app';
 
 const REMINDER_WINDOWS = [
   { minutesBefore: 60, label: '1 hour' },
@@ -26,6 +30,7 @@ export async function remindScheduledStreams() {
   if (snap.empty) return;
 
   const batch = db.batch();
+  const emailTasks: Promise<void>[] = [];
   let writesCount = 0;
 
   for (const streamDoc of snap.docs) {
@@ -64,12 +69,47 @@ export async function remindScheduledStreams() {
       });
 
       writesCount++;
+      const streamId = streamDoc.id;
+      const sentField = minutesBefore === 60 ? 'reminders60Sent' : 'reminders15Sent';
+      const scheduledAt = stream.scheduledStartAt!.toDate();
+      emailTasks.push((async () => {
+        const creatorSnap = await db.collection(collections.users).doc(stream.creatorId).get().catch(() => null);
+        const creatorName = creatorSnap?.exists
+          ? String((creatorSnap.data() as Record<string, unknown>).displayName ?? '')
+          : '';
+        const registrations = await db.collection('eventRegistrations')
+          .where('streamId', '==', streamId)
+          .where('confirmed', '==', true)
+          .where('notifyOnStart', '==', true)
+          .where(sentField, '==', false)
+          .get();
+
+        for (const registration of registrations.docs) {
+          if (registration.get('unsubscribedAt')) continue;
+          const sent = await sendEmail({
+            to: registration.get('email') as string,
+            subject: `${stream.title} starts in ${minutesBefore === 60 ? '1 hour' : '15 minutes'}`,
+            html: reminderEmail({
+              streamTitle: stream.title,
+              creatorName,
+              eventUrl: `${APP_URL}/event/${encodeURIComponent(streamId)}`,
+              minutesBefore,
+              scheduledAt,
+            }),
+            idempotencyKey: `reminder-${minutesBefore}-${registration.id}`,
+          });
+          if (sent) await registration.ref.update({ [sentField]: true });
+        }
+      })().catch((error) => {
+        console.error(`[remindScheduledStreams] Email reminder error for stream ${streamId}:`, error);
+      }));
       break; // Only one reminder per stream per run
     }
   }
 
   if (writesCount > 0) {
     await batch.commit();
+    await Promise.all(emailTasks);
     console.log(`[remindScheduledStreams] Sent ${writesCount} reminder(s)`);
   }
 }

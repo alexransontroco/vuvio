@@ -13,13 +13,15 @@
 // resolve to in-app screens. For now they open the web player.
 
 import { shareVuvioContent } from '../platform/sharing.js';
+import { toPublicVuvioUrl } from '../platform/platform.js';
+import { copyTextToClipboard } from '../utils/clipboard.js';
 
 const toPublicId = (id) => (id ?? 'demo').replace(/^created-/, '');
 
 export const getLiveShareUrl = (liveId, ref = '') => {
   const id = toPublicId(liveId);
   const creatorRef = /^[a-zA-Z0-9._-]{1,80}$/.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '';
-  return `https://vuvio.app/share/live/${encodeURIComponent(id)}${creatorRef}`;
+  return toPublicVuvioUrl(`/share/live/${encodeURIComponent(id)}${creatorRef}`);
 };
 
 export const buildShareText = (live) => {
@@ -62,8 +64,8 @@ export const shareToX = (live) => {
 // Native share (TikTok, Instagram, Messages, general fallback)
 // Optionally attaches an image file for platforms that support it (iOS/Android).
 // Returns { success, cancelled, fallback? }
-export const shareNative = async (live, { imageFile } = {}) => {
-  const url = getLiveShareUrl(live?.id);
+export const shareNative = async (live, { imageFile, url: shareUrl } = {}) => {
+  const url = shareUrl || getLiveShareUrl(live?.id);
   const title = 'Watch live on Vuvio';
   const text = buildShareText(live);
 
@@ -78,19 +80,76 @@ export const shareNative = async (live, { imageFile } = {}) => {
     if (err.name === 'AbortError') return { success: false, cancelled: true };
     console.warn('[shareNative]', err.message);
     // Last resort: copy
-    await copyLiveLink(live?.id);
+    await copyLiveLink(live?.id, url);
     return { success: true, fallback: 'copied' };
   }
 };
 
 // Copy link to clipboard — resolves true on success
-export const copyLiveLink = async (liveId) => {
-  const url = getLiveShareUrl(liveId);
+export const copyLiveLink = async (liveId, shareUrl) => {
+  const url = shareUrl || getLiveShareUrl(liveId);
+  return copyTextToClipboard(url);
+};
+
+// ─── Event (Scheduled Live) share helpers ─────────────────────────────────────
+
+export const buildEventInviteText = (live, shareUrl = '', lang = 'en') => {
+  const title = live?.title ?? null;
+  const dateStr = live?.formattedDate ?? null;
+  const url = shareUrl || '';
+
+  if (lang === 'fr') {
+    if (title && dateStr) {
+      return `Retrouvez-moi en direct sur Vuvio pour « ${title} », le ${dateStr}.\nRejoignez-moi ici : ${url}`.trim();
+    }
+    if (title) {
+      return `Retrouvez-moi en direct sur Vuvio pour « ${title} ».\nRejoignez-moi ici : ${url}`.trim();
+    }
+    return `Retrouvez-moi en direct sur Vuvio.\nRejoignez-moi ici : ${url}`.trim();
+  }
+
+  if (title && dateStr) {
+    return `Join me live on Vuvio for "${title}" on ${dateStr}.\nJoin here: ${url}`.trim();
+  }
+  if (title) {
+    return `Join me live on Vuvio for "${title}".\nJoin here: ${url}`.trim();
+  }
+  return `Join me live on Vuvio.\nJoin here: ${url}`.trim();
+};
+
+export const shareEventToFacebook = (shareUrl) => {
+  window.open(
+    `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+    '_blank',
+    'noopener,noreferrer',
+  );
+};
+
+export const shareEventToWhatsApp = (live, shareUrl) => {
+  const text = encodeURIComponent(`${buildEventInviteText(live)}\n${shareUrl}`);
+  window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+};
+
+export const shareEventToX = (live, shareUrl) => {
+  const text = encodeURIComponent(buildEventInviteText(live));
+  window.open(
+    `https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(shareUrl)}`,
+    '_blank',
+    'noopener,noreferrer',
+  );
+};
+
+export const shareEventNative = async (live, shareUrl) => {
   try {
-    await navigator.clipboard.writeText(url);
-    return true;
-  } catch {
-    return false;
+    return await shareVuvioContent({
+      title: 'Join my upcoming live on Vuvio',
+      text: buildEventInviteText(live),
+      url: shareUrl,
+    });
+  } catch (err) {
+    if (err.name === 'AbortError') return { success: false, cancelled: true };
+    await copyTextToClipboard(shareUrl);
+    return { success: true, fallback: 'copied' };
   }
 };
 

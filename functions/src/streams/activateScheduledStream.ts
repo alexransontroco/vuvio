@@ -7,6 +7,7 @@ import { db } from '../shared/firestore.js';
 import { ApiError } from '../shared/errors.js';
 import { addStreamEvent, streamRef } from './streamHelpers.js';
 import { assertStatus } from './status.js';
+import { getCloudflareEnv } from '../config/env.js';
 import type { StreamDocument } from '../types/stream.js';
 
 // Called by the creator when they're ready to go live from a scheduled stream.
@@ -47,6 +48,10 @@ export async function activateScheduledStream(req: Request, res: Response, strea
 
     const conflict = assertStatus(stream.status, ['scheduled'], 'Activate');
     if (conflict) throw new ApiError('conflict', conflict);
+    const cloudflare = getCloudflareEnv();
+    if (!cloudflare.accountId || !cloudflare.apiToken) {
+      throw new ApiError('server_error', 'Cloudflare Stream is not configured');
+    }
 
     streamTitle = stream.title;
     // Atomically claim the slot: scheduled → preparing.

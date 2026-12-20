@@ -78,6 +78,95 @@
       "fields": [
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "streams",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "scheduledStartAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "emailHash", "order": "ASCENDING" },
+        { "fieldPath": "streamId", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "streamId", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" },
+        { "fieldPath": "unsubscribedAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "streamId", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "cancelTokenHash", "order": "ASCENDING" },
+        { "fieldPath": "streamId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "token", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "streamId", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" },
+        { "fieldPath": "notifyOnStart", "order": "ASCENDING" },
+        { "fieldPath": "liveStartSent", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "streamId", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" },
+        { "fieldPath": "notifyOnStart", "order": "ASCENDING" },
+        { "fieldPath": "reminders60Sent", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "streamId", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" },
+        { "fieldPath": "notifyOnStart", "order": "ASCENDING" },
+        { "fieldPath": "reminders15Sent", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "eventRegistrations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "creatorRef", "order": "ASCENDING" },
+        { "fieldPath": "confirmed", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

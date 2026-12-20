@@ -2,3 +2,4 @@ lib/
 node_modules/
 docs-index.json
 docs-content/
+.secret.local

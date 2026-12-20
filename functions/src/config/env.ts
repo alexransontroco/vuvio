@@ -37,6 +37,9 @@ function sv(secret: { value(): string }, envKey: string): string {
 }
 
 export function getCloudflareEnv() {
+  if (process.env.FUNCTIONS_EMULATOR === 'true' || process.env.FIREBASE_EMULATOR_HUB) {
+    return { accountId: '', apiToken: '', webhookSecret: '', customerCode: '' };
+  }
   return {
     accountId: sv(cloudflareAccountId, 'CLOUDFLARE_ACCOUNT_ID'),
     apiToken: sv(cloudflareApiToken, 'CLOUDFLARE_API_TOKEN'),

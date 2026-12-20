@@ -50,6 +50,10 @@ import { setAdminWorkspaceClaimsHandler, getAdminWorkspaceClaimsHandler, revokeA
 import { getAiOpsSnapshot, putAiOpsSnapshot, getAiOpsHistory, getAiOpsSyncToken } from './admin/adminAiOpsHandler.js';
 import { listAdminDocs, getAdminDoc } from './admin/adminDocsHandler.js';
 import { deleteReplay, retryPendingReplayDeletions } from './streams/deleteReplay.js';
+import { registerForEvent, getEventRegistration } from './events/registerForEvent.js';
+import { confirmRegistration } from './events/confirmRegistration.js';
+import { unregisterFromEvent } from './events/unregisterFromEvent.js';
+import { getPublicProfile } from './users/publicProfiles.js';
 
 function pathParts(path = '') {
   return path.replace(/^\/api\/?/, '/').split('/').filter(Boolean);
@@ -90,6 +94,11 @@ export const api = onRequest({
     if (req.method === 'POST' && parts[0] === 'streams' && parts.length === 1) return await createStream(req, res);
     if (req.method === 'POST' && parts[0] === 'streams' && parts[1] === 'scheduled') return await createScheduledStream(req, res);
     if (req.method === 'POST' && parts[0] === 'streams' && parts[1] && parts[2] === 'edit' && parts.length === 3) return await updateScheduledStream(req, res, parts[1]);
+    if (req.method === 'POST' && parts[0] === 'events' && parts[1] && parts[2] === 'register') return await registerForEvent(req, res, parts[1]);
+    if (req.method === 'GET' && parts[0] === 'events' && parts[1] && parts[2] === 'registration') return await getEventRegistration(req, res, parts[1]);
+    if (req.method === 'POST' && parts[0] === 'events' && parts[1] && parts[2] === 'unregister') return await unregisterFromEvent(req, res, parts[1]);
+    if (req.method === 'GET' && parts[0] === 'events' && parts[1] === 'confirm' && parts[2]) return await confirmRegistration(req, res, parts[2]);
+    if (req.method === 'GET' && parts[0] === 'users' && parts[1] === 'public' && parts[2]) return await getPublicProfile(req, res, parts[2]);
     if (req.method === 'GET' && parts[0] === 'streams' && parts[1] === 'live') return await listLiveStreams(req, res);
     if (req.method === 'GET' && parts[0] === 'streams' && parts[1] === 'scheduled') return await listScheduledStreams(req, res);
     if (req.method === 'GET' && parts[0] === 'globe' && parts[1] === 'streams') return await listGlobeStreams(req, res);
