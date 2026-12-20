@@ -34,7 +34,7 @@ import { useLanguage } from '../context/LanguageContext.jsx';
 import { LiveActivityPrivacySettings } from '../components/social/LiveActivityPrivacySettings.jsx';
 import LanguageSheet from '../components/LanguageSheet.jsx';
 
-const buildGroups = (t, userEmail, languageLabel, isAdmin) => [
+const buildGroups = (t, userEmail, languageLabel, isAdmin, isAuthenticated) => [
   {
     id: 'about',
     title: t('settings.groups.about'),
@@ -57,11 +57,13 @@ const buildGroups = (t, userEmail, languageLabel, isAdmin) => [
     id: 'preferences',
     title: t('settings.groups.preferences'),
     items: [
-      { label: t('settings.items.notifications'), value: t('settings.items.notificationsValue'), icon: Bell },
-      { label: t('settings.items.privacy'), value: t('settings.items.privacyValue'), icon: Shield, to: '/settings/privacy' },
-      { label: t('settings.items.privateMessages'), value: t('settings.items.privateMessagesValue'), icon: MessageCircle, action: 'message-privacy' },
-      { label: t('settings.items.streamingQuality'), value: t('settings.items.streamingQualityValue'), icon: MonitorUp },
-      { label: t('settings.items.dataStorage'), value: t('settings.items.dataStorageValue'), icon: Database },
+      ...(isAuthenticated ? [
+        { label: t('settings.items.notifications'), value: t('settings.items.notificationsValue'), icon: Bell },
+        { label: t('settings.items.privacy'), value: t('settings.items.privacyValue'), icon: Shield, to: '/settings/privacy' },
+        { label: t('settings.items.privateMessages'), value: t('settings.items.privateMessagesValue'), icon: MessageCircle, action: 'message-privacy' },
+        { label: t('settings.items.streamingQuality'), value: t('settings.items.streamingQualityValue'), icon: MonitorUp },
+        { label: t('settings.items.dataStorage'), value: t('settings.items.dataStorageValue'), icon: Database },
+      ] : []),
       { label: t('settings.items.appLanguage'), value: languageLabel, icon: Languages, action: 'language' },
     ],
   },
@@ -70,13 +72,13 @@ const buildGroups = (t, userEmail, languageLabel, isAdmin) => [
     title: t('settings.groups.support'),
     items: [
       { label: t('settings.items.helpCenter'), icon: HelpCircle, to: '/help' },
-      { label: t('settings.items.reportProblem'), icon: Siren, to: '/report-problem' },
+      ...(isAuthenticated ? [{ label: t('settings.items.reportProblem'), icon: Siren, to: '/report-problem' }] : []),
       { label: t('settings.items.communityGuidelines'), icon: BookOpen, to: '/guidelines' },
       { label: t('settings.items.terms'), icon: FileText, to: '/terms' },
       { label: t('settings.items.privacyPolicy'), icon: Globe2, to: '/privacy' },
     ],
   },
-  ...(isAdmin ? [{
+  ...(isAuthenticated && isAdmin ? [{
     id: 'admin',
     title: 'Admin',
     items: [
@@ -247,7 +249,9 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {buildGroups(t, userEmail, languageLabel, isAdmin).map((group) => (
+        {buildGroups(t, userEmail, languageLabel, isAdmin, Boolean(user))
+          .filter((group) => user || !['account', 'security'].includes(group.id))
+          .map((group) => (
           <section key={group.id} className="settings-group" aria-labelledby={`settings-${group.id}`}>
             <h2 id={`settings-${group.id}`}>{group.title}</h2>
             <div className="settings-card">
@@ -280,7 +284,7 @@ export default function SettingsPage() {
           </section>
         ))}
 
-        <section className="settings-group message-privacy-settings" aria-labelledby="settings-message-privacy">
+        {user ? <section className="settings-group message-privacy-settings" aria-labelledby="settings-message-privacy">
           <h2 id="settings-message-privacy">{t('settings.items.privateMessages')}</h2>
           <div className="settings-card">
             <div className="settings-privacy-copy">
@@ -318,9 +322,9 @@ export default function SettingsPage() {
               </label>
             ))}
           </div>
-        </section>
+        </section> : null}
 
-        <LiveActivityPrivacySettings />
+        {user ? <LiveActivityPrivacySettings /> : null}
 
         <footer className="settings-footer">
           <strong>Vuvio</strong>

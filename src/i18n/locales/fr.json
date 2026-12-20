@@ -469,6 +469,9 @@
   },
   "profile": {
     "title": "Profil",
+    "guestTitle": "Bienvenue sur Vuvio",
+    "guestBody": "Créez votre profil pour suivre vos passions et partager vos expériences.",
+    "informationLinks": "Réglages et informations du profil",
     "loading": "Chargement du profil",
     "back": "Retour",
     "shareProfile": "Partager le profil",

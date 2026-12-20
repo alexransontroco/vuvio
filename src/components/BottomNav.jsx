@@ -835,7 +835,13 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
         <button
           type="button"
           className={createOpen ? 'bottom-nav__create is-active' : 'bottom-nav__create'}
-          onClick={() => setCreateOpen(true)}
+          onClick={() => {
+            if (!user) {
+              navigate('/login', { state: { returnTo: location.pathname } });
+              return;
+            }
+            setCreateOpen(true);
+          }}
           aria-label={t('navigation.create')}
         >
           <BrandMark size={40} withCircle={false} useLegacy style={{ marginTop: 10 }} />

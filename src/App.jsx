@@ -40,6 +40,7 @@ import ProtectedRoute, { PublicOnlyRoute } from './components/ProtectedRoute.jsx
 import { useAuth } from './context/AuthContext.jsx';
 import { canAccessAdminFeatures } from './services/accountAccess.js';
 import AdminV2Access from './routes/AdminV2Access.jsx';
+import ProfileAccessRoute from './components/ProfileAccessRoute.jsx';
 
 const ConversationPage    = lazy(() => import('./routes/ConversationPage.jsx'));
 const WatchPage           = lazy(() => import('./routes/WatchPage.jsx'));
@@ -298,11 +299,7 @@ export default function App() {
         {/* Protected */}
         <Route
           path="/profile"
-          element={
-            <ProtectedRoute>
-              <Lazy component={ProfilePage} />
-            </ProtectedRoute>
-          }
+          element={<ProfileAccessRoute />}
         />
         <Route
           path="/profile/edit"
@@ -354,11 +351,7 @@ export default function App() {
         />
         <Route
           path="/settings"
-          element={
-            <ProtectedRoute>
-              <Lazy component={SettingsPage} />
-            </ProtectedRoute>
-          }
+          element={<Lazy component={SettingsPage} />}
         />
         <Route
           path="/report-problem"
