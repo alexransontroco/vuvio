@@ -12,6 +12,7 @@ export default function AppShell() {
   const isBroadcast = location.pathname.startsWith('/live/');
   const isStudio = location.pathname === '/studio' || location.pathname.startsWith('/studio/');
   const isLive = location.pathname === '/watch' || location.pathname.startsWith('/watch/');
+  const isEditingProfile = location.pathname === '/profile/edit';
   const [liveNavCollapsed, setLiveNavCollapsed] = useState(false);
 
   useEffect(() => {
@@ -20,11 +21,11 @@ export default function AppShell() {
 
   return (
     <main className={`app-canvas${isLive ? ' app-canvas--live' : ''}${isStudio ? ' app-canvas--studio' : ''}`}>
-      <section className={`phone-stage${isStudio ? ' phone-stage--studio' : ''}`} aria-label="VuVio mobile application">
+      <section className={`phone-stage${isStudio ? ' phone-stage--studio' : ''}${isEditingProfile ? ' phone-stage--edit-profile' : ''}`} aria-label="VuVio mobile application">
         <div className="route-transition" key={location.pathname}>
           <Outlet />
         </div>
-        {!isBroadcast && !isStudio ? (
+        {!isBroadcast && !isStudio && !isEditingProfile ? (
           <BottomNav
             collapsible={isLive}
             collapsed={isLive && liveNavCollapsed}

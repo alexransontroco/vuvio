@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { creatorProfiles } from '../data/creatorProfiles.js';
 import { newPovStreams } from '../data/newPovStreams.js';
 import { subscribeToFollowing } from '../services/followService.js';
+import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
 import '../styles/pages/following.css';
 
 const mockProfilesById = Object.values(creatorProfiles).reduce((acc, p) => {
@@ -108,7 +109,7 @@ export default function FollowingPage() {
               >
                 <div className="following-avatar">
                   {followingUser.avatarUrl
-                    ? <img src={followingUser.avatarUrl} alt={followingUser.displayName} />
+                    ? <img src={normalizeLiveCoverUrl(followingUser.avatarUrl)} alt={followingUser.displayName} />
                     : followingUser.displayName?.[0]?.toUpperCase() || '?'}
                 </div>
                 <div className="following-info">

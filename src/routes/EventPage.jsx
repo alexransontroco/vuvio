@@ -16,6 +16,7 @@ import { useStartScheduledLive } from '../hooks/useStartScheduledLive.js';
 import ScheduleLiveSheet from '../components/ScheduleLiveSheet.jsx';
 import LiveCoverImage from '../components/LiveCoverImage.jsx';
 import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
+import SettingsPageHeader from '../components/SettingsPageHeader.jsx';
 import '../styles/pages/event.css';
 
 const REF_REGEX = /^[a-zA-Z0-9._-]{1,80}$/;
@@ -315,6 +316,7 @@ export default function EventPage() {
     return (
       <div className="event-page">
         <EventBrandHeader label={t('event.brandAlt')} user={user} visitLabel={t('event.visitVuvio')} />
+        <SettingsPageHeader title={t('event.pageLabel')} variant="button" fallbackTo="/profile" className="event-page__back" />
         <div className="event-loading"><div className="event-loading__spinner" /></div>
       </div>
     );
@@ -324,6 +326,7 @@ export default function EventPage() {
     return (
       <div className="event-page">
         <EventBrandHeader label={t('event.brandAlt')} user={user} visitLabel={t('event.visitVuvio')} />
+        <SettingsPageHeader title={t('event.pageLabel')} variant="button" fallbackTo="/profile" className="event-page__back" />
         <div className="event-not-found">
           <p className="event-not-found__title">{t('event.eventNotFound')}</p>
           <p className="event-not-found__text">{t('event.eventUnavailable')}</p>
@@ -405,6 +408,7 @@ export default function EventPage() {
   return (
     <div className="event-page">
       <EventBrandHeader label={t('event.brandAlt')} user={user} visitLabel={t('event.visitVuvio')} />
+      <SettingsPageHeader title={stream.title || t('event.pageLabel')} variant="button" fallbackTo="/profile" className="event-page__back" />
       <div className="event-page__inner">
         {confirmed || scheduled ? (
           <div className="event-confirmed-banner" role="status">

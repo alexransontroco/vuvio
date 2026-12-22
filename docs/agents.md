@@ -50,6 +50,15 @@ Pour chaque bug :
 | Profile / Settings | `src/routes/ProfilePage.jsx`, `SettingsPage.jsx` |
 | Messages | `src/routes/MessagesPage.jsx`, `ConversationPage.jsx` |
 
+### C008 — profil, social et navigation événementielle
+
+- Les profils publics utilisent `ProfilePage.jsx`; l’édition utilise `EditProfilePage.jsx` et enregistre le profil via `profileService.js`.
+- Les images de profil et de couverture doivent passer par `normalizeLiveCoverUrl` (`src/services/liveCoverUrl.js`) pour les émulateurs LAN. Ne jamais persister une URL Storage Emulator dépendante d’une IP temporaire; les URL de production restent inchangées.
+- L’upload du profil utilise des chemins Storage uniques afin de préserver l’ancienne image si l’écriture du profil échoue. Les règles `storage.rules` limitent l’écriture au propriétaire et aux images autorisées.
+- EventPage réutilise `SettingsPageHeader` pour le retour navigateur; le retour n’annule jamais un événement. Creator Guide et Creators réutilisent également ce composant.
+- Les catégories de l’édition profil proviennent de `src/data/activityCategories.js`; leurs identifiants Firestore restent inchangés et leurs libellés passent par i18n.
+- Les actions suivre/message depuis un profil public réutilisent les services de follow et de conversation existants. Un visiteur n’est redirigé vers la connexion qu’au moment d’une action nécessitant un compte.
+
 ---
 
 ## vuvio-product — Agent Product Manager

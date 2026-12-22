@@ -54,10 +54,11 @@ import {
 } from '../components/equipment/EquipmentKit.jsx';
 import { EQUIPMENT_CATEGORIES, demoLiveEquipmentIds } from '../data/equipmentModel.js';
 import PlaylistsSection from '../components/profile/PlaylistsSection.jsx';
-import { getCreatorProfile } from '../services/profileService.js';
+import { getCreatorProfile, normalizeProfile } from '../services/profileService.js';
 import { isFollowingCreator, setFollowingCreator } from '../services/followService.js';
 import { followCreator, unfollowCreator, setLiveNotifications } from '../services/creatorService.js';
 import { getOrCreateConversation } from '../services/messagingService.js';
+import { requireSignedInProfileAction } from '../services/profileActionAccess.js';
 import { useMessaging } from '../context/MessagingContext.jsx';
 import { analyticsService } from '../services/analytics/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -73,6 +74,7 @@ import {
 import { getMyScheduledStreams, getScheduledStreams, cancelScheduledStream } from '../services/streamApi.ts';
 import ScheduleLiveSheet from '../components/ScheduleLiveSheet.jsx';
 import LiveCoverImage from '../components/LiveCoverImage.jsx';
+import ProfileAvatarImage from '../components/ProfileAvatarImage.jsx';
 import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
 import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import NotifPopover from '../components/NotifPopover.jsx';
@@ -177,7 +179,7 @@ function ProfileCover({ profile, isOwnProfile, onShare, notifUnread, notificatio
 
   return (
     <header className={`creator-cover${hasCover ? '' : ' creator-cover--empty'}`}>
-      {hasCover ? <img src={profile.coverUrl} alt={t('profile.coverAlt')} /> : null}
+      {hasCover ? <LiveCoverImage className="creator-cover__photo" fallbackClassName="creator-cover__image-fallback" src={profile.coverUrl} alt={t('profile.coverAlt')} /> : null}
       <div className="creator-cover__shade" />
       <div className="creator-cover__topbar">
         <button type="button" className="creator-icon-button" onClick={() => navigate(-1)} aria-label={t('common.back')}>
@@ -239,13 +241,13 @@ function ProfileIdentity({ profile, isOwnProfile, userId }) {
   const { t } = useTranslation();
   const bio = typeof profile.bio === 'string' ? profile.bio : '';
   const bioNeedsToggle = bio.length > 145;
-  const avatarUrl = profile.avatarUrl || '/assets/icons/icon-192.png';
+  const identityMeta = [profile.profession, [profile.city, profile.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
   const showAdminBadge = isOwnProfile && ADMIN_UIDS.has(userId);
 
   return (
     <section className="creator-identity" aria-label={t('profile.creatorIdentity')}>
       <div className="creator-identity__avatar-wrap">
-        <img className="creator-identity__avatar" src={avatarUrl} alt={t('profile.portraitOf', { name: profile.displayName })} />
+        <ProfileAvatarImage className="creator-identity__avatar" src={profile.avatarUrl} alt={t('profile.portraitOf', { name: profile.displayName })} />
       </div>
 
       <div className="creator-identity__body">
@@ -273,9 +275,7 @@ function ProfileIdentity({ profile, isOwnProfile, userId }) {
             {t('profile.admin')}
           </Link>
         ) : null}
-        <p className="creator-identity__meta">
-          {profile.profession} · {profile.city}, {profile.country}
-        </p>
+        {identityMeta ? <p className="creator-identity__meta">{identityMeta}</p> : null}
         {isOwnProfile ? (
           <small className="creator-identity__own-note">
             <Eye size={11} aria-hidden="true" />
@@ -297,6 +297,7 @@ function ProfileActions({
   isOwnProfile,
   isFollowing,
   notificationsEnabled,
+  messageLoading,
   onToggleFollow,
   onToggleNotifications,
   onShare,
@@ -324,10 +325,10 @@ function ProfileActions({
   return (
     <section className="creator-identity__actions" aria-label={t('profile.creatorActions')}>
       <button type="button" className={isFollowing ? 'creator-follow-button is-active' : 'creator-follow-button'} onClick={onToggleFollow}>
-        {isFollowing ? t('common.following') : t('common.follow')}
+        {isFollowing ? t('common.unfollow') : t('common.follow')}
       </button>
-      <button type="button" className="creator-follow-button creator-follow-button--message" onClick={onMessage}>
-        {t('common.sendMessage')}
+      <button type="button" className="creator-follow-button creator-follow-button--message" onClick={onMessage} disabled={messageLoading} aria-busy={messageLoading}>
+        {messageLoading ? t('messages.openingConversation') : t('common.sendMessage')}
       </button>
       <button
         type="button"
@@ -816,6 +817,7 @@ export default function ProfilePage() {
   const [state, setState] = useState({ loading: true, currentUser: null, viewedProfile: null });
   const [isFollowing, setIsFollowing] = useState(false);
   const [followStatus, setFollowStatus] = useState('idle');
+  const [messageLoading, setMessageLoading] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'equipment' ? 'equipment' : 'lives');
   const [notifiedIds, setNotifiedIds] = useState({});
@@ -859,7 +861,7 @@ export default function ProfilePage() {
     try {
       const docSnap = await getDoc(doc(db, 'users', uid));
       if (docSnap.exists()) {
-        let viewedProfile = { id: uid, ...docSnap.data() };
+        let viewedProfile = normalizeProfile({ id: uid, ...docSnap.data() });
 
         // Load active live from activeLives collection
         try {
@@ -1024,6 +1026,7 @@ export default function ProfilePage() {
   const toggleFollow = async () => {
     const profile = state.viewedProfile;
     if (!profile || isOwnProfile || followStatus === 'loading') return;
+    if (!requireSignedInProfileAction(user, navigate, location)) return;
     if (isFollowing && !window.confirm(t('profile.unfollowConfirm'))) return;
 
     const previous = isFollowing;
@@ -1161,6 +1164,7 @@ export default function ProfilePage() {
           isOwnProfile={isOwnProfile}
           isFollowing={isFollowing}
           notificationsEnabled={notificationsEnabled}
+          messageLoading={messageLoading}
           onToggleFollow={toggleFollow}
           onToggleNotifications={() => {
             const next = !notificationsEnabled;
@@ -1173,9 +1177,17 @@ export default function ProfilePage() {
           }}
           onShare={shareProfile}
           onMessage={async () => {
-            if (!user?.uid || !profile?.id) return;
-            const conv = await getOrCreateConversation(user.uid, profile.id);
-            navigate(`/messages/${conv.id}`);
+            if (!requireSignedInProfileAction(user, navigate, location)) return;
+            if (!profile?.id || messageLoading) return;
+            setMessageLoading(true);
+            try {
+              const conv = await getOrCreateConversation(profile.id);
+              navigate(`/messages/${conv.id}`);
+            } catch {
+              showToast(t('messages.openConversationFailed'));
+            } finally {
+              setMessageLoading(false);
+            }
           }}
         />
 

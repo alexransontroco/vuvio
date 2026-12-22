@@ -281,6 +281,8 @@ export async function sendMessage(conversationId, text) {
   const trimmed = text.trim();
   if (!trimmed) return null;
 
+  if (convMap.get(conversationId)?.blocked) return null;
+
   if (!currentUid) {
     const now = Date.now();
     const msg = {

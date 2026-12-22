@@ -2,6 +2,7 @@ import { CURRENT_USER_ID, creatorProfiles, ownCreatorProfile } from '../data/cre
 import { lives } from '../data/lives.js';
 import { mapStreams } from '../data/mapStreams.js';
 import { streams, upcomingStreams } from '../data/mockStreams.js';
+import { normalizeLiveCoverUrl } from './liveCoverUrl.js';
 
 const STORAGE_KEY = 'vuvio:ownCreatorProfile';
 const PROFILE_UPDATED_EVENT = 'vuvio:profile-updated';
@@ -36,8 +37,8 @@ export function normalizeProfile(profile = {}) {
     id: profile.id ?? CURRENT_USER_ID,
     displayName,
     name: displayName,
-    avatarUrl: profile.avatarUrl ?? null,
-    coverUrl: profile.coverUrl ?? null,
+    avatarUrl: normalizeLiveCoverUrl(profile.avatarUrl ?? null),
+    coverUrl: normalizeLiveCoverUrl(profile.coverUrl ?? null),
     verified: Boolean(profile.verified ?? profile.isVerified),
     isVerified: Boolean(profile.verified ?? profile.isVerified),
     followersCount: Number(profile.followersCount ?? 0),

@@ -16,7 +16,7 @@ import {
   isDemoAccount,
 } from '../services/authService.js';
 import { analyticsService } from '../services/analytics/analyticsService.ts';
-import { setCurrentAuthUid } from '../services/profileService.js';
+import { normalizeProfile, setCurrentAuthUid } from '../services/profileService.js';
 
 const AuthContext = createContext(null);
 
@@ -99,6 +99,8 @@ export function AuthProvider({ children }) {
           }
         }
       } catch {}
+
+      if (profile) profile = normalizeProfile(profile);
 
       console.log('[Auth] profile loaded for', uid.slice(0, 8), profile ? 'exists' : 'null');
       setUserProfile(profile);

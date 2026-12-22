@@ -1,5 +1,6 @@
 /* Public Vuvio event page */
 .event-page {
+  position: relative;
   min-height: 100dvh;
   overflow-x: clip;
   color: #f3f8ff;
@@ -7,6 +8,22 @@
     radial-gradient(ellipse at 14% 0%, rgba(35, 122, 176, 0.18), transparent 38rem),
     linear-gradient(160deg, #08172b 0%, #0a1d35 48%, #071326 100%);
   font-family: inherit;
+}
+
+.event-page__back {
+  position: absolute;
+  top: calc(86px + env(safe-area-inset-top));
+  left: max(14px, calc((100vw - 1180px) / 2 + 14px));
+  z-index: 8;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(151, 196, 226, 0.18);
+  border-radius: 50%;
+  color: #f3f8ff;
+  background: rgba(5, 16, 30, 0.76);
+  backdrop-filter: blur(14px);
 }
 
 .event-brand {

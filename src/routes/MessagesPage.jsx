@@ -1,7 +1,7 @@
 import { BellOff, Edit3, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   cacheProfile,
   getConversations,
@@ -134,28 +134,54 @@ function NewConversationSheet({ onClose }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [openingId, setOpeningId] = useState(null);
+  const [openError, setOpenError] = useState(false);
   const inputRef = useRef(null);
   const timerRef = useRef(null);
+  const requestIdRef = useRef(0);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   useEffect(() => {
     clearTimeout(timerRef.current);
-    if (!query.trim()) { setResults([]); return; }
+    const trimmed = query.trim();
+    const requestId = ++requestIdRef.current;
+    if (!trimmed) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     timerRef.current = setTimeout(async () => {
-      const found = await searchUsers(query);
-      setResults(found);
-      setLoading(false);
-    }, 280);
-    return () => clearTimeout(timerRef.current);
+      try {
+        const found = await searchUsers(trimmed);
+        if (requestId === requestIdRef.current) setResults(found);
+      } catch {
+        if (requestId === requestIdRef.current) setResults([]);
+      } finally {
+        if (requestId === requestIdRef.current) setLoading(false);
+      }
+    }, 240);
+    return () => {
+      clearTimeout(timerRef.current);
+      requestIdRef.current += 1;
+    };
   }, [query]);
 
   const handleSelect = async (user) => {
+    if (openingId) return;
     cacheProfile(user);
-    const conv = await getOrCreateConversation(user.id);
-    onClose();
-    navigate(`/messages/${conv.id}`);
+    setOpenError(false);
+    setOpeningId(user.id);
+    try {
+      const conv = await getOrCreateConversation(user.id);
+      onClose();
+      navigate(`/messages/${conv.id}`);
+    } catch {
+      setOpenError(true);
+    } finally {
+      setOpeningId(null);
+    }
   };
 
   return (
@@ -182,17 +208,28 @@ function NewConversationSheet({ onClose }) {
           ) : null}
         </div>
         <div className="new-conv-results">
+          {openError ? <p className="new-conv-error" role="alert">{t('messages.openConversationFailed')}</p> : null}
           {loading ? (
             <span className="conv-skeleton" style={{ margin: '4px 0' }} />
           ) : results.length > 0 ? (
             results.map((user) => (
-              <button key={user.id} type="button" className="new-conv-user-row" onClick={() => handleSelect(user)}>
-                <img src={user.avatar} alt="" className="new-conv-user-row__avatar" />
-                <span className="new-conv-user-row__info">
-                  <strong>{user.name}</strong>
-                  {user.profession ? <small>{user.profession}</small> : <small>@{user.username}</small>}
-                </span>
-              </button>
+              <div key={user.id} className="new-conv-user-row">
+                <Link to={`/profile/${encodeURIComponent(user.id)}`} className="new-conv-user-row__profile" onClick={onClose}>
+                  <img src={user.avatar} alt="" className="new-conv-user-row__avatar" />
+                  <span className="new-conv-user-row__info">
+                    <strong>{user.name}</strong>
+                    {user.profession ? <small>{user.profession}</small> : <small>@{user.username}</small>}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="new-conv-user-row__message"
+                  onClick={() => handleSelect(user)}
+                  disabled={Boolean(openingId)}
+                >
+                  {openingId === user.id ? t('messages.openingConversation') : t('common.sendMessage')}
+                </button>
+              </div>
             ))
           ) : query.trim() ? (
             <p className="new-conv-empty">{t('messages.noUsersFound')}</p>

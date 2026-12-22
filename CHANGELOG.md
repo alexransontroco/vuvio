@@ -6,6 +6,15 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-22 — Corrections C008 : EventPage et profil utilisateur
+
+- EventPage réutilise `SettingsPageHeader` pour revenir à la page d’origine, avec Profil en secours; le retour ne déclenche jamais l’annulation de l’événement. Les flèches existantes de `/creator-guide` et `/creators` restent en place.
+- Corrigé l’affichage des photos de profil : les URL Storage Emulator sont normalisées par le proxy local déjà utilisé par les couvertures. Les URL de production restent inchangées. Uploads avec progression, aperçu immédiat, remplacement et suppression; les nouvelles images utilisent des chemins uniques, et Firestore conserve les anciennes URL si l’upload ou l’enregistrement échoue.
+- Profession/activité facultative; champs, langues, catégories (y compris les anciennes valeurs), playlists Spotify et liens regroupés dans une édition mobile plus compacte, avec catégories et libellés FR/EN réutilisant les référentiels existants.
+- Masquage de BottomNav pendant l’édition, en-tête Enregistrer fixe et marges de scroll adaptées au clavier. Ajout d’un avatar Vuvio de secours et d’un diagnostic console en cas d’image cassée.
+- Tests ciblés : 14/14 réussis sous Node 22.23.3; build Vite réussi sous Node 20.20.2. Node 20 échoue avant le lancement de Vitest avec `ERR_REQUIRE_ESM` dans `html-encoding-sniffer` / `@exodus/bytes`. Pas de validation physique iPhone dans cette session.
+- Mobile Performance : `fix/mobile-performance-navigation` reste ancêtre de `dev` (`28a8bcdc`); aucun commit propre à cette branche n’attend d’intégration. Start a Live P0.b est déjà intégré. Les différences des branches onboarding/landing et Live Recap ont été vérifiées et restent hors scope de ce checkpoint.
+
 ## 2026-12-22 — Navigation publique Creator et préférence de langue
 
 - Les pages `/creator-guide` et `/creators` réutilisent le bouton de retour de `SettingsPageHeader`. Il retourne à l’entrée précédente et revient au Profil quand la page est ouverte directement.
