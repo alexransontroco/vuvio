@@ -1,5 +1,4 @@
-// Practical steps backed by interfaces in this worktree. Conditional features are
-// described as such; scheduled-event social posters are intentionally omitted.
+// Practical steps backed by the current interfaces in this worktree.
 export const CHAPTERS = {
   fr: [
     {
@@ -18,15 +17,15 @@ export const CHAPTERS = {
     {
       id: 'programmer', title: 'Programmer un Live',
       body: 'Depuis votre profil, choisissez « Programmer un live ». Le formulaire crée un événement public avec une date et une page que les spectateurs peuvent consulter.',
-      steps: ['Saisissez un titre et une date à plus de cinq minutes.', 'Choisissez la catégorie, l’environnement et la visibilité publique.', 'Ajoutez, si besoin, une description, une ville et une durée estimée.', 'Enregistrez puis vérifiez l’événement depuis votre profil.'],
-      tip: 'La couverture se renseigne actuellement par URL ; l’import direct depuis le téléphone n’est pas encore présent dans ce formulaire.',
-      screenshot: ['schedule', 'config'],
+      steps: ['Saisissez un titre et une date à plus de cinq minutes.', 'Choisissez la catégorie, l’environnement et la visibilité publique.', 'Ajoutez, si besoin, une description, une ville et une durée estimée.', 'Choisissez une couverture dans la galerie ou prenez une photo, puis prévisualisez-la.', 'Enregistrez puis vérifiez l’événement depuis votre profil.'],
+      tip: 'Vous pouvez remplacer ou supprimer la couverture avant l’enregistrement.',
+      screenshot: 'schedule',
     },
     {
       id: 'partager', title: 'Configurer et partager l’événement',
       body: 'La page événement affiche le titre, la date, la durée et les inscriptions. Le bouton « Partager » utilise le menu de partage du téléphone ou copie le lien quand ce menu n’est pas disponible. Pour un pilote connecté, le lien inclut sa référence personnelle.',
       steps: ['Ouvrez la page de votre événement.', 'Vérifiez les informations visibles par les spectateurs.', 'Appuyez sur « Partager » et transmettez le lien à votre communauté.'],
-      tip: 'Les affiches Facebook, Instagram et Stories de l’événement sont encore en cours d’intégration ; préparez pour l’instant vos publications à partir du lien.',
+      tip: 'La feuille de partage propose les liens et les formats d’affiche sociale disponibles. Les liens pilotes conservent leur référence personnelle.',
       screenshot: 'event',
     },
     {
@@ -78,15 +77,15 @@ export const CHAPTERS = {
     {
       id: 'schedule', title: 'Schedule a live',
       body: 'From your profile, choose “Schedule a live”. The form creates a public event with a date and a page viewers can open.',
-      steps: ['Enter a title and a date at least five minutes ahead.', 'Choose a category, environment and public visibility.', 'Optionally add a description, city and estimated duration.', 'Save, then check the event from your profile.'],
-      tip: 'The cover currently takes an image URL; direct upload from the phone is not yet available in this form.',
-      screenshot: ['schedule', 'config'],
+      steps: ['Enter a title and a date at least five minutes ahead.', 'Choose a category, environment and public visibility.', 'Optionally add a description, city and estimated duration.', 'Choose a cover from your library or take a photo, then preview it.', 'Save, then check the event from your profile.'],
+      tip: 'You can replace or remove the cover before saving.',
+      screenshot: 'schedule',
     },
     {
       id: 'share', title: 'Check and share your event',
       body: 'The event page shows the title, date, duration and registration form. “Share” opens your phone’s sharing menu or copies the link when that menu is unavailable. For a signed-in pilot, the link includes their personal reference.',
       steps: ['Open your event page.', 'Check the information shown to viewers.', 'Tap “Share” and send the link to your community.'],
-      tip: 'Facebook, Instagram and Story event posters are still being integrated; use the event link in your posts for now.',
+      tip: 'The share sheet offers event links and available social poster formats. Pilot links retain their personal referral reference.',
       screenshot: 'event',
     },
     {

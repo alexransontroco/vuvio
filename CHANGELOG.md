@@ -6,6 +6,17 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-22 — Restauration du Creator Guide après P1.a
+
+**Source** : `feat/creator-pilot-program` — guide illustré validé au commit `c9fff8b1`; branche courante `53407a7b`.
+
+- Restauré les 11 PNG référencés sous `public/assets/creator-guide/`; les fichiers du guide, chapitres FR/EN et CSS responsive correspondaient déjà à la source.
+- Mis à jour les consignes de couverture et de partage pour les fonctionnalités P1.a. La capture `event-config-mobile.png`, qui montre l’ancien champ URL, reste conservée mais n’est plus affichée dans le chapitre de programmation.
+- Vérifié les autres écarts Creator Pilot; les variantes locales ciblant d’anciens chemins Functions/projets et l’écriture directe du feedback ont été conservées de côté pour préserver les contrats et protections C008.
+- Vérification des assets locaux réussie; build frontend réussi. Le worktree source Creator Pilot et son screenshot non commité restent intacts.
+
+---
+
 ## 2026-12-22 — Clôture de la recette P1.a
 
 **Branche** : `dev` — checkpoint local après `14bc7c8d`
