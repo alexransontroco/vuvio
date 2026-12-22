@@ -33,7 +33,7 @@ function buildForm(profile) {
   };
 }
 
-function EditProfileHeader({ canSave, saving, onBack, onSave }) {
+function EditProfileHeader({ canSave, saving, status, onBack, onSave }) {
   const { t } = useTranslation();
   return (
     <header className="edit-profile-header">
@@ -44,6 +44,7 @@ function EditProfileHeader({ canSave, saving, onBack, onSave }) {
       <button type="button" className="edit-profile-header__save" disabled={!canSave || saving} onClick={onSave}>
         {saving ? t('common.saving') : t('common.save')}
       </button>
+      {status ? <p className="edit-profile-header__status" role="alert">{status}</p> : null}
     </header>
   );
 }
@@ -554,6 +555,7 @@ export default function EditProfilePage() {
       setToast(t('editProfile.saved'));
       window.setTimeout(() => navigate('/profile'), 450);
     } catch (err) {
+      console.error('[EditProfile] Save failed', { code: err?.code, message: err?.message });
       setSaveError(err?.code?.startsWith('storage/') ? t('editProfile.uploadFailed') : t('editProfile.saveFailed'));
     } finally {
       setSaving(false);
@@ -562,36 +564,39 @@ export default function EditProfilePage() {
 
   if (profileLoading) {
     return (
-      <section className="screen-scroll edit-profile-screen" aria-label={t('profile.editProfile')}>
+      <div className="edit-profile-layout" aria-label={t('profile.editProfile')}>
         <EditProfileHeader canSave={false} saving={true} onBack={() => navigate('/profile')} onSave={() => {}} />
-        <div className="edit-profile-loading">{t('editProfile.loading')}</div>
-      </section>
+        <section className="screen-scroll edit-profile-screen">
+          <div className="edit-profile-loading">{t('editProfile.loading')}</div>
+        </section>
+      </div>
     );
   }
 
   return (
-    <section className="screen-scroll edit-profile-screen" aria-label={t('profile.editProfile')}>
-      <EditProfileHeader canSave={canSave} saving={saving} onBack={back} onSave={save} />
-      <ProfileImagesEditor form={form} onImageChange={handleImageChange} onError={setImageError} progress={uploadProgress} saving={saving} />
-      {imageError ? <p className="edit-profile-error">{imageError}</p> : null}
-      {saveError ? <p className="edit-profile-error" role="alert">{saveError}</p> : null}
+    <div className="edit-profile-layout" aria-label={t('profile.editProfile')}>
+      <EditProfileHeader canSave={canSave} saving={saving} status={saveError} onBack={back} onSave={save} />
+      <section className="screen-scroll edit-profile-screen">
+        <ProfileImagesEditor form={form} onImageChange={handleImageChange} onError={setImageError} progress={uploadProgress} saving={saving} />
+        {imageError ? <p className="edit-profile-error">{imageError}</p> : null}
 
-      <section className="edit-form-section">
-        <h2>{t('editProfile.publicInformation')}</h2>
-        <Field id="display-name" label={t('editProfile.displayName')} value={form.displayName} onChange={(value) => update('displayName', value)} error={errors.displayName} required placeholder={t('editProfile.displayNamePlaceholder')} />
-        <Field id="profession" label={t('editProfile.profession')} value={form.profession} onChange={(value) => update('profession', value)} optional placeholder={t('editProfile.professionPlaceholder')} />
-        <Field id="city" label={t('editProfile.city')} value={form.city} onChange={(value) => update('city', value)} optional placeholder={t('editProfile.cityPlaceholder')} />
-        <Field id="country" label={t('editProfile.country')} value={form.country} onChange={(value) => update('country', value)} optional placeholder={t('editProfile.countryPlaceholder')} />
-        <Field id="bio" label={t('editProfile.bio')} value={form.bio} onChange={(value) => update('bio', value)} maxLength={160} multiline optional placeholder={t('editProfile.bioPlaceholder')} />
+        <section className="edit-form-section">
+          <h2>{t('editProfile.publicInformation')}</h2>
+          <Field id="display-name" label={t('editProfile.displayName')} value={form.displayName} onChange={(value) => update('displayName', value)} error={errors.displayName} required placeholder={t('editProfile.displayNamePlaceholder')} />
+          <Field id="profession" label={t('editProfile.profession')} value={form.profession} onChange={(value) => update('profession', value)} optional placeholder={t('editProfile.professionPlaceholder')} />
+          <Field id="city" label={t('editProfile.city')} value={form.city} onChange={(value) => update('city', value)} optional placeholder={t('editProfile.cityPlaceholder')} />
+          <Field id="country" label={t('editProfile.country')} value={form.country} onChange={(value) => update('country', value)} optional placeholder={t('editProfile.countryPlaceholder')} />
+          <Field id="bio" label={t('editProfile.bio')} value={form.bio} onChange={(value) => update('bio', value)} maxLength={160} multiline optional placeholder={t('editProfile.bioPlaceholder')} />
+        </section>
+
+        <ChipSelector title={t('editProfile.spokenLanguages')} options={languageOptionValues} value={form.languages} onChange={(value) => update('languages', value)} labelFor={(key) => t(`editProfile.languages.${key}`, key)} countLabel={t('editProfile.selectedCount', { count: form.languages.length })} />
+        <ChipSelector title={t('editProfile.categories')} options={categoryOptions} value={form.categories} onChange={(value) => update('categories', value)} labelFor={(key, fallback) => t(`onboarding.categories.${key}`, t(`editProfile.legacyCategories.${key}`, fallback))} countLabel={t('editProfile.selectedCount', { count: form.categories.length })} showCategoryStyle />
+        <PlaylistsEditor playlists={form.playlists} onChange={(value) => update('playlists', value)} />
+        <SocialLinksFields form={form} update={update} errors={errors} />
+
+        {showConfirm ? <UnsavedChangesDialog onCancel={() => setShowConfirm(false)} onDiscard={() => navigate('/profile')} /> : null}
+        {toast ? <div className="profile-toast" role="status">{toast}</div> : null}
       </section>
-
-      <ChipSelector title={t('editProfile.spokenLanguages')} options={languageOptionValues} value={form.languages} onChange={(value) => update('languages', value)} labelFor={(key) => t(`editProfile.languages.${key}`, key)} countLabel={t('editProfile.selectedCount', { count: form.languages.length })} />
-      <ChipSelector title={t('editProfile.categories')} options={categoryOptions} value={form.categories} onChange={(value) => update('categories', value)} labelFor={(key, fallback) => t(`onboarding.categories.${key}`, t(`editProfile.legacyCategories.${key}`, fallback))} countLabel={t('editProfile.selectedCount', { count: form.categories.length })} showCategoryStyle />
-      <PlaylistsEditor playlists={form.playlists} onChange={(value) => update('playlists', value)} />
-      <SocialLinksFields form={form} update={update} errors={errors} />
-
-      {showConfirm ? <UnsavedChangesDialog onCancel={() => setShowConfirm(false)} onDiscard={() => navigate('/profile')} /> : null}
-      {toast ? <div className="profile-toast" role="status">{toast}</div> : null}
-    </section>
+    </div>
   );
 }
