@@ -3,7 +3,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import BrandMark from '../components/BrandMark.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -382,7 +382,7 @@ export default function OnboardingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, userProfile, updateProfile, refreshUserProfile } = useAuth();
+  const { user, userProfile, authLoading, profileLoading, updateProfile, refreshUserProfile } = useAuth();
   const returnTo = location.state?.returnTo || '/watch';
 
   const [step,               setStep]               = useState(1);
@@ -412,6 +412,9 @@ export default function OnboardingPage() {
 
   const addCustom = (item) => setCustomItems((prev) => [item, ...prev]);
   const removeCustom = (id) => setCustomItems((prev) => prev.filter((i) => i.id !== id));
+
+  if (authLoading) return null;
+  if (!profileLoading && userProfile?.onboardingCompleted === true) return <Navigate to="/watch" replace />;
 
   const handleSelectAvatar = async (e) => {
     const file = e.target.files?.[0];

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronLeft } from 'lucide-react';
@@ -30,7 +30,7 @@ export default function OnboardingShell() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, userProfile, updateProfile, refreshUserProfile } = useAuth();
+  const { user, userProfile, authLoading, profileLoading, updateProfile, refreshUserProfile } = useAuth();
   const returnTo = location.state?.returnTo || '/watch';
 
   const {
@@ -171,6 +171,10 @@ export default function OnboardingShell() {
 
   const onFinish = () => persistAndExit({ full: true });
   const onSkip = () => persistAndExit({ full: false });
+
+  if (authLoading) return null;
+  if (!user) return <Navigate to="/login" state={{ returnTo: '/experimental/onboarding' }} replace />;
+  if (!profileLoading && userProfile?.onboardingCompleted === true) return <Navigate to="/watch" replace />;
 
   // Per-step CTA label + handler.
   let ctaLabel;

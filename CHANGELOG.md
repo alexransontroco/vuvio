@@ -6,6 +6,14 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-22 — Onboarding validé et préparation Landing / Live Recap
+
+- Récupérés de `e4d3cd1b` les garde-fous de `/onboarding` et `/experimental/onboarding` : attente de l’état Auth/Profil, renvoi des visiteurs vers la connexion pour la route expérimentale, et sortie vers Watch si l’onboarding est déjà terminé. La réconciliation d’inscription Event et l’attribution Creator Pilot existantes restent intactes.
+- Tests ciblés OnboardingShell : 4 réussis; build frontend réussi. Aucun asset, dépendance ou champ Firestore ajouté pour ce correctif.
+- Landing (`release/landing-page-20261217`, head `50252b86`) est préparée comme une intégration ciblée de `LandingPage.jsx`, `landing.css` et ses assets. La route `/` existe déjà; il faudra adapter le choix de langue automatique pour respecter la préférence navigateur C008. Ne pas reprendre son `prebuild` / `check-build-env.mjs` ni le pin MapLibre, sans rapport avec le contenu Landing et susceptibles de bloquer la recette locale. Le formulaire dépend de Turnstile et de `/api/waitlist`; une recette devra rester sur les émulateurs et confirmer que l’email Resend est neutralisé.
+- Live Recap (`102192b4`) reste à préparer : retrait du fallback `liveRecapMock` et erreur dédiée, sans dépendance ni asset. Avant intégration, ajouter un état de chargement (sinon `recap === null` est dereferencé par `activeHighlight` avant le rendu d’erreur), distinguer document absent / lecture échouée, inclure l’ID route dans les données Firestore et traduire les états FR/EN. Garder `activeLives` disponible au backend replay et préserver le lifecycle de fin déjà validé.
+- Landing et Live Recap ne sont pas intégrés dans ce checkpoint. P1.b reste en attente d’autorisation.
+
 ## 2026-12-22 — Corrections C008 : EventPage et profil utilisateur
 
 - EventPage réutilise `SettingsPageHeader` pour revenir à la page d’origine, avec Profil en secours; le retour ne déclenche jamais l’annulation de l’événement. Les flèches existantes de `/creator-guide` et `/creators` restent en place.

@@ -3,15 +3,17 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { navigate, updateProfile, refreshUserProfile } = vi.hoisted(() => ({
+const { navigate, updateProfile, refreshUserProfile, authState } = vi.hoisted(() => ({
   navigate: vi.fn(),
   updateProfile: vi.fn(),
   refreshUserProfile: vi.fn(),
+  authState: { user: { uid: 'new-local-user' }, userProfile: null, authLoading: false, profileLoading: false },
 }));
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => navigate,
   useLocation: () => ({ state: { returnTo: '/watch' } }),
+  Navigate: ({ to, state, replace }) => { navigate(to, { state, replace }); return null; },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
 vi.mock('framer-motion', async () => {
@@ -22,7 +24,7 @@ vi.mock('framer-motion', async () => {
   };
 });
 vi.mock('../../../context/AuthContext.jsx', () => ({
-  useAuth: () => ({ user: { uid: 'new-local-user' }, userProfile: null, updateProfile, refreshUserProfile }),
+  useAuth: () => ({ ...authState, updateProfile, refreshUserProfile }),
 }));
 vi.mock('../useOnboardingDraft.js', () => ({
   useOnboardingDraft: () => ({
@@ -51,6 +53,7 @@ describe('OnboardingShell', () => {
     navigate.mockClear();
     updateProfile.mockReset().mockResolvedValue(undefined);
     refreshUserProfile.mockReset().mockResolvedValue(undefined);
+    Object.assign(authState, { user: { uid: 'new-local-user' }, userProfile: null, authLoading: false, profileLoading: false });
   });
 
   it('persists completion before leaving in local development', async () => {
@@ -61,5 +64,26 @@ describe('OnboardingShell', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ onboardingCompleted: true }));
     expect(refreshUserProfile).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledWith('/watch', { replace: true });
+  });
+
+  it('waits for Auth before rendering onboarding', () => {
+    authState.authLoading = true;
+    const { container } = render(<OnboardingShell />);
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('redirects guests to login and retains the onboarding return path', () => {
+    authState.user = null;
+    render(<OnboardingShell />);
+
+    expect(navigate).toHaveBeenCalledWith('/login', { state: { returnTo: '/experimental/onboarding' }, replace: true });
+  });
+
+  it('redirects accounts that already completed onboarding to Watch', () => {
+    authState.userProfile = { onboardingCompleted: true };
+    render(<OnboardingShell />);
+
+    expect(navigate).toHaveBeenCalledWith('/watch', { state: undefined, replace: true });
   });
 });
