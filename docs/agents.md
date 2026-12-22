@@ -188,3 +188,17 @@ La recette manuelle P1.a est déclarée satisfaisante. Le checkpoint Git local r
 **Emails** : Resend reste neutralisé dans les émulateurs C008. La génération de confirmation, la confirmation, l’annulation et l’attribution ont été validées localement. La réception réelle des emails reste à valider séparément, sans activer Resend en production pendant la recette.
 
 **Suite** : voir `docs/ops/P1-B-RECETTE-PLAN.md`. P1.b est préparé, pas autorisé à démarrer.
+
+## Compatibilité C037 Guest Access — 2026-12-22
+
+Source annoncée : `~/Desktop/vuvio-guest-access`, branche `feat/guest-access`, commit `f891e55aba9801ab53cd98160eb89c68a83575a8`. Le registre AI Operations la marque READY FOR INTEGRATION. Le fichier `C037-guest-access.md` n’était pas présent dans le worktree lors de la vérification; l’analyse s’appuie sur le commit et les sources.
+
+**Ordre recommandé** : après clôture P1.b. C037 n’a pas de dépendance à la diffusion, au démarrage ou au replay. L’intégrer avant P1.b ajouterait des changements partagés de navigation et de routes à la recette Live Lifecycle.
+
+**Port ciblé à préserver** : `ProfileAccessRoute` et `GuestProfilePage`; rendre `/profile` invité et `/settings` public; ajouter le comportement invité BottomNav; fusionner les clés FR/EN et les styles sans remplacer les changements de `dev`.
+
+**Surfaces partagées** : `App.jsx`, `BottomNav.jsx`, `SettingsPage.jsx`, traductions, `profile.css`. C037 ne modifie pas `AuthContext`, `ProtectedRoute`, `ProfilePage` ni `EventPage`; garder les versions C008 récentes et valider leur raccordement après le port.
+
+**Sécurité et attribution** : remplacer le test C037 `import.meta.env.DEV`/`isAdminEmail` pour l’affichage Admin par `canAccessAdminFeatures(user)` de C008. Garder les guards directs Admin. Ne pas protéger `/event/:streamId`; préserver `?ref=warren` jusqu’à `registerForEvent`, la validation serveur du propriétaire pilote et l’inscription anonyme.
+
+P1.b est indépendante et reste en attente d’autorisation. C037 n’a pas été fusionné ni porté.

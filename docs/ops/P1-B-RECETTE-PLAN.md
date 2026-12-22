@@ -2,6 +2,8 @@
 
 Statut : préparé, en attente d’autorisation explicite. Aucun live Cloudflare de test ne doit être créé avant cette autorisation et la confirmation de l’environnement de test permis.
 
+C037 Guest Access n’est pas une dépendance de P1.b. Ordre recommandé : clôturer P1.b sur le baseline P1.a, puis intégrer C037 sélectivement après autorisation. La convergence C037 devra préserver les routes publiques Event et `?ref=`, ainsi que les protections Admin de C008.
+
 ## Préparation
 
 1. Réutiliser la configuration C008 et les comptes de recette existants. Ne pas réinitialiser Auth, Firestore ou Storage.
