@@ -31,6 +31,19 @@
   text-decoration: none;
   letter-spacing: -0.01em;
 }
+.cpg-nav-start { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cpg-nav-back {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--vuvio-border);
+  border-radius: 50%;
+  background: rgba(7, 16, 28, 0.48);
+  color: var(--vuvio-text-primary);
+  cursor: pointer;
+}
 .cpg-nav-logo img { width: 20px; height: 20px; object-fit: contain; }
 
 .cpg-nav-title {

@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import SettingsPageHeader from '../components/SettingsPageHeader.jsx';
 import { submitCreatorApplication } from '../services/creatorPilotService.js';
 import '../styles/pages/creator-pilot-recruitment.css';
 
@@ -311,10 +312,13 @@ export default function CreatorPilotRecruitmentPage() {
     <div className="cpr-root">
       {/* Nav */}
       <nav className="cpr-nav" role="navigation">
-        <a href="/" className="cpr-nav-logo" aria-label="Vuvio">
+        <div className="cpr-nav-start">
+          <SettingsPageHeader variant="button" fallbackTo="/profile" className="cpr-nav-back" />
+          <a href="/" className="cpr-nav-logo" aria-label="Vuvio">
           <img src="/assets/logo/vuvio-logo.png" alt="Vuvio" width="28" height="28" />
           <span>Vuvio</span>
-        </a>
+          </a>
+        </div>
         <div className="cpr-nav-actions">
           <button className="cpr-lang-toggle" onClick={toggleLang} aria-label={`Switch to ${t.langToggle}`}>
             {t.langToggle}

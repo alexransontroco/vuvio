@@ -636,8 +636,9 @@
   },
   "creatorPilot": {
     "program": "Creator Pilot Program",
+    "becomeCreator": "Become a Creator",
     "discoverProgram": "Discover the program and apply",
-    "guide": "Creator guide",
+    "guide": "Creator Guide",
     "guideSubtitle": "Tips to prepare your lives"
   },
   "settings": {

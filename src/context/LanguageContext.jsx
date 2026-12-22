@@ -1,8 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import i18n from '../i18n/index.js';
-
-const STORAGE_KEY = 'vuvio-language';
-const AUTO_KEY = 'vuvio-language-auto';
+import { getInitialLanguage, getLanguageMode, persistLanguagePreference } from '../i18n/languagePreference.js';
 
 const LanguageContext = createContext({
   language: 'en',
@@ -10,34 +8,12 @@ const LanguageContext = createContext({
   setLanguage: () => {},
 });
 
-function detectBrowserLanguage() {
-  const nav = typeof navigator !== 'undefined'
-    ? (navigator.language || (navigator.languages && navigator.languages[0]))
-    : 'en';
-  return String(nav || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en';
-}
-
 export function LanguageProvider({ children }) {
-  const [mode, setMode] = useState(() => {
-    if (typeof window === 'undefined') return 'auto';
-    const stored = window.localStorage.getItem(AUTO_KEY);
-    if (stored === 'manual') return 'manual';
-    return 'auto';
-  });
-
-  const [language, setLanguageState] = useState(() => {
-    if (typeof window === 'undefined') return 'en';
-    const manual = window.localStorage.getItem(STORAGE_KEY);
-    if (manual === 'fr' || manual === 'en') {
-      if (window.localStorage.getItem(AUTO_KEY) === 'manual') return manual;
-    }
-    return detectBrowserLanguage();
-  });
+  const [mode, setMode] = useState(() => getLanguageMode());
+  const [language, setLanguageState] = useState(() => getInitialLanguage());
 
   useEffect(() => {
-    if (i18n.language !== language) {
-      i18n.changeLanguage(language);
-    }
+    if (i18n.language !== language) void i18n.changeLanguage(language);
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('lang', language);
     }
@@ -46,18 +22,17 @@ export function LanguageProvider({ children }) {
   const setLanguage = useCallback((next) => {
     if (next === 'auto') {
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem(AUTO_KEY, 'auto');
-        window.localStorage.removeItem(STORAGE_KEY);
+        persistLanguagePreference('auto');
       }
       setMode('auto');
-      setLanguageState(detectBrowserLanguage());
+      setLanguageState(getInitialLanguage(null));
       return;
     }
     const safe = next === 'fr' ? 'fr' : 'en';
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(AUTO_KEY, 'manual');
-      window.localStorage.setItem(STORAGE_KEY, safe);
+      persistLanguagePreference(safe);
     }
+    void i18n.changeLanguage(safe);
     setMode('manual');
     setLanguageState(safe);
   }, []);

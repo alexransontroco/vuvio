@@ -336,7 +336,8 @@
     "messagePrefill": "Bonjour, je viens de voir ton live « {{description}} »."
   },
   "creatorPilot": {
-    "program": "Programme Créateurs Pilotes",
+    "program": "Programme des créateurs pilotes",
+    "becomeCreator": "Devenir créateur",
     "discoverProgram": "Découvrir le programme et candidater",
     "guide": "Guide du créateur",
     "guideSubtitle": "Conseils pour préparer vos lives"

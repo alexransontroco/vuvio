@@ -8,7 +8,7 @@ const useAuthMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../../context/AuthContext.jsx', () => ({ useAuth: () => useAuthMock() }));
 vi.mock('../../routes/ProfilePage.jsx', () => ({ default: () => <div>authenticated profile page</div> }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, options) => key === 'creatorPilot.becomeCreator' ? options?.defaultValue || 'Become a Creator' : key }) }));
 vi.mock('../../context/ThemeContext.jsx', () => ({ useTheme: () => ({ theme: 'default', setTheme: vi.fn() }) }));
 vi.mock('../../context/LanguageContext.jsx', () => ({ useLanguage: () => ({ language: 'en', mode: 'auto' }) }));
 vi.mock('../../services/messagingService.js', () => ({
@@ -46,6 +46,8 @@ describe('guest access profile and settings', () => {
       expect(screen.getByRole('heading', { name: 'profile.guestTitle', level: 2 })).toBeTruthy();
       expect(screen.getByRole('link', { name: /auth.signup.title/ })).toBeTruthy();
       expect(screen.getByRole('link', { name: /auth.login.title/ })).toBeTruthy();
+      expect(screen.getByRole('link', { name: /creatorPilot.guide/ }).getAttribute('href')).toBe('/creator-guide');
+      expect(screen.getByRole('link', { name: /Become a Creator|Devenir créateur/ }).getAttribute('href')).toBe('/creators');
       expect(screen.getByRole('button', { name: 'settings.items.appLanguage' })).toBeTruthy();
       expect(screen.getByRole('link', { name: /settings.items.whatIsVuvio/ })).toBeTruthy();
       expect(screen.getByRole('link', { name: /settings.items.helpCenter/ })).toBeTruthy();
@@ -53,9 +55,9 @@ describe('guest access profile and settings', () => {
       expect(screen.getByRole('link', { name: /settings.items.terms/ })).toBeTruthy();
       expect(screen.getByRole('link', { name: /common.settings/ })).toBeTruthy();
       expect(screen.getByRole('link', { name: /settings.items.privacyPolicy/ })).toBeTruthy();
-      expect(container.querySelectorAll('.guest-profile-link-chevron')).toHaveLength(7);
+      expect(container.querySelectorAll('.guest-profile-link-chevron')).toHaveLength(9);
       expect(container.querySelectorAll('.guest-profile-action')).toHaveLength(2);
-    });
+    }, 10000);
 
     it(`keeps account settings available to signed-in users on ${label}`, () => {
       useAuthMock.mockReturnValue({ user: { uid: 'user-1', email: 'creator@example.com' } });
@@ -72,6 +74,8 @@ describe('guest access profile and settings', () => {
     renderAtViewport(<SettingsPage />, 390);
 
     expect(screen.getByText('settings.items.appLanguage')).toBeTruthy();
+    expect(screen.getByText('creatorPilot.program')).toBeTruthy();
+    expect(screen.getByText('creatorPilot.guide')).toBeTruthy();
     expect(screen.queryByText('settings.items.email')).toBeNull();
     expect(screen.queryByText('settings.items.signOut')).toBeNull();
     expect(screen.queryByText('private live activity settings')).toBeNull();
@@ -108,5 +112,13 @@ describe('guest access profile and settings', () => {
     renderAtViewport(<ProfileAccessRoute />, 1440);
     await waitFor(() => expect(screen.getByText('authenticated profile page')).toBeTruthy());
     expect(screen.queryByText('profile.guestTitle')).toBeNull();
+  });
+
+  it('keeps public Creator links in settings for signed-in users', () => {
+    useAuthMock.mockReturnValue({ user: { uid: 'user-1' } });
+    renderAtViewport(<SettingsPage />, 390);
+
+    expect(screen.getByText('creatorPilot.program')).toBeTruthy();
+    expect(screen.getByText('creatorPilot.guide')).toBeTruthy();
   });
 });

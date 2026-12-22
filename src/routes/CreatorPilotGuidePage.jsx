@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import SettingsPageHeader from '../components/SettingsPageHeader.jsx';
 import { CHAPTERS } from '../data/creatorPilotGuideChapters.js';
 import { usePilotStatus } from '../hooks/usePilotStatus.js';
 import '../styles/pages/creator-pilot-guide.css';
@@ -229,10 +230,13 @@ export default function CreatorPilotGuidePage() {
     <div className="cpg-root">
       {/* Nav */}
       <nav className="cpg-nav" role="navigation" aria-label="Guide navigation">
-        <a href="/" className="cpg-nav-logo" aria-label="Vuvio">
+        <div className="cpg-nav-start">
+          <SettingsPageHeader variant="button" fallbackTo="/profile" className="cpg-nav-back" />
+          <a href="/" className="cpg-nav-logo" aria-label="Vuvio">
           <img src="/assets/logo/vuvio-logo.png" alt="Vuvio" width="22" height="22" />
           <span>Vuvio</span>
-        </a>
+          </a>
+        </div>
         <span className="cpg-nav-title">{t.badge}</span>
         <button className="cpg-lang" onClick={() => setLang(l => {
           const next = l === 'fr' ? 'en' : 'fr';

@@ -31,6 +31,19 @@
   color: var(--vuvio-text-primary);
   text-decoration: none;
 }
+.cpr-nav-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cpr-nav-back {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--vuvio-border);
+  border-radius: 50%;
+  background: rgba(7, 16, 28, 0.48);
+  color: var(--vuvio-text-primary);
+  cursor: pointer;
+}
 .cpr-nav-logo img {
   width: 24px;
   height: 24px;

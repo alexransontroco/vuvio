@@ -6,6 +6,15 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-22 — Navigation publique Creator et préférence de langue
+
+- Les pages `/creator-guide` et `/creators` réutilisent le bouton de retour de `SettingsPageHeader`. Il retourne à l’entrée précédente et revient au Profil quand la page est ouverte directement.
+- Stabilisé le changement de langue i18n pour les visiteurs et les comptes connectés; la préférence explicite reste enregistrée et le mode automatique reprend la langue du navigateur.
+- Ajouté les liens publics Guide du créateur et Devenir créateur au Profil visiteur; les Réglages gardent le programme et le guide accessibles sans compte.
+- Tests ciblés navigation, Profil/Réglages et langue : 19 tests réussis. Vérification tactile physique non effectuée dans cette session.
+- `fix/mobile-performance-navigation` (`28a8bcdc`) est déjà ancêtre de `dev`; aucun commit unique de cette branche n’est à intégrer. La branche ne change pas séparément les parcours swipe/onglets par rapport à `dev`.
+- État des versions : la landing de release `50252b86` diffère de `dev` dans `LandingPage`, ses styles et trois assets; le head onboarding `e4d3cd1b` diffère dans `OnboardingShell` et son test; Start a Live est déjà raccordé par P0.b (`294708ed`, `28a8bcdc`); la correction Live Recap sans fallback mock (`102192b4`, sur `fix/mvp-stabilization-20261205`) n’est pas dans `dev`. Ces lots sont signalés sans intégration.
+
 ## 2026-12-22 — Restauration du Creator Guide après P1.a
 
 **Source** : `feat/creator-pilot-program` — guide illustré validé au commit `c9fff8b1`; branche courante `53407a7b`.
