@@ -6,13 +6,13 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
-## 2026-12-22 — Onboarding validé et préparation Landing / Live Recap
+## 2026-12-22 — Onboarding validé et convergence Landing ciblée
 
 - Récupérés de `e4d3cd1b` les garde-fous de `/onboarding` et `/experimental/onboarding` : attente de l’état Auth/Profil, renvoi des visiteurs vers la connexion pour la route expérimentale, et sortie vers Watch si l’onboarding est déjà terminé. La réconciliation d’inscription Event et l’attribution Creator Pilot existantes restent intactes.
 - Tests ciblés OnboardingShell : 4 réussis; build frontend réussi. Aucun asset, dépendance ou champ Firestore ajouté pour ce correctif.
-- Landing (`release/landing-page-20261217`, head `50252b86`) est préparée comme une intégration ciblée de `LandingPage.jsx`, `landing.css` et ses assets. La route `/` existe déjà; il faudra adapter le choix de langue automatique pour respecter la préférence navigateur C008. Ne pas reprendre son `prebuild` / `check-build-env.mjs` ni le pin MapLibre, sans rapport avec le contenu Landing et susceptibles de bloquer la recette locale. Le formulaire dépend de Turnstile et de `/api/waitlist`; une recette devra rester sur les émulateurs et confirmer que l’email Resend est neutralisé.
-- Live Recap (`102192b4`) reste à préparer : retrait du fallback `liveRecapMock` et erreur dédiée, sans dépendance ni asset. Avant intégration, ajouter un état de chargement (sinon `recap === null` est dereferencé par `activeHighlight` avant le rendu d’erreur), distinguer document absent / lecture échouée, inclure l’ID route dans les données Firestore et traduire les états FR/EN. Garder `activeLives` disponible au backend replay et préserver le lifecycle de fin déjà validé.
-- Landing et Live Recap ne sont pas intégrés dans ce checkpoint. P1.b reste en attente d’autorisation.
+- Landing a été reprise depuis la version isolée `bf507b2d` (dans `release/landing-page-20261217`; le `50252b86` indiqué est uniquement une correction de garde prebuild). L’intégration est limitée à `LandingPage.jsx`, `landing.css` et aux images du redesign; aucune dépendance, configuration de build ou pin MapLibre n’a été repris. Le sélecteur FR/EN suit `LanguageContext` et sa préférence persistée C008. Le build frontend réussit; aucune inscription de recette n’a été soumise. Turnstile et `/api/waitlist` restent à valider localement avec Resend neutralisé.
+- Le commit `102192b4` concerne l’ancienne `LiveRecapPage.jsx`, tandis que `/live/:liveId/recap` utilise `LiveRecapPageSimple.jsx`. La route active conserve son implémentation Replay MVP; aucune modification de lifecycle ni de `activeLives` n’a été faite. Les défauts de données absentes et de traduction de la page active restent à traiter dans une convergence Replay dédiée avant P1.b.
+- P1.b n’a pas démarré et reste en attente d’autorisation.
 
 ## 2026-12-22 — Corrections C008 : EventPage et profil utilisateur
 
