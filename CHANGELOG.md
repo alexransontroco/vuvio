@@ -17,7 +17,7 @@ Historique des sessions de travail, du plus récent au plus ancien.
 - Confirmation d’inscription, annulation et attribution validées sur les émulateurs C008; liens de confirmation/redirection locaux fixés pour rester sur l’origine Mac/LAN.
 - La recette manuelle P1.a a été déclarée satisfaisante par l’utilisateur. Les diffusions Cloudflare, la réception email réelle, la fin de live, le replay et la Live Recap restent dans le périmètre P1.b.
 - Resend reste désactivé dans les émulateurs. Aucun email réel n’a été envoyé ni reçu pendant cette recette.
-- C037 Guest Access (`f891e55a`) est prêt pour une intégration ciblée après P1.b; il n’a pas de dépendance Lifecycle. Voir l’analyse de compatibilité dans `docs/agents.md`.
+- C037 Guest Access (`f891e55a`) a été intégré localement dans `dev` après GO utilisateur (`32ec06db`). Le Lifecycle P1.b n’a pas démarré; les protections Admin, l’accès Creator Pilots et l’inscription Event anonyme avec `ref=warren` ont été préservés.
 
 Le plan P1.b est dans `docs/ops/P1-B-RECETTE-PLAN.md`. Ne pas démarrer P1.b sans autorisation explicite.
 

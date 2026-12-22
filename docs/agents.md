@@ -189,16 +189,16 @@ La recette manuelle P1.a est déclarée satisfaisante. Le checkpoint Git local r
 
 **Suite** : voir `docs/ops/P1-B-RECETTE-PLAN.md`. P1.b est préparé, pas autorisé à démarrer.
 
-## Compatibilité C037 Guest Access — 2026-12-22
+## C037 Guest Access — intégré localement le 2026-12-22
 
-Source annoncée : `~/Desktop/vuvio-guest-access`, branche `feat/guest-access`, commit `f891e55aba9801ab53cd98160eb89c68a83575a8`. Le registre AI Operations la marque READY FOR INTEGRATION. Le fichier `C037-guest-access.md` n’était pas présent dans le worktree lors de la vérification; l’analyse s’appuie sur le commit et les sources.
+Source : `~/Desktop/vuvio-guest-access`, branche `feat/guest-access`, commit `f891e55aba9801ab53cd98160eb89c68a83575a8`, repris dans `dev` par `32ec06db` après GO utilisateur. Le fichier annoncé `C037-guest-access.md` n’était pas présent dans le worktree; l’intégration s’appuie sur le commit et ses sources.
 
-**Ordre recommandé** : après clôture P1.b. C037 n’a pas de dépendance à la diffusion, au démarrage ou au replay. L’intégrer avant P1.b ajouterait des changements partagés de navigation et de routes à la recette Live Lifecycle.
+**Ordre retenu** : avant P1.b, après GO explicite. C037 n’a pas de dépendance à la diffusion, au démarrage ou au replay. P1.b reste préparé et n’a pas démarré.
 
-**Port ciblé à préserver** : `ProfileAccessRoute` et `GuestProfilePage`; rendre `/profile` invité et `/settings` public; ajouter le comportement invité BottomNav; fusionner les clés FR/EN et les styles sans remplacer les changements de `dev`.
+**Port réalisé** : `ProfileAccessRoute` et `GuestProfilePage`; `/profile` invité et `/settings` public; bouton de création BottomNav renvoyant l’invité vers connexion; clés FR/EN et styles ajoutés sans remplacer les changements P1.a de `dev`.
 
-**Surfaces partagées** : `App.jsx`, `BottomNav.jsx`, `SettingsPage.jsx`, traductions, `profile.css`. C037 ne modifie pas `AuthContext`, `ProtectedRoute`, `ProfilePage` ni `EventPage`; garder les versions C008 récentes et valider leur raccordement après le port.
+**Surfaces partagées** : `App.jsx`, `BottomNav.jsx`, `SettingsPage.jsx`, traductions, `profile.css`. `AuthContext`, `ProtectedRoute`, `ProfilePage` et `EventPage` restent les versions C008. `/profile/edit` et `/settings/privacy` restent protégées.
 
-**Sécurité et attribution** : remplacer le test C037 `import.meta.env.DEV`/`isAdminEmail` pour l’affichage Admin par `canAccessAdminFeatures(user)` de C008. Garder les guards directs Admin. Ne pas protéger `/event/:streamId`; préserver `?ref=warren` jusqu’à `registerForEvent`, la validation serveur du propriétaire pilote et l’inscription anonyme.
+**Sécurité et attribution** : `SettingsPage` conserve `canAccessAdminFeatures(user)` et les guards directs Admin de C008. `/event/:streamId` reste public; `?ref=warren` passe de EventPage à `registerForEvent` et à la validation serveur du pilote propriétaire. Le test API anonyme local a enregistré `creatorRef=warren`, activé le rappel, puis annulé et supprimé l’inscription temporaire.
 
-P1.b est indépendante et reste en attente d’autorisation. C037 n’a pas été fusionné ni porté.
+**Validation intégrée** : 61 tests ciblés sur 11 fichiers et build frontend réussis. La validation visuelle mobile fournie pour le commit C037 précède l’intégration; refaire un smoke test mobile après P1.b ou avant une diffusion plus large.
