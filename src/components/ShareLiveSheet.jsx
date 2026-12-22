@@ -15,7 +15,13 @@ import {
 } from '../services/shareService.js';
 import { canShareFile, createWatermarkedThumbnail } from '../services/shareWatermark.js';
 import { toPublicVuvioUrl } from '../platform/platform.js';
+import { getLiveShareUrl } from '../services/shareService.js';
+import { usePilotStatus } from '../hooks/usePilotStatus.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { getOwnedPilotSlug } from '../services/accountAccess.js';
 import EventPosterSheet from './EventPosterSheet.jsx';
+import LiveCoverImage from './LiveCoverImage.jsx';
+import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
 import '../styles/components/share-live.css';
 
 // ─── Platform icons ───────────────────────────────────────────────────────────
@@ -91,14 +97,14 @@ export function SharePreviewCard({ live, wide = false }) {
   const activity = live?.subcategory ?? live?.job ?? '';
   const location = live?.locationLabel ?? (live?.city ? `${live.city}${live.country ? `, ${live.country}` : ''}` : '');
   const viewers = live?.viewers ?? live?.viewerLabel ?? null;
-  const thumbnail = live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null;
+  const thumbnail = normalizeLiveCoverUrl(live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null);
 
   if (wide) {
     return (
       <div className="sls-preview-card sls-preview-card--wide">
         <div className="sls-preview-card__image">
           {thumbnail ? (
-            <img src={thumbnail} alt={title} loading="lazy" />
+            <LiveCoverImage src={thumbnail} alt={title} fallbackClassName="sls-preview-card__image-fallback" />
           ) : (
             <div className="sls-preview-card__image-fallback" />
           )}
@@ -145,7 +151,7 @@ export function SharePreviewCard({ live, wide = false }) {
     <div className="sls-preview-card">
       <div className="sls-preview-card__thumb">
         {thumbnail ? (
-          <img src={thumbnail} alt={title} loading="lazy" />
+          <LiveCoverImage src={thumbnail} alt={title} fallbackClassName="sls-preview-card__thumb-fallback" />
         ) : (
           <div className="sls-preview-card__thumb-fallback" />
         )}
@@ -248,13 +254,13 @@ function StoryPreview({ live, styleKey = 'minimal', showViewers, showLocation, s
   const title = live?.title ?? live?.description ?? '';
   const activity = live?.subcategory ?? live?.job ?? '';
   const location = live?.locationLabel ?? (live?.city ? `${live.city}${live.country ? `, ${live.country}` : ''}` : '');
-  const thumbnail = live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null;
+  const thumbnail = normalizeLiveCoverUrl(live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null);
   const config = STYLE_CONFIGS[styleKey] ?? STYLE_CONFIGS.minimal;
 
   return (
     <div className="sls-story-preview">
       {thumbnail ? (
-        <img src={thumbnail} alt="" className="sls-story-preview__bg" />
+        <LiveCoverImage src={thumbnail} alt="" className="sls-story-preview__bg" fallbackClassName="sls-story-preview__bg-fallback" />
       ) : (
         <div className="sls-story-preview__bg-fallback" />
       )}
@@ -304,7 +310,7 @@ function StoryPreview({ live, styleKey = 'minimal', showViewers, showLocation, s
 
 // ─── Customize screen ─────────────────────────────────────────────────────────
 
-function CustomizeScreen({ live, onBack }) {
+function CustomizeScreen({ live, shareUrl, loading, onBack }) {
   const [activeStyle, setActiveStyle] = useState('minimal');
   const [showViewers, setShowViewers] = useState(true);
   const [showLocation, setShowLocation] = useState(true);
@@ -313,15 +319,15 @@ function CustomizeScreen({ live, onBack }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(async () => {
-    await copyLiveLink(live?.id);
+    await copyLiveLink(live?.id, shareUrl);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
-  }, [live?.id]);
+  }, [live?.id, shareUrl]);
 
   const handleShare = useCallback(async () => {
-    await shareNative(live);
+    await shareNative(live, { url: shareUrl });
     onBack();
-  }, [live, onBack]);
+  }, [live, onBack, shareUrl]);
 
   return (
     <div className="sls-customize" role="dialog" aria-modal="true" aria-label="Customize share">
@@ -370,11 +376,11 @@ function CustomizeScreen({ live, onBack }) {
         </div>
 
         <div className="sls-customize__actions">
-          <button type="button" className="sls-primary-btn" onClick={handleShare}>
+          <button type="button" className="sls-primary-btn" onClick={handleShare} disabled={loading}>
             <Share2 size={15} strokeWidth={2} />
             Share now
           </button>
-          <button type="button" className="sls-secondary-btn" onClick={handleCopy}>
+          <button type="button" className="sls-secondary-btn" onClick={handleCopy} disabled={loading}>
             {copied ? <Check size={15} strokeWidth={2.2} /> : <Copy size={15} strokeWidth={1.9} />}
             {copied ? 'Copied!' : 'Copy link'}
           </button>
@@ -391,13 +397,13 @@ function CustomizeScreen({ live, onBack }) {
 // It is shown as a visible 9:16 preview and can be downloaded directly.
 // When native file sharing is available, the image is attached automatically.
 
-function MainShareSheet({ live, onClose, onCustomize }) {
+function MainShareSheet({ live, shareUrl, loading, onClose, onCustomize }) {
   const [copied, setCopied] = useState(false);
   const [watermarkState, setWatermarkState] = useState('generating'); // 'generating' | 'ready' | 'failed'
   const [watermarkDataUrl, setWatermarkDataUrl] = useState(null);
   const watermarkBlobRef = useRef(null);
 
-  const thumbnail = live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null;
+  const thumbnail = normalizeLiveCoverUrl(live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null);
 
   // Always generate the watermarked image on mount — no canShareFile() gate
   useEffect(() => {
@@ -431,19 +437,19 @@ function MainShareSheet({ live, onClose, onCustomize }) {
   // TikTok & Instagram: native share with watermarked image when available
   const handleVisualShare = useCallback(async () => {
     const imageFile = getWatermarkedFile();
-    await shareNative(live, { imageFile: imageFile ?? undefined });
-  }, [live]);
+    await shareNative(live, { imageFile: imageFile ?? undefined, url: shareUrl });
+  }, [live, shareUrl]);
 
-  const handleWhatsApp  = useCallback(() => shareToWhatsApp(live), [live]);
-  const handleFacebook  = useCallback(() => shareToFacebook(live), [live]);
-  const handleMessages  = useCallback(async () => shareNative(live), [live]);
-  const handleX         = useCallback(() => shareToX(live), [live]);
+  const handleWhatsApp  = useCallback(() => shareToWhatsApp(live, shareUrl), [live, shareUrl]);
+  const handleFacebook  = useCallback(() => shareToFacebook(live, shareUrl), [live, shareUrl]);
+  const handleMessages  = useCallback(async () => shareNative(live, { url: shareUrl }), [live, shareUrl]);
+  const handleX         = useCallback(() => shareToX(live, shareUrl), [live, shareUrl]);
 
   const handleCopy = useCallback(async () => {
-    await copyLiveLink(live?.id);
+    await copyLiveLink(live?.id, shareUrl);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2200);
-  }, [live?.id]);
+  }, [live?.id, shareUrl]);
 
   // 6-item grid (3×2): TikTok, Instagram, Facebook / WhatsApp, Messages, X
   const SOCIALS = [
@@ -479,7 +485,7 @@ function MainShareSheet({ live, onClose, onCustomize }) {
           <div className="sls-wm-card">
             {/* Always show the real thumbnail as base */}
             {thumbnail && (
-              <img src={thumbnail} alt="" className="sls-wm-card__base" />
+              <LiveCoverImage src={thumbnail} alt="" className="sls-wm-card__base" fallbackClassName="sls-wm-card__base" />
             )}
             {/* Overlay watermarked result on top once ready */}
             {watermarkState === 'ready' && watermarkDataUrl && (
@@ -518,6 +524,7 @@ function MainShareSheet({ live, onClose, onCustomize }) {
               type="button"
               className="sls-social-btn"
               onClick={onClick}
+              disabled={loading}
               aria-label={label}
             >
               <span className="sls-social-btn__icon" style={{ background: color }}>
@@ -529,14 +536,14 @@ function MainShareSheet({ live, onClose, onCustomize }) {
         </div>
 
         {/* Copy link — full width */}
-        <button type="button" className="sls-copy-link-btn" onClick={handleCopy}>
+        <button type="button" className="sls-copy-link-btn" onClick={handleCopy} disabled={loading}>
           {copied
             ? <><Check size={15} strokeWidth={2.4} /> Link copied!</>
             : <><Link2 size={15} strokeWidth={2} /> Copy link</>}
         </button>
 
         {/* Customize — subtle link */}
-        <button type="button" className="sls-customize-link" onClick={onCustomize}>
+        <button type="button" className="sls-customize-link" onClick={onCustomize} disabled={loading}>
           <Sliders size={13} strokeWidth={2} />
           Customize story card
         </button>
@@ -671,18 +678,27 @@ function ScheduledEventShareSheet({ live, shareUrl, isPilot, loading, onClose })
 
 export default function ShareLiveSheet({ live, onClose, shareUrl, isPilot = false, loading = false }) {
   const [showCustomize, setShowCustomize] = useState(false);
+  const { user } = useAuth();
+  const pilotStatus = usePilotStatus();
+  const ownerId = live?.creatorId || live?.creatorUid || live?.ownerId || live?.creator?.uid;
+  const pilotSlug = getOwnedPilotSlug({ user, ownerId, pilotStatus });
+  const isPilotOwner = Boolean(pilotSlug);
+  const effectiveShareUrl = shareUrl || getLiveShareUrl(live?.id, pilotSlug);
+  const statusLoading = Boolean(!shareUrl && user?.uid && user.uid === ownerId && pilotStatus.loading);
 
   if (shareUrl) {
-    return <ScheduledEventShareSheet live={live} shareUrl={shareUrl} isPilot={isPilot} loading={loading} onClose={onClose} />;
+    return <ScheduledEventShareSheet live={live} shareUrl={effectiveShareUrl} isPilot={isPilot || isPilotOwner} loading={loading} onClose={onClose} />;
   }
 
   if (showCustomize) {
-    return <CustomizeScreen live={live} onBack={() => setShowCustomize(false)} />;
+    return <CustomizeScreen live={live} shareUrl={effectiveShareUrl} loading={statusLoading} onBack={() => setShowCustomize(false)} />;
   }
 
   return (
     <MainShareSheet
       live={live}
+      shareUrl={effectiveShareUrl}
+      loading={statusLoading}
       onClose={onClose}
       onCustomize={() => setShowCustomize(true)}
     />

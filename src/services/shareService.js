@@ -13,7 +13,7 @@
 // resolve to in-app screens. For now they open the web player.
 
 import { shareVuvioContent } from '../platform/sharing.js';
-import { toPublicVuvioUrl } from '../platform/platform.js';
+import { toVuvioShareUrl } from '../platform/platform.js';
 import { copyTextToClipboard } from '../utils/clipboard.js';
 
 const toPublicId = (id) => (id ?? 'demo').replace(/^created-/, '');
@@ -21,7 +21,7 @@ const toPublicId = (id) => (id ?? 'demo').replace(/^created-/, '');
 export const getLiveShareUrl = (liveId, ref = '') => {
   const id = toPublicId(liveId);
   const creatorRef = /^[a-zA-Z0-9._-]{1,80}$/.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '';
-  return toPublicVuvioUrl(`/share/live/${encodeURIComponent(id)}${creatorRef}`);
+  return toVuvioShareUrl(`/share/live/${encodeURIComponent(id)}${creatorRef}`);
 };
 
 export const buildShareText = (live) => {
@@ -33,15 +33,15 @@ export const buildShareText = (live) => {
 // ─── Per-destination share ────────────────────────────────────────────────────
 
 // WhatsApp: direct wa.me link (no system sheet, works on all platforms)
-export const shareToWhatsApp = (live) => {
-  const url = getLiveShareUrl(live?.id);
+export const shareToWhatsApp = (live, shareUrl) => {
+  const url = shareUrl || getLiveShareUrl(live?.id);
   const text = encodeURIComponent(`${buildShareText(live)}\n${url}`);
   window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
 };
 
 // Facebook: sharer URL (uses OG tags for link preview)
-export const shareToFacebook = (live) => {
-  const url = getLiveShareUrl(live?.id);
+export const shareToFacebook = (live, shareUrl) => {
+  const url = shareUrl || getLiveShareUrl(live?.id);
   window.open(
     `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
     '_blank',
@@ -50,8 +50,8 @@ export const shareToFacebook = (live) => {
 };
 
 // X (Twitter): direct intent URL
-export const shareToX = (live) => {
-  const url = getLiveShareUrl(live?.id);
+export const shareToX = (live, shareUrl) => {
+  const url = shareUrl || getLiveShareUrl(live?.id);
   const text = encodeURIComponent(buildShareText(live));
   const encodedUrl = encodeURIComponent(url);
   window.open(
@@ -170,8 +170,8 @@ export const ShareContext = {
   HIGHLIGHT: 'highlight',
 };
 
-export const buildSharePayload = (live, context = ShareContext.LIVE) => ({
-  url: getLiveShareUrl(live?.id),
+export const buildSharePayload = (live, context = ShareContext.LIVE, shareUrl) => ({
+  url: shareUrl || getLiveShareUrl(live?.id),
   text: buildShareText(live),
   title: 'Watch live on Vuvio',
   context,

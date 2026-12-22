@@ -143,3 +143,24 @@ describe('AnalyticsSessionManager', () => {
     });
   });
 });
+
+describe('creator referral acquisition', () => {
+  beforeEach(async () => {
+    sessionStorage.clear();
+    localStorage.clear();
+    vi.resetModules();
+    ({ analyticsSessionManager } = await import('../analyticsSession'));
+  });
+
+  it('captures and keeps a valid ref after the URL changes during signup', () => {
+    window.history.replaceState({}, '', '/event/test-event?ref=warren');
+    expect(analyticsSessionManager.getOrCaptureAcquisition().creatorRef).toBe('warren');
+    window.history.replaceState({}, '', '/signup');
+    expect(analyticsSessionManager.getOrCaptureAcquisition().creatorRef).toBe('warren');
+  });
+
+  it('rejects malformed refs', () => {
+    window.history.replaceState({}, '', '/event/test-event?ref=bad%20slug');
+    expect(analyticsSessionManager.getOrCaptureAcquisition().creatorRef).toBeNull();
+  });
+});

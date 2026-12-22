@@ -6,6 +6,22 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-22 — Clôture de la recette P1.a
+
+**Branche** : `dev` — checkpoint local après `14bc7c8d`
+**Validation ciblée finale** : 51 tests frontend (10 fichiers) et 10 tests Functions réussis; compilation TypeScript Functions réussie. Le build frontend P1.a avait réussi lors de la validation précédente; il n’a pas été relancé.
+
+- Programmation, couverture Storage, EventPage, cartes Profil/Upcoming, modification, annulation et démarrage commun via `useStartScheduledLive`.
+- Attribution Creator Pilots Warren, conservation au parcours d’inscription et accès aux statistiques Admin Creator Pilots.
+- Corrections de persistance du profil/onboarding, accès Admin et raccordement réseau local C008.
+- Confirmation d’inscription, annulation et attribution validées sur les émulateurs C008; liens de confirmation/redirection locaux fixés pour rester sur l’origine Mac/LAN.
+- La recette manuelle P1.a a été déclarée satisfaisante par l’utilisateur. Les diffusions Cloudflare, la réception email réelle, la fin de live, le replay et la Live Recap restent dans le périmètre P1.b.
+- Resend reste désactivé dans les émulateurs. Aucun email réel n’a été envoyé ni reçu pendant cette recette.
+
+Le plan P1.b est dans `docs/ops/P1-B-RECETTE-PLAN.md`. Ne pas démarrer P1.b sans autorisation explicite.
+
+---
+
 ## 2026-12-18 — P0.b : Raccordement Scheduled Live / Start a Live
 
 **Branche** : `fix/mvp-stabilization-20261205`  

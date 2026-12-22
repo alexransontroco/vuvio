@@ -13,6 +13,7 @@
     "follow": "Follow",
     "following": "Following",
     "hide": "Hide",
+    "imageLoadFailed": "Cover unavailable",
     "ignore": "Ignore",
     "loading": "Loading",
     "manage": "Manage",
@@ -355,6 +356,7 @@
     "removeCover": "Remove cover",
     "noScheduledLive": "No scheduled live",
     "scheduleLive": "Schedule a live",
+    "openEvent": "Open event {{title}}",
     "join": "Join",
     "notificationEnabled": "Notification on",
     "tabs": {
@@ -629,6 +631,12 @@
       "other": "Other"
     }
   },
+  "creatorPilot": {
+    "program": "Creator Pilot Program",
+    "discoverProgram": "Discover the program and apply",
+    "guide": "Creator guide",
+    "guideSubtitle": "Tips to prepare your lives"
+  },
   "settings": {
     "title": "Settings",
     "version": "Version {{version}}",
@@ -858,16 +866,23 @@
     "title": "Schedule a live",
     "editTitle": "Edit scheduled live",
     "saveChanges": "Save changes",
+    "takePhoto": "Take a photo",
+    "replaceImage": "Replace image",
+    "coverPrompt": "Add a cover to your event",
     "cancelLive": "Cancel this live",
     "cancelling": "Cancelling…",
     "scheduleLive": "Schedule live",
     "scheduling": "Scheduling…",
     "chooseImage": "Add a cover image",
-    "orImageUrl": "or paste an image URL",
     "removeImage": "Remove image",
     "uploadingImage": "Uploading cover…",
     "imageRequirements": "JPG, PNG or WebP, up to 5 MB.",
+    "upcomingLabel": "Scheduled",
+    "unavailable": "Unavailable",
+    "scheduledSuccess": "Live scheduled.",
+    "moreCategories": "More",
     "fields": {
+      "prompt": "What are you planning?",
       "title": "Title",
       "titlePlaceholder": "What will you be doing?",
       "datetime": "Date & time",
@@ -878,7 +893,8 @@
       "description": "Description",
       "descriptionPlaceholder": "Tell viewers what to expect…",
       "visibility": "Visibility",
-      "coverImage": "Cover image"
+      "coverImage": "Cover image",
+      "estimatedDuration": "Estimated duration"
     },
     "optional": "(optional)",
     "environments": {
@@ -899,6 +915,10 @@
       "tooSoon": "Schedule at least 5 minutes from now",
       "imageInvalid": "Choose a JPG, PNG or WebP image.",
       "imageTooLarge": "The image must be 5 MB or smaller.",
+      "imageReadFailed": "Could not read this image. Please choose another one.",
+      "coverUploadFailed": "The new cover could not be uploaded. Your current cover is still saved and your form changes are preserved. Check your connection and try again.",
+      "eventUnavailable": "This event ID could not be found. Reload the page and try again.",
+      "connectionFailed": "Could not reach the events service. Check that the local emulators are running, then try again.",
       "scheduleFailed": "Could not save. Please try again."
     }
   },
@@ -910,6 +930,15 @@
     "goToVuvio": "Go to Vuvio",
     "pageLabel": "Event details",
     "emailConfirmation": "Check your email to confirm your registration.",
+    "eventScheduled": "Your event is scheduled. Share it with your community.",
+    "manageEvent": "Manage this event",
+    "startNow": "Start now",
+    "starting": "Starting…",
+    "confirmCancel": "Cancel this event?",
+    "cancelError": "Could not cancel this event.",
+    "cancelLive": "Cancel event",
+    "cancelDialogTitle": "Cancel this event?",
+    "cancellingEvent": "Cancelling…",
     "upcoming": "Upcoming",
     "liveNow": "Live now",
     "ended": "Ended",
@@ -926,6 +955,21 @@
     "watchReplay": "Watch replay",
     "cancelledDescription": "The creator cancelled this event.",
     "descriptionLabel": "About this event",
+    "categories": {
+      "food": "Food",
+      "crafts": "Crafts",
+      "transport": "Transport",
+      "farming": "Farming",
+      "outdoor": "Outdoor",
+      "cycling": "Cycling",
+      "aviation": "Aviation",
+      "sailing": "Sailing",
+      "watersports": "Water sports",
+      "fishing": "Fishing",
+      "music": "Music",
+      "emergency": "Emergency",
+      "energy": "Energy"
+    },
     "materialsLabel": "Suggested gear",
     "getNotified": "Get a reminder",
     "reminderSubtitle": "We’ll let you know when the live starts.",
@@ -940,7 +984,17 @@
     "registrationSaved": "Your registration is saved.",
     "reminderFor": "Reminder set for {{email}}",
     "reminderPending": "Confirm your email address to activate the reminder.",
-    "registrationError": "Could not update your registration. Please try again."
+    "registrationError": "Could not update your registration. Please try again.",
+    "shareTitle": "Share this event",
+    "shareLink": "Share link",
+    "preparingShareLink": "Preparing link…",
+    "pilotAttribution": "Registrations from this link are attributed to your pilot account.",
+    "shareCopied": "Link copied",
+    "copyLink": "Copy link",
+    "copyFailed": "Could not copy the link.",
+    "copyInviteText": "Copy invite text",
+    "moreShareOptions": "More options",
+    "createPoster": "Create a poster"
   },
   "countdown": {
     "dateUnavailable": "Date unavailable",

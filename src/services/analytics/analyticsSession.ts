@@ -16,6 +16,7 @@ export interface AcquisitionData {
   medium: string;
   campaign: string;
   referrer: string;
+  creatorRef: string | null;
 }
 
 function generateUUID(): string {
@@ -44,6 +45,8 @@ function getReferrerSource(referrer: string): string {
 function captureAcquisition(): AcquisitionData {
   try {
     const params = new URLSearchParams(window.location.search);
+    const rawRef = params.get('ref');
+    const creatorRef = rawRef && /^[a-zA-Z0-9._-]{1,80}$/.test(rawRef) ? rawRef : null;
     const utmSource = params.get('utm_source');
     if (utmSource) {
       return {
@@ -51,6 +54,7 @@ function captureAcquisition(): AcquisitionData {
         medium: (params.get('utm_medium') || 'unknown').toLowerCase().slice(0, 50),
         campaign: (params.get('utm_campaign') || '').toLowerCase().slice(0, 100),
         referrer: document.referrer ? document.referrer.slice(0, 200) : '',
+        creatorRef,
       };
     }
     const referrer = document.referrer || '';
@@ -60,14 +64,17 @@ function captureAcquisition(): AcquisitionData {
       medium: source === 'direct' ? 'direct' : source === 'google' ? 'organic' : 'referral',
       campaign: '',
       referrer: referrer.slice(0, 200),
+      creatorRef,
     };
   } catch {
-    return { source: 'direct', medium: 'direct', campaign: '', referrer: '' };
+    return { source: 'direct', medium: 'direct', campaign: '', referrer: '', creatorRef: null };
   }
 }
 
 class AnalyticsSessionManager {
   private session: AnalyticsSession | null = null;
+  private acquisition: AcquisitionData | null = null;
+  private acquisitionSearch = '';
 
   constructor() {
     this.loadSession();
@@ -183,13 +190,28 @@ class AnalyticsSessionManager {
   /** Capture acquisition data once per session (stored in sessionStorage). */
   getOrCaptureAcquisition(): AcquisitionData {
     try {
+      const currentSearch = typeof window === 'undefined' ? '' : window.location.search;
+      if (this.acquisition && (this.acquisition.creatorRef || currentSearch === this.acquisitionSearch)) return this.acquisition;
       const stored = sessionStorage.getItem(ACQUISITION_KEY);
-      if (stored) return JSON.parse(stored);
+      if (stored) {
+        const data = JSON.parse(stored) as AcquisitionData;
+        const current = currentSearch === this.acquisitionSearch ? null : captureAcquisition();
+        if (!data.creatorRef && current.creatorRef) {
+          data.creatorRef = current.creatorRef;
+          sessionStorage.setItem(ACQUISITION_KEY, JSON.stringify(data));
+        }
+        this.acquisition = { ...data, creatorRef: data.creatorRef ?? null };
+        this.acquisitionSearch = currentSearch;
+        return this.acquisition;
+      }
       const data = captureAcquisition();
       sessionStorage.setItem(ACQUISITION_KEY, JSON.stringify(data));
-      return data;
+      this.acquisition = data;
+      this.acquisitionSearch = currentSearch;
+      return this.acquisition;
     } catch {
-      return captureAcquisition();
+      this.acquisition ??= captureAcquisition();
+      return this.acquisition;
     }
   }
 }

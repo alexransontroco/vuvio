@@ -1,4 +1,5 @@
 import { auth } from '../firebase.js';
+import { normalizeLiveCoverUrls } from './liveCoverUrl.js';
 
 type ApiOptions = {
   method?: 'GET' | 'POST' | 'DELETE';
@@ -39,7 +40,7 @@ async function apiRequest<T>(path: string, options: ApiOptions = {}): Promise<T>
     error.details = data.details;
     throw error;
   }
-  return data as T;
+  return normalizeLiveCoverUrls(data) as T;
 }
 
 export type CreateStreamInput = {
@@ -75,7 +76,9 @@ export function scheduleStream(input: ScheduleStreamInput) {
 }
 
 export function updateScheduledStream(streamId: string, input: ScheduleStreamInput) {
-  return apiRequest<{ stream: { id: string; status: string; scheduledStartAt: unknown } }>(`/streams/${encodeURIComponent(streamId)}/edit`, {
+  if (typeof streamId !== 'string' || !streamId.trim()) throw new TypeError('A stream id is required to edit a scheduled event.');
+  const id = streamId.trim();
+  return apiRequest<{ stream: { id: string; status: string; scheduledStartAt: unknown } }>(`/streams/${encodeURIComponent(id)}/edit`, {
     method: 'POST',
     body: input,
   });
@@ -87,6 +90,14 @@ export function registerForEvent(streamId: string, input: { email: string; notif
     authRequired: false,
     body: input,
   });
+}
+
+export function reconcileEventRegistration(streamId: string) {
+  return apiRequest<{ reconciled: boolean }>(`/events/${encodeURIComponent(streamId)}/registration/reconcile`, { method: 'POST' });
+}
+
+export function recordCreatorPilotAcquisition(streamId: string, creatorRef: string) {
+  return apiRequest<{ success: boolean }>('/users/acquisition', { method: 'POST', body: { streamId, creatorRef } });
 }
 
 export function getEventRegistration(streamId: string) {
@@ -124,7 +135,9 @@ export function deleteMyAccount() {
 }
 
 export function cancelScheduledStream(streamId: string) {
-  return apiRequest<{ stream: { id: string; status: string } }>(`/streams/${encodeURIComponent(streamId)}/cancel`, { method: 'POST', body: {} });
+  if (typeof streamId !== 'string' || !streamId.trim()) throw new TypeError('A stream id is required to cancel a scheduled event.');
+  const id = streamId.trim();
+  return apiRequest<{ stream: { id: string; status: string } }>(`/streams/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} });
 }
 
 export function startStream(streamId: string) {

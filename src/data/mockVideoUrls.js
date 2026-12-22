@@ -10,8 +10,33 @@
 
 // GCS public URL — bypasses Firebase Security Rules, uses object-level publicRead ACL set at upload
 const STORAGE_BASE = 'https://storage.googleapis.com/vuvio-bf328.firebasestorage.app/';
+const LOCAL_VIDEO_ASSETS = [
+  'biking.mp4',
+  'chef-paris.mp4',
+  '11963745-uhd_2160_3840_60fps.mp4',
+  '12339859_2160_3840_60fps.mp4',
+  '15794531_1440_2560_24fps.mp4',
+  '8678453-hd_1080_1920_30fps.mp4',
+];
+const LOCAL_IMAGE_ASSETS = [
+  'biking-cover.jpg',
+  '11963745-uhd_2160_3840_60fps-cover.jpg',
+  '12130364_2160_3840_30fps-cover.jpg',
+  '12339859_2160_3840_60fps-cover.jpg',
+  '15794531_1440_2560_24fps-cover.jpg',
+  '16232606_2160_3840_30fps-cover.jpg',
+  '16317498_2160_3840_30fps-cover.jpg',
+  '20667540-uhd_2160_3840_60fps-cover.jpg',
+  '8678453-hd_1080_1920_30fps-cover.jpg',
+];
 
 function fb(path) {
+  if (import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true') {
+    const assets = /\.(mp4|mov|webm)$/i.test(path) ? LOCAL_VIDEO_ASSETS : LOCAL_IMAGE_ASSETS;
+    let hash = 0;
+    for (const char of path) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return `/assets/videos/${assets[hash % assets.length]}`;
+  }
   return `${STORAGE_BASE}${path}`;
 }
 

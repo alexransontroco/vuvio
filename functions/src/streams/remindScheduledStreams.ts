@@ -3,8 +3,8 @@ import { collections, db } from '../shared/firestore.js';
 import type { StreamDocument } from '../types/stream.js';
 import { sendEmail } from '../events/emailService.js';
 import { reminderEmail } from '../events/emailTemplates.js';
+import { appUrlForEnvironment } from '../events/appUrl.js';
 
-const APP_URL = 'https://vuvio.app';
 
 const REMINDER_WINDOWS = [
   { minutesBefore: 60, label: '1 hour' },
@@ -72,6 +72,7 @@ export async function remindScheduledStreams() {
       const streamId = streamDoc.id;
       const sentField = minutesBefore === 60 ? 'reminders60Sent' : 'reminders15Sent';
       const scheduledAt = stream.scheduledStartAt!.toDate();
+      const appUrl = appUrlForEnvironment();
       emailTasks.push((async () => {
         const creatorSnap = await db.collection(collections.users).doc(stream.creatorId).get().catch(() => null);
         const creatorName = creatorSnap?.exists
@@ -92,9 +93,10 @@ export async function remindScheduledStreams() {
             html: reminderEmail({
               streamTitle: stream.title,
               creatorName,
-              eventUrl: `${APP_URL}/event/${encodeURIComponent(streamId)}`,
+              eventUrl: `${appUrl}/event/${encodeURIComponent(streamId)}`,
               minutesBefore,
               scheduledAt,
+              appUrl,
             }),
             idempotencyKey: `reminder-${minutesBefore}-${registration.id}`,
           });

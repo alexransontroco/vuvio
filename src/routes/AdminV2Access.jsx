@@ -26,7 +26,10 @@ export default function AdminV2Access({ children }) {
     if (!user || !sharedWorkspaceEnabled) { setClaims({}); return; }
     let active = true;
     setClaims(null);
-    user.getIdTokenResult().then(result => { if (active) setClaims(result.claims || {}); }).catch(() => { if (active) setClaims({}); });
+    const claimsResult = typeof user.getIdTokenResult === 'function'
+      ? user.getIdTokenResult()
+      : Promise.resolve({ claims: {} });
+    claimsResult.then(result => { if (active) setClaims(result.claims || {}); }).catch(() => { if (active) setClaims({}); });
     return () => { active = false; };
   }, [user?.uid]);
 

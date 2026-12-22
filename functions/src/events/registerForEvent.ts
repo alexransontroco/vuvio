@@ -10,8 +10,8 @@ import { authenticateUser } from '../middleware/authenticateUser.js';
 import { sendEmail } from './emailService.js';
 import { confirmationEmail } from './emailTemplates.js';
 import { validatePilotAttribution } from '../pilots/validatePilotAttribution.js';
+import { appUrlForRequest } from './appUrl.js';
 
-const APP_URL = 'https://vuvio.app';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CREATOR_REF_REGEX = /^[a-zA-Z0-9._-]{1,80}$/;
 const RATE_LIMIT_MAX = 5;
@@ -214,7 +214,8 @@ export async function registerForEvent(req: Request, res: Response, streamId: st
   }
 
   // Send confirmation email
-  const confirmUrl = `${APP_URL}/api/events/confirm/${encodeURIComponent(tokenPlain)}`;
+  const appUrl = appUrlForRequest(req);
+  const confirmUrl = `${appUrl}/api/events/confirm/${encodeURIComponent(tokenPlain)}`;
   const scheduledAt = stream.scheduledStartAt?.toDate() ?? new Date();
 
   // Load creator name
@@ -235,6 +236,7 @@ export async function registerForEvent(req: Request, res: Response, streamId: st
       creatorName,
       confirmUrl,
       scheduledAt,
+      appUrl,
     }),
     idempotencyKey: `confirm-${regRef.id}`,
   });

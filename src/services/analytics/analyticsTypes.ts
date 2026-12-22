@@ -66,6 +66,7 @@ export interface AnalyticsEventInput {
   acquisitionMedium?: string | null;
   acquisitionCampaign?: string | null;
   acquisitionReferrer?: string | null;
+  creatorRef?: string | null;
   deviceType?: string | null;
   metadata?: Record<string, unknown>;
 }

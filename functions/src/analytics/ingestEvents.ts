@@ -6,6 +6,8 @@ import { collections, db } from '../shared/firestore.js';
 import { ApiError } from '../shared/errors.js';
 import { asRecord, stringField } from '../shared/validation.js';
 import { streamRef } from '../streams/streamHelpers.js';
+import { validatePilotAttribution } from '../pilots/validatePilotAttribution.js';
+import type { StreamDocument } from '../types/stream.js';
 
 // Emails whose analytics events are silently dropped to avoid polluting stats.
 // Does NOT grant any admin access — only affects ingestion deduplication.
@@ -90,6 +92,7 @@ interface IncomingAnalyticsEvent {
   acquisitionMedium?: string | null;
   acquisitionCampaign?: string | null;
   acquisitionReferrer?: string | null;
+  creatorRef?: string | null;
   // Server-injected, not from client
   _clientIp?: string;
 }
@@ -140,6 +143,8 @@ function validateEvent(event: unknown): { valid: false; reason: string } | { val
     const acquisitionMedium = stringField(obj, 'acquisitionMedium', { max: 50 });
     const acquisitionCampaign = stringField(obj, 'acquisitionCampaign', { max: 100 });
     const acquisitionReferrer = stringField(obj, 'acquisitionReferrer', { max: 200 });
+    const rawCreatorRef = stringField(obj, 'creatorRef', { max: 80 });
+    const creatorRef = rawCreatorRef && /^[a-zA-Z0-9._-]{1,80}$/.test(rawCreatorRef) ? rawCreatorRef : null;
 
     // Validate timestamp is reasonable (within last 24 hours)
     const now = Date.now();
@@ -171,6 +176,7 @@ function validateEvent(event: unknown): { valid: false; reason: string } | { val
         acquisitionMedium: acquisitionMedium || null,
         acquisitionCampaign: acquisitionCampaign || null,
         acquisitionReferrer: acquisitionReferrer || null,
+        creatorRef,
       },
     };
   } catch (error) {
@@ -372,6 +378,7 @@ async function ingestWebsiteEvent(event: IncomingAnalyticsEvent): Promise<{ acce
         acquisitionMedium: event.acquisitionMedium || null,
         acquisitionCampaign: event.acquisitionCampaign || null,
         acquisitionReferrer: event.acquisitionReferrer || null,
+        creatorRef: event.creatorRef || null,
         timestamp: new Date(event.timestamp),
         receivedAt: FieldValue.serverTimestamp(),
       });
@@ -407,6 +414,8 @@ async function ingestStreamEvent(event: IncomingAnalyticsEvent): Promise<{ accep
   if (!streamSnap.exists) {
     return { accepted: false, deduped: false, error: 'Stream not found' };
   }
+  const creatorRef = await validatePilotAttribution(streamId, streamSnap.data() as StreamDocument, event.creatorRef);
+  event = { ...event, creatorRef };
 
   const eventsRef = collections.analyticsEvents;
   const dedupeId = event.id;
@@ -496,6 +505,19 @@ async function ingestEvent(event: IncomingAnalyticsEvent): Promise<{ accepted: b
     return { accepted: false, deduped: true };
   }
   if (WEBSITE_EVENTS.has(event.eventName)) {
+    if (event.creatorRef) {
+      const eventMatch = event.pagePath?.match(/^\/event\/([a-zA-Z0-9_-]{1,160})$/);
+      if (eventMatch) {
+        const eventSnap = await streamRef(eventMatch[1]).get();
+        const validatedRef = eventSnap.exists
+          ? await validatePilotAttribution(eventMatch[1], eventSnap.data() as StreamDocument, event.creatorRef)
+          : null;
+        event = { ...event, creatorRef: validatedRef };
+      } else {
+        const pilot = await db.collection('pilots').where('slug', '==', event.creatorRef).where('active', '==', true).limit(2).get();
+        event = { ...event, creatorRef: pilot.size === 1 ? event.creatorRef : null };
+      }
+    }
     return ingestWebsiteEvent(event);
   }
   return ingestStreamEvent(event);

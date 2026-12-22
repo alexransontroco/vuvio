@@ -22,6 +22,12 @@ function ShareRecapRedirect() {
   return <Navigate to={`/live/${encodeURIComponent(resolvedLiveId)}/recap${location.search}`} replace />;
 }
 
+function ShareEventRedirect() {
+  const { liveId } = useParams();
+  const location = useLocation();
+  return <Navigate to={`/event/${encodeURIComponent(liveId)}${location.search}`} replace />;
+}
+
 function PublicLiveRoute() {
   const { liveId } = useParams();
   const { user, authLoading } = useAuth();
@@ -32,7 +38,7 @@ function PublicLiveRoute() {
 }
 import ProtectedRoute, { PublicOnlyRoute } from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/AuthContext.jsx';
-import { isPrimaryAdminEmail } from './constants/adminEmails.js';
+import { canAccessAdminFeatures } from './services/accountAccess.js';
 import AdminV2Access from './routes/AdminV2Access.jsx';
 
 const ConversationPage    = lazy(() => import('./routes/ConversationPage.jsx'));
@@ -76,6 +82,11 @@ const AdminDocsPage       = lazy(() => import('./routes/AdminDocsPage.jsx'));
 const AdminInvestorCrmPage = lazy(() => import('./routes/AdminInvestorCrmPage.jsx'));
 const AdminMarketingPage   = lazy(() => import('./routes/AdminMarketingPage.jsx'));
 const AdminBusinessPage    = lazy(() => import('./routes/AdminBusinessPage.jsx'));
+const CreatorPilotRecruitmentPage = lazy(() => import('./routes/CreatorPilotRecruitmentPage.jsx'));
+const CreatorPilotGuidePage = lazy(() => import('./routes/CreatorPilotGuidePage.jsx'));
+const PilotFeedbackPage = lazy(() => import('./routes/PilotFeedbackPage.jsx'));
+const JoinPage = lazy(() => import('./routes/JoinPage.jsx'));
+const AdminCreatorPilotsPage = lazy(() => import('./routes/AdminCreatorPilotsPage.jsx'));
 const AdminRealtimeTestPage = lazy(() => import('./routes/AdminRealtimeTestPage.jsx'));
 const AdminV2Page = lazy(() => import('./routes/AdminV2Page.jsx'));
 const CreatorStatsPage     = lazy(() => import('./routes/CreatorStatsPage.jsx'));
@@ -116,7 +127,7 @@ function AdminRoute({ children }) {
   const location = useLocation();
   if (authLoading) return <RouteFallback />;
   if (!user) return <Navigate to="/login" state={{ returnTo: location.pathname }} replace />;
-  if (!isPrimaryAdminEmail(user.email)) return <Navigate to="/watch" replace />;
+  if (!canAccessAdminFeatures(user)) return <Navigate to="/watch" replace />;
 
   return children;
 }
@@ -157,10 +168,16 @@ export default function App() {
       <Route path="/live/:liveId/summary" element={<Lazy component={LiveSummaryPage} />} />
       <Route path="/live/:liveId/recap" element={<Lazy component={LiveRecapPage} />} />
       <Route path="/event/:streamId" element={<Lazy component={EventPage} />} />
+      <Route path="/creators" element={<Lazy component={CreatorPilotRecruitmentPage} />} />
+      <Route path="/creator-guide" element={<Lazy component={CreatorPilotGuidePage} />} />
+      <Route path="/pilot-feedback" element={<ProtectedRoute><Lazy component={PilotFeedbackPage} /></ProtectedRoute>} />
+      <Route path="/join" element={<Lazy component={JoinPage} />} />
       <Route path="/desktop" element={<Lazy component={DesktopLayout} />} />
       <Route path="/admin" element={<Navigate to="/admin/docs" replace />} />
       <Route path="/admin/docs" element={<AdminRoute><Lazy component={AdminDocsPage} /></AdminRoute>} />
       <Route path="/admin/business" element={<AdminRoute><Lazy component={AdminBusinessPage} /></AdminRoute>} />
+      <Route path="/admin/pilots" element={<AdminRoute><Navigate to="/admin/creator-pilots" replace /></AdminRoute>} />
+      <Route path="/admin/creator-pilots" element={<AdminRoute><Lazy component={AdminCreatorPilotsPage} /></AdminRoute>} />
       <Route path="/admin/investor-crm" element={<AdminRoute><Lazy component={AdminInvestorCrmPage} /></AdminRoute>} />
       <Route path="/admin/marketing" element={<AdminRoute><Lazy component={AdminMarketingPage} /></AdminRoute>} />
       <Route path="/admin/analytics" element={<AdminRoute><Lazy component={AnalyticsPage} /></AdminRoute>} />
@@ -223,6 +240,7 @@ export default function App() {
         <Route path="/home" element={<Navigate to="/watch" replace />} />
         <Route path="/watch/:liveId" element={<ShareLiveRedirect />} />
         <Route path="/share/live/:liveId" element={<ShareLiveRedirect />} />
+        <Route path="/share/event/:liveId" element={<ShareEventRedirect />} />
         <Route path="/share/live/:liveId/recap" element={<ShareRecapRedirect />} />
         <Route path="/live/:liveId" element={<PublicLiveRoute />} />
         <Route path="/discover" element={<Navigate to="/watch" replace />} />

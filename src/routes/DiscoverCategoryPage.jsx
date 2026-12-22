@@ -2,7 +2,9 @@ import { Link, useParams } from 'react-router-dom';
 import SEO, { SITE_URL } from '../components/SEO.jsx';
 import { CATEGORY_SEO, getCategoryStreams, streamCreator, streamDescription, streamLocation, streamTitle } from '../utils/seoData.js';
 
-const DEFAULT_IMAGE = 'https://storage.googleapis.com/vuvio-bf328.firebasestorage.app/mock-videos/live-mockups/mockup-dubai-thumb.jpg';
+const DEFAULT_IMAGE = import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true'
+  ? '/assets/videos/biking-cover.jpg'
+  : 'https://storage.googleapis.com/vuvio-bf328.firebasestorage.app/mock-videos/live-mockups/mockup-dubai-thumb.jpg';
 
 function liveJsonLd(streams, canonical) {
   return {

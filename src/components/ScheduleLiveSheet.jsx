@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Camera, ImagePlus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import { LIVE_COVER_TYPES, LIVE_COVER_MAX_SIZE, uploadLiveCover, deleteUploadedCover } from '../services/liveCoverUpload.js';
@@ -20,7 +20,9 @@ function minDateTimeLocal() {
   return localDateTime(d);
 }
 
-export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, onCancel }) {
+export default function ScheduleLiveSheet({ existingLive, mode: requestedMode, onClose, onScheduled, onCancel }) {
+  const mode = requestedMode ?? (existingLive ? 'edit' : 'create');
+  const editingLive = mode === 'edit' ? existingLive : null;
   const { t } = useTranslation();
   const isDebug = typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('debugCover') === '1';
@@ -37,21 +39,44 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
     { id: 'followers', label: t('scheduleLive.visibilities.followers') },
     { id: 'private', label: t('scheduleLive.visibilities.private') },
   ];
-  const [title, setTitle] = useState(existingLive?.title || '');
-  const [datetime, setDatetime] = useState(localDateTime(existingLive?.scheduledStartAt));
-  const [category, setCategory] = useState(existingLive?.category || 'outdoor');
-  const [environment, setEnvironment] = useState(existingLive?.environment || 'land');
-  const [description, setDescription] = useState(existingLive?.description || '');
-  const [city, setCity] = useState(existingLive?.city || '');
-  const [visibility, setVisibility] = useState(existingLive?.visibility || 'public');
-  const [thumbnailUrl, setThumbnailUrl] = useState(existingLive?.thumbnailUrl || '');
+  const [title, setTitle] = useState(editingLive?.title || '');
+  const [datetime, setDatetime] = useState(localDateTime(editingLive?.scheduledStartAt));
+  const [category, setCategory] = useState(editingLive?.category || 'outdoor');
+  const [environment, setEnvironment] = useState(editingLive?.environment || 'land');
+  const [description, setDescription] = useState(editingLive?.description || '');
+  const [city, setCity] = useState(editingLive?.city || '');
+  const [visibility, setVisibility] = useState(editingLive?.visibility || 'public');
   const [coverFile, setCoverFile] = useState(null);
-  const [coverPreview, setCoverPreview] = useState(existingLive?.thumbnailUrl || '');
+  const [coverPreview, setCoverPreview] = useState(editingLive?.thumbnailUrl || '');
+  const [coverRemoved, setCoverRemoved] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [estimatedDurationMinutes, setEstimatedDurationMinutes] = useState(existingLive?.estimatedDurationMinutes || '');
+  const [estimatedDurationMinutes, setEstimatedDurationMinutes] = useState(editingLive?.estimatedDurationMinutes || '');
   const [loading, setLoading] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
+  const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
+  const errorRef = useRef(null);
+
+  useEffect(() => {
+    setTitle(editingLive?.title || '');
+    setDatetime(localDateTime(editingLive?.scheduledStartAt));
+    setCategory(editingLive?.category || 'outdoor');
+    setEnvironment(editingLive?.environment || 'land');
+    setDescription(editingLive?.description || '');
+    setCity(editingLive?.city || '');
+    setVisibility(editingLive?.visibility || 'public');
+    setCoverFile(null);
+    setCoverPreview(editingLive?.thumbnailUrl || '');
+    setCoverRemoved(false);
+    setUploadProgress(0);
+    setEstimatedDurationMinutes(editingLive?.estimatedDurationMinutes || '');
+    setError('');
+  }, [mode, editingLive?.id]);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [error]);
 
   // ── Diagnostics ──────────────────────────────────────────────────────────────
   const [diagLog, setDiagLog] = useState([]);
@@ -104,6 +129,7 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
     }
     setError('');
     setCoverFile(file);
+    setCoverRemoved(false);
 
     addDiag(`FileReader.readAsDataURL started`);
     const reader = new FileReader();
@@ -114,6 +140,9 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
     };
     reader.onerror = () => {
       addDiag(`FileReader.onerror err="${reader.error?.message}"`);
+      setCoverFile(null);
+      setCoverPreview('');
+      setError(t('scheduleLive.errors.imageReadFailed'));
     };
     reader.readAsDataURL(file);
   };
@@ -121,6 +150,10 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
   // ── Submit ───────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (mode === 'edit' && (typeof editingLive?.id !== 'string' || !editingLive.id.trim())) {
+      setError(t('scheduleLive.errors.eventUnavailable'));
+      return;
+    }
     if (!title.trim()) { setError(t('scheduleLive.errors.titleRequired')); return; }
     if (!datetime) { setError(t('scheduleLive.errors.datetimeRequired')); return; }
 
@@ -135,13 +168,19 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
     addDiag(`SUBMIT coverFile=${coverFile ? coverFile.name : 'none'}`);
     let uploadedCoverRef = null;
     try {
-      let uploadedThumbnailUrl = thumbnailUrl.trim() || undefined;
+      let uploadedThumbnailUrl = coverRemoved ? null : (editingLive?.thumbnailUrl || null);
       if (coverFile) {
-        const uploaded = await uploadLiveCover(
-          coverFile,
-          (pct) => { setUploadProgress(pct); },
-          isDebug ? addDiag : null,
-        );
+        let uploaded;
+        try {
+          uploaded = await uploadLiveCover(
+            coverFile,
+            (pct) => { setUploadProgress(pct); },
+            isDebug ? addDiag : null,
+          );
+        } catch (uploadError) {
+          addDiag(`COVER upload failed; preserving existing event and form: ${uploadError.message}`);
+          throw new Error(t('scheduleLive.errors.coverUploadFailed'));
+        }
         uploadedCoverRef = uploaded.objectRef;
         uploadedThumbnailUrl = uploaded.url;
       }
@@ -157,15 +196,20 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
         estimatedDurationMinutes: estimatedDurationMinutes ? Number(estimatedDurationMinutes) : undefined,
       };
       addDiag(`API scheduleStream…`);
-      const result = existingLive ? await updateScheduledStream(existingLive.id, input) : await scheduleStream(input);
+      const result = mode === 'edit' ? await updateScheduledStream(editingLive.id, input) : await scheduleStream(input);
+      const streamId = result?.stream?.id;
+      if (typeof streamId !== 'string' || !streamId.trim()) throw new Error(t('scheduleLive.errors.scheduleFailed'));
       uploadedCoverRef = null;
-      addDiag(`API ok streamId=${result.stream.id}`);
-      onScheduled?.({ streamId: result.stream.id });
+      addDiag(`API ok streamId=${streamId}`);
+      onScheduled?.({ streamId });
       onClose();
     } catch (err) {
       addDiag(`SUBMIT error: ${err.message}`);
       await deleteUploadedCover(uploadedCoverRef);
-      setError(err.message || t('scheduleLive.errors.scheduleFailed'));
+      const message = err instanceof Error ? err.message.trim() : '';
+      setError(!message || /failed to fetch|networkerror|load failed/i.test(message)
+        ? t('scheduleLive.errors.connectionFailed')
+        : message);
     } finally {
       setLoading(false);
       setUploadProgress(0);
@@ -194,10 +238,10 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
   };
 
   return (
-    <div className="create-sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="create-sheet" role="dialog" aria-modal="true" aria-label={mode === 'edit' ? t('scheduleLive.editTitle') : t('scheduleLive.title')} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="create-sheet__panel schedule-sheet">
         <div className="create-sheet__header">
-          <strong>{existingLive ? t('scheduleLive.editTitle') : t('scheduleLive.title')}</strong>
+          <strong>{mode === 'edit' ? t('scheduleLive.editTitle') : t('scheduleLive.title')}</strong>
           <button type="button" onClick={onClose} aria-label={t('common.close')}>
             <X size={16} strokeWidth={2} />
           </button>
@@ -293,47 +337,47 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
             <label className="schedule-sheet__label">
               {t('scheduleLive.fields.coverImage')} <span className="schedule-sheet__optional">{t('scheduleLive.optional')}</span>
             </label>
-            <label className="schedule-sheet__upload">
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleCoverChange}
-                disabled={loading || cancelling}
-              />
-              <span>{coverFile?.name || t('scheduleLive.chooseImage')}</span>
-              <small>{t('scheduleLive.imageRequirements')}</small>
-            </label>
-            {coverPreview && (
-              <div className="schedule-sheet__cover-preview">
+            <div className={`schedule-sheet__cover-picker${coverPreview ? ' has-preview' : ''}`}>
+              {coverPreview ? (
                 <img
+                  className="schedule-sheet__cover-picker-preview"
                   src={coverPreview}
                   onLoad={isDebug ? (e) => addDiag(`IMG.onLoad ${e.target.naturalWidth}x${e.target.naturalHeight}`) : undefined}
-                  onError={isDebug ? () => addDiag('IMG.onError — failed to decode') : undefined}
+                  onError={() => {
+                    if (isDebug) addDiag('IMG.onError — failed to decode');
+                    setCoverFile(null);
+                    setCoverPreview('');
+                    setError(t('scheduleLive.errors.imageReadFailed'));
+                  }}
                   alt={t('scheduleLive.fields.coverImage')}
                 />
-                <button type="button" onClick={() => { setCoverFile(null); setCoverPreview(''); setThumbnailUrl(''); }} disabled={loading}>
-                  {t('scheduleLive.removeImage')}
+              ) : (
+                <div className="schedule-sheet__cover-picker-empty"><ImagePlus size={23} /><span>{t('scheduleLive.coverPrompt')}</span><small>{t('scheduleLive.imageRequirements')}</small></div>
+              )}
+              <div className="schedule-sheet__cover-picker-actions">
+                <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={loading || cancelling}>
+                  <Camera size={15} />{coverPreview ? t('scheduleLive.replaceImage') : t('scheduleLive.takePhoto')}
                 </button>
+                <button type="button" onClick={() => galleryInputRef.current?.click()} disabled={loading || cancelling}>
+                  <ImagePlus size={15} />{t('scheduleLive.chooseImage')}
+                </button>
+                {coverPreview ? <button type="button" className="is-danger" onClick={() => { setCoverFile(null); setCoverPreview(''); setCoverRemoved(true); }} disabled={loading}>{t('scheduleLive.removeImage')}</button> : null}
+              </div>
+              <input ref={cameraInputRef} className="schedule-sheet__file-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={handleCoverChange} disabled={loading || cancelling} />
+              <input ref={galleryInputRef} className="schedule-sheet__file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCoverChange} disabled={loading || cancelling} />
+              {coverFile ? <small className="schedule-sheet__cover-name">{coverFile.name}</small> : null}
+            </div>
+            {loading && coverFile && (
+              <div className="schedule-sheet__upload-status" role="status">
+                <progress className="schedule-sheet__upload-progress" max="100" value={uploadProgress} aria-label={t('scheduleLive.uploadingImage')} />
+                <span>{t('scheduleLive.uploadingImage')} {Math.round(uploadProgress)}%</span>
               </div>
             )}
-            {loading && coverFile && (
-              <progress className="schedule-sheet__upload-progress" max="100" value={uploadProgress} aria-label={t('scheduleLive.uploadingImage')} />
-            )}
-            <span className="schedule-sheet__optional">{t('scheduleLive.orImageUrl')}</span>
-            <input
-              className="schedule-sheet__input"
-              type="url"
-              placeholder="https://..."
-              maxLength={500}
-              value={thumbnailUrl}
-              onChange={(e) => setThumbnailUrl(e.target.value)}
-              disabled={Boolean(coverFile)}
-            />
           </div>
 
           <div className="schedule-sheet__field">
             <label className="schedule-sheet__label">
-              Estimated duration <span className="schedule-sheet__optional">{t('scheduleLive.optional')}</span>
+              {t('scheduleLive.fields.estimatedDuration')} <span className="schedule-sheet__optional">{t('scheduleLive.optional')}</span>
             </label>
             <select
               className="schedule-sheet__input"
@@ -367,24 +411,24 @@ export default function ScheduleLiveSheet({ existingLive, onClose, onScheduled, 
             </div>
           </div>
 
-          {error ? <p className="schedule-sheet__error">{error}</p> : null}
+          {error ? <p ref={errorRef} className="schedule-sheet__error" role="alert">{error}</p> : null}
 
           <button
             type="submit"
             className="schedule-sheet__submit"
             disabled={loading || cancelling}
           >
-            {loading ? t('scheduleLive.scheduling') : existingLive ? t('scheduleLive.saveChanges') : t('scheduleLive.scheduleLive')}
+            {loading ? t('scheduleLive.scheduling') : mode === 'edit' ? t('scheduleLive.saveChanges') : t('scheduleLive.scheduleLive')}
           </button>
 
-          {existingLive && onCancel && (
+          {mode === 'edit' && editingLive && onCancel && (
             <button
               type="button"
               className="schedule-sheet__cancel-live"
               disabled={cancelling || loading}
               onClick={async () => {
                 setCancelling(true);
-                try { await onCancel(existingLive.id); } finally { setCancelling(false); }
+                try { await onCancel(editingLive.id); } finally { setCancelling(false); }
               }}
             >
               <Trash2 size={15} strokeWidth={2} />

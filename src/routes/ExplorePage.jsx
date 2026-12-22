@@ -33,6 +33,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LiveBadge from '../components/LiveBadge.jsx';
+import LiveCoverImage from '../components/LiveCoverImage.jsx';
 import CreatorLink from '../components/CreatorLink.jsx';
 import { streams, upcomingStreams } from '../data/mockStreams.js';
 import { useMessaging } from '../context/MessagingContext.jsx';
@@ -44,6 +45,7 @@ import { analyticsService } from '../services/analytics/analyticsService.ts';
 import { useNotifications } from '../hooks/useNotifications.js';
 import { getUpcomingReminders, removeUpcomingReminder, saveUpcomingReminder } from '../services/upcomingReminderService.js';
 import { shareVuvioContent } from '../platform/sharing.js';
+import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
 import NotifPopover from '../components/NotifPopover.jsx';
 
 const chipCategories = {
@@ -130,12 +132,7 @@ function LiveNowCard({ stream, onOpen }) {
       }
     }} onMouseEnter={() => prefetchManifest(stream.hlsManifestUrl)} role="button" tabIndex={0}>
       <div className="ep-live-card__media">
-        <img
-          src={stream.image ?? fallbackImage}
-          alt={title}
-          loading="lazy"
-          onError={(e) => { e.currentTarget.src = fallbackImage; }}
-        />
+        <LiveCoverImage className="ep-live-card__image" fallbackClassName="ep-live-card__image-fallback" src={normalizeLiveCoverUrl(stream.image ?? fallbackImage)} alt={title} />
         <div className="ep-live-card__top">
           <LiveBadge compact pulse />
           <span className="ep-live-card__viewers">
@@ -179,12 +176,7 @@ function NearbyCard({ stream, onOpen }) {
       }
     }} onMouseEnter={() => prefetchManifest(stream.hlsManifestUrl)} role="button" tabIndex={0}>
       <div className="ep-nearby-card__media">
-        <img
-          src={stream.image ?? fallbackImage}
-          alt={title}
-          loading="lazy"
-          onError={(e) => { e.currentTarget.src = fallbackImage; }}
-        />
+        <LiveCoverImage className="ep-nearby-card__image" fallbackClassName="ep-nearby-card__image-fallback" src={normalizeLiveCoverUrl(stream.image ?? fallbackImage)} alt={title} />
         <div className="ep-nearby-card__top">
           <LiveBadge compact pulse />
         </div>
@@ -245,12 +237,7 @@ function UpcomingCard({ item, onOpen, onRemind, isReminded = false }) {
       style={{ cursor: 'pointer' }}
     >
       <div className="ep-upcoming-card__media">
-        <img
-          src={item.image ?? fallbackImage}
-          alt={item.title}
-          loading="lazy"
-          onError={(e) => { e.currentTarget.src = fallbackImage; }}
-        />
+        <LiveCoverImage className="ep-upcoming-card__image" fallbackClassName="ep-upcoming-card__image-fallback" src={normalizeLiveCoverUrl(item.image ?? fallbackImage)} alt={item.title} />
         <span className="ep-upcoming-card__badge">{t('explore.upcomingBadge')}</span>
       </div>
       <div className="ep-upcoming-card__info">
@@ -339,7 +326,7 @@ function UpcomingDetailSheet({ item, onClose, onWatch, onRemind, isReminded = fa
             <X size={18} strokeWidth={1.9} />
           </button>
         </header>
-        <img src={item.image ?? fallbackImage} alt={item.title} loading="lazy" decoding="async" />
+        <LiveCoverImage className="home-upcoming-sheet__image" fallbackClassName="home-upcoming-sheet__image-fallback" src={normalizeLiveCoverUrl(item.image ?? fallbackImage)} alt={item.title} loading="lazy" decoding="async" />
         <div className="home-upcoming-sheet__meta">
           <p><MapPin size={15} strokeWidth={1.9} /> {place}</p>
           <p><CalendarClock size={15} strokeWidth={1.9} /> {dateLabel}</p>
@@ -870,7 +857,7 @@ export default function ExplorePage() {
       .map((l) => ({
         ...l,
         note: l.experienceTitle || l.title || l.name,
-        image: l.image || l.coverImageUrl || l.thumbnailUrl,
+        image: normalizeLiveCoverUrl(l.image || l.coverImageUrl || l.thumbnailUrl),
         viewerLabel: l.currentViewerCount ? String(l.currentViewerCount) : '0',
       })),
     [firestoreLives],

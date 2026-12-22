@@ -34,6 +34,7 @@ class AnalyticsQueue {
   private flushTimer: number | null = null;
   private isSubmitting = false;
   private dedupMap: Map<string, string> = new Map();
+  private hasWarnedQueueOverflow = false;
 
   constructor() {
     this.loadQueue();
@@ -90,7 +91,10 @@ class AnalyticsQueue {
 
   enqueue(event: AnalyticsEventInput): string {
     if (this.queue.size >= ANALYTICS_CONFIG.MAX_QUEUE_SIZE) {
-      console.warn('[Analytics] Queue size exceeded, dropping oldest events');
+      if (!this.hasWarnedQueueOverflow) {
+        console.warn('[Analytics] Queue size exceeded, dropping oldest events');
+        this.hasWarnedQueueOverflow = true;
+      }
       const oldestKey = Array.from(this.queue.keys())[0];
       if (oldestKey) {
         this.queue.delete(oldestKey);
@@ -108,6 +112,7 @@ class AnalyticsQueue {
       id: eventId,
       event: {
         ...event,
+        creatorRef: analyticsSessionManager.getOrCaptureAcquisition().creatorRef,
         sessionId: analyticsSessionManager.getSessionId(),
         userId: analyticsSessionManager.getUserId(),
         anonymousId: analyticsSessionManager.getAnonymousId(),
@@ -209,6 +214,7 @@ class AnalyticsQueue {
   clear(): void {
     this.queue.clear();
     this.dedupMap.clear();
+    this.hasWarnedQueueOverflow = false;
     this.saveQueue();
   }
 

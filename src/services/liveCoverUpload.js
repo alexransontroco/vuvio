@@ -1,5 +1,6 @@
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { auth, storage } from '../firebase.js';
+import { normalizeLiveCoverUrl } from './liveCoverUrl.js';
 
 export const LIVE_COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const LIVE_COVER_MAX_SIZE = 5 * 1024 * 1024;
@@ -52,7 +53,7 @@ export async function uploadLiveCover(file, onProgress = () => {}, onDiag = null
     });
 
     diag(`DOWNLOAD_URL fetching…`);
-    const url = await getDownloadURL(objectRef);
+    const url = normalizeLiveCoverUrl(await getDownloadURL(objectRef));
     diag(`DOWNLOAD_URL ok len=${url.length}`);
     return { objectRef, url };
   } catch (error) {

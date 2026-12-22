@@ -174,3 +174,17 @@ Branche `integrate/creator-pilots`. Pas de merge/push/deploy.
 - [ ] CF-1 à CF-5 (voir `docs/ops/LIFECYCLE-VALIDATIONS.md`)
 - [ ] Migration `liveStartSent: false` pour les inscriptions existantes sans ce champ
 - [ ] Test concurrence B4-concurrent en staging (deux requêtes simultanées)
+
+---
+
+## Clôture P1.a et préparation P1.b — 2026-12-22
+
+La recette manuelle P1.a est déclarée satisfaisante. Le checkpoint Git local regroupe uniquement les corrections C008 validées depuis `14bc7c8d`; les exports d’émulateurs, fichiers générés, secrets et changements hors C008 restent exclus.
+
+**Validation automatisée finale** : 51 tests frontend ciblés, 10 tests Functions et compilation TypeScript Functions réussis. Le build frontend a réussi lors de la validation P1.a précédente et n’a pas été relancé pour cette clôture.
+
+**Recette physique** : l’utilisateur a confirmé la recette manuelle P1.a. Cette validation ne couvre pas une diffusion Cloudflare réelle ni les scénarios replay, qui relèvent de P1.b.
+
+**Emails** : Resend reste neutralisé dans les émulateurs C008. La génération de confirmation, la confirmation, l’annulation et l’attribution ont été validées localement. La réception réelle des emails reste à valider séparément, sans activer Resend en production pendant la recette.
+
+**Suite** : voir `docs/ops/P1-B-RECETTE-PLAN.md`. P1.b est préparé, pas autorisé à démarrer.

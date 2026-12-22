@@ -1,3 +1,5 @@
+import { normalizeLiveCoverUrl } from './liveCoverUrl.js';
+
 // ─── Event Poster Canvas Renderer ─────────────────────────────────────────────
 //
 // Three formats: 'facebook' (1200×630), 'square' (1080×1080), 'story' (1080×1920)
@@ -497,14 +499,25 @@ export async function renderEventPoster(canvas, { format, event, shareUrl, lang 
   const dateStr = event.scheduledStartAt
     ? formatPosterDate(event.scheduledStartAt, lang)
     : (event.formattedDate || '');
-  const coverUrl = event.coverImageUrl || event.thumbnailUrl || null;
+  const rawCoverUrl = event.coverImageUrl || event.thumbnailUrl || null;
+  const coverUrl = normalizeLiveCoverUrl(rawCoverUrl);
 
   const badgeText = lang === 'fr' ? '  PROCHAINEMENT EN DIRECT' : '  UPCOMING LIVE';
   const stickerLabel = lang === 'fr' ? 'Ajoutez votre sticker de lien ici' : 'Add your link sticker here';
 
   const logoUrl = `${window.location.origin}/assets/brand/logo2.png`;
   const [coverImg, logoImg] = await Promise.all([
-    loadImage(coverUrl),
+    loadImage(coverUrl).then((image) => {
+      if (coverUrl && !image) {
+        try {
+          const parsed = new URL(coverUrl, window.location.href);
+          console.error('[live-cover] Event poster cover failed', { source: `${parsed.origin}${parsed.pathname}` });
+        } catch {
+          console.error('[live-cover] Event poster cover failed', { source: 'invalid image URL' });
+        }
+      }
+      return image;
+    }),
     loadImage(logoUrl),
   ]);
 

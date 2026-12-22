@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const useLocationMock = vi.fn(() => ({ pathname: '/admin/analytics' }));
@@ -19,6 +19,7 @@ import ProtectedRoute from '../ProtectedRoute.jsx';
 
 describe('ProtectedRoute', () => {
   beforeEach(() => {
+    cleanup();
     useLocationMock.mockClear();
     useAuthMock.mockReset();
   });
@@ -54,5 +55,21 @@ describe('ProtectedRoute', () => {
 
     const redirect = screen.getByTestId('navigate');
     expect(redirect.getAttribute('data-to')).toBe('/login');
+  });
+
+  it('keeps onboarding incomplete users out of protected routes', () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: 'user-1' },
+      userProfile: { onboardingCompleted: false },
+      authLoading: false,
+    });
+
+    render(
+      <ProtectedRoute>
+        <div>protected content</div>
+      </ProtectedRoute>
+    );
+
+    expect(screen.getByTestId('navigate').getAttribute('data-to')).toBe('/onboarding');
   });
 });

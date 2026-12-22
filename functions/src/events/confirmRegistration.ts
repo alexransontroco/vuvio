@@ -4,8 +4,7 @@ import type { Request } from 'firebase-functions/v2/https';
 import type { Response } from 'express';
 import { db } from '../shared/firestore.js';
 import { ApiError } from '../shared/errors.js';
-
-const APP_URL = 'https://vuvio.app';
+import { appUrlForRequest } from './appUrl.js';
 
 function sha256(input: string): string {
   return createHash('sha256').update(input).digest('hex');
@@ -13,9 +12,10 @@ function sha256(input: string): string {
 
 export async function confirmRegistration(req: Request, res: Response, token: string) {
   if (req.method !== 'GET') throw new ApiError('not_found', 'Route not found');
+  const appUrl = appUrlForRequest(req);
 
   if (!token || token.length < 10) {
-    res.redirect(`${APP_URL}/watch?error=invalid_token`);
+    res.redirect(`${appUrl}/watch?error=invalid_token`);
     return;
   }
 
@@ -29,7 +29,7 @@ export async function confirmRegistration(req: Request, res: Response, token: st
     .get();
 
   if (snap.empty) {
-    res.redirect(`${APP_URL}/watch?error=invalid_or_expired_token`);
+    res.redirect(`${appUrl}/watch?error=invalid_or_expired_token`);
     return;
   }
 
@@ -39,7 +39,7 @@ export async function confirmRegistration(req: Request, res: Response, token: st
   // Check expiry
   const expiresAt = data.tokenExpiresAt as Timestamp | null;
   if (expiresAt && expiresAt.toMillis() < now.toMillis()) {
-    res.redirect(`${APP_URL}/watch?error=token_expired`);
+    res.redirect(`${appUrl}/watch?error=token_expired`);
     return;
   }
 
@@ -52,5 +52,5 @@ export async function confirmRegistration(req: Request, res: Response, token: st
   });
 
   const streamId = data.streamId as string;
-  res.redirect(`${APP_URL}/event/${encodeURIComponent(streamId)}?confirmed=true`);
+  res.redirect(`${appUrl}/event/${encodeURIComponent(streamId)}?confirmed=true`);
 }

@@ -72,12 +72,15 @@ import {
 } from '../services/equipmentService.js';
 import { getMyScheduledStreams, getScheduledStreams, cancelScheduledStream } from '../services/streamApi.ts';
 import ScheduleLiveSheet from '../components/ScheduleLiveSheet.jsx';
+import LiveCoverImage from '../components/LiveCoverImage.jsx';
+import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
 import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import NotifPopover from '../components/NotifPopover.jsx';
 import { useNotifications } from '../hooks/useNotifications.js';
 import SEO, { SITE_URL } from '../components/SEO.jsx';
 import { profileDescription, profileUrl } from '../utils/seoData.js';
 import { shareVuvioContent } from '../platform/sharing.js';
+import { useStartScheduledLive } from '../hooks/useStartScheduledLive.js';
 
 function formatCompact(value = 0) {
   if (value >= 1000) {
@@ -111,24 +114,30 @@ function formatCreatedAt(createdAt) {
 
 function scheduledTimestampToDate(value) {
   if (!value) return null;
+  if (value instanceof Date) return value;
   if (typeof value === 'string') return new Date(value);
   if (typeof value === 'object' && typeof value._seconds === 'number') return new Date(value._seconds * 1000);
   if (value.toDate && typeof value.toDate === 'function') return value.toDate();
   return null;
 }
 
-function toProfileUpcomingLive(raw, fallbackLocation = 'Location to be confirmed', fallbackTitle = 'Scheduled live') {
+function toProfileUpcomingLive(raw, locale = 'en', fallbackLocation = 'Location to be confirmed', fallbackTitle = 'Scheduled live') {
+  const id = typeof raw.id === 'string' && raw.id ? raw.id
+    : typeof raw.streamId === 'string' && raw.streamId ? raw.streamId
+      : typeof raw.liveId === 'string' && raw.liveId ? raw.liveId : null;
+  if (!id) return null;
   const date = scheduledTimestampToDate(raw.scheduledStartAt);
   if (!date || !Number.isFinite(date.getTime())) return null;
   const location = [raw.city, raw.countryCode].filter(Boolean).join(', ') || fallbackLocation;
   return {
-    id: raw.id,
+    ...raw,
+    id,
     status: 'scheduled',
     title: raw.title || fallbackTitle,
     location,
-    scheduledAt: date.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' }),
-    time: date.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }),
-    thumbnailUrl: null,
+    scheduledAt: new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date),
+    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date),
+    thumbnailUrl: normalizeLiveCoverUrl(raw.thumbnailUrl || raw.coverImageUrl || null),
     category: raw.category ?? null,
   };
 }
@@ -228,7 +237,8 @@ const ADMIN_UIDS = new Set(['22IcpmDqxVeBXHxy3YqdaJ0tJKj1', 'WgovGMq4dFfM6OXwYbt
 function ProfileIdentity({ profile, isOwnProfile, userId }) {
   const [expanded, setExpanded] = useState(false);
   const { t } = useTranslation();
-  const bioNeedsToggle = profile.bio.length > 145;
+  const bio = typeof profile.bio === 'string' ? profile.bio : '';
+  const bioNeedsToggle = bio.length > 145;
   const avatarUrl = profile.avatarUrl || '/assets/icons/icon-192.png';
   const showAdminBadge = isOwnProfile && ADMIN_UIDS.has(userId);
 
@@ -272,7 +282,7 @@ function ProfileIdentity({ profile, isOwnProfile, userId }) {
             {t('profile.visibleToOthers')}
           </small>
         ) : null}
-        <p className={expanded ? 'creator-identity__bio is-expanded' : 'creator-identity__bio'}>{profile.bio}</p>
+        {bio ? <p className={expanded ? 'creator-identity__bio is-expanded' : 'creator-identity__bio'}>{bio}</p> : null}
         {bioNeedsToggle ? (
           <button type="button" className="creator-identity__more" onClick={() => setExpanded((value) => !value)}>
             {expanded ? t('common.showLess') : t('common.showMore')}
@@ -405,7 +415,7 @@ function ProfileStats({ profile, isOwnProfile, onViewFollowing }) {
   );
 }
 
-function FeaturedLiveCard({ profile, isOwnProfile, notified, onJoin, onNotify, onManage }) {
+function FeaturedLiveCard({ profile, isOwnProfile, notified, onJoin, onNotify, onCreate, onManage }) {
   const { t } = useTranslation();
   const featured = profile.currentLive?.status !== 'ended' ? profile.currentLive : null;
   const fallback = featured ? null : profile.upcomingLives?.[0];
@@ -416,19 +426,20 @@ function FeaturedLiveCard({ profile, isOwnProfile, notified, onJoin, onNotify, o
       <section className="featured-live featured-live--none" aria-label={t('profile.noScheduledLive')}>
         <div className="featured-live__empty">
           <p className="featured-live__none-text">{t('profile.noLiveScheduled')}</p>
-          <button type="button" onClick={onManage}>{t('profile.scheduleLive')}</button>
+          <button type="button" onClick={onCreate}>{t('profile.scheduleLive')}</button>
         </div>
       </section>
     );
   }
 
   const displayLive = featured ?? fallback;
+  const coverUrl = normalizeLiveCoverUrl(displayLive.thumbnailUrl);
   const isLive = displayLive.status === 'live';
 
   return (
     <section className={isLive ? 'featured-live is-live' : 'featured-live'} aria-label={isLive ? t('globe.liveNow') : t('profile.upcomingLive')}>
-      <div className={displayLive.thumbnailUrl ? 'featured-live__thumb' : 'featured-live__thumb featured-live__thumb--empty'}>
-        {displayLive.thumbnailUrl ? <img src={displayLive.thumbnailUrl} alt="" /> : null}
+      <div className={coverUrl ? 'featured-live__thumb' : 'featured-live__thumb featured-live__thumb--empty'}>
+        {coverUrl ? <LiveCoverImage className="featured-live__cover" fallbackClassName="featured-live__cover-fallback" src={coverUrl} alt={displayLive.title || ''} /> : null}
         {isLive ? <span className="featured-live__live-dot" aria-hidden="true" /> : <Clock3 size={18} strokeWidth={1.8} />}
       </div>
       <div className="featured-live__content">
@@ -504,11 +515,12 @@ function ProfilePageHeader() {
 
 function RecentLiveCard({ live, onOpen }) {
   const { t } = useTranslation();
+  const coverUrl = normalizeLiveCoverUrl(live.thumbnailUrl);
   return (
     <article className="recent-live-card">
       <button type="button" className="recent-live-card__main" onClick={onOpen}>
         <span className="recent-live-card__thumb">
-          <img src={live.thumbnailUrl} alt="" />
+          <LiveCoverImage className="recent-live-card__cover" fallbackClassName="recent-live-card__cover-fallback" src={coverUrl} alt={live.title || ''} />
           <span className="recent-live-card__play">
             <Play size={15} strokeWidth={2} fill="currentColor" />
           </span>
@@ -554,7 +566,7 @@ function RecentLivesTab({ lives, isOwnProfile, onOpenLive }) {
   );
 }
 
-function LivesTab({ profile, isOwnProfile, notified, onJoin, onNotify, onManage }) {
+function LivesTab({ profile, isOwnProfile, notified, onJoin, onNotify, onCreate, onManage }) {
   const { t } = useTranslation();
   if (!profile.currentLive || profile.currentLive.status === 'ended') {
     return (
@@ -576,17 +588,20 @@ function LivesTab({ profile, isOwnProfile, notified, onJoin, onNotify, onManage 
       notified={notified}
       onJoin={onJoin}
       onNotify={onNotify}
+      onCreate={onCreate}
       onManage={onManage}
     />
   );
 }
 
-function UpcomingLiveCard({ live, isOwnProfile, notified, onNotify, onManage, onCancel }) {
+function UpcomingLiveCard({ live, isOwnProfile, notified, onNotify, onManage, onCancel, onStart, onShare, starting }) {
   const { t } = useTranslation();
+  const coverUrl = normalizeLiveCoverUrl(live.thumbnailUrl);
   return (
     <article className="upcoming-live-card">
-      {live.thumbnailUrl ? (
-        <img src={live.thumbnailUrl} alt="" />
+      <Link to={`/event/${encodeURIComponent(live.id)}`} className="upcoming-live-card__event-link" aria-label={t('profile.openEvent', { title: live.title })}>
+      {coverUrl ? (
+        <LiveCoverImage className="upcoming-live-card__cover" fallbackClassName="upcoming-live-card__cat-thumb" src={coverUrl} alt={live.title || ''} />
       ) : (() => {
         const cat = ACTIVITY_CATEGORIES.find((c) => c.id === live.category);
         const Icon = cat?.icon;
@@ -596,33 +611,39 @@ function UpcomingLiveCard({ live, isOwnProfile, notified, onNotify, onManage, on
           </div>
         );
       })()}
-      <div className="upcoming-live-card__info">
+      </Link>
+      <Link to={`/event/${encodeURIComponent(live.id)}`} className="upcoming-live-card__info upcoming-live-card__event-link">
         <strong className="upcoming-live-card__title">{live.title}</strong>
         <span className="upcoming-live-card__meta">{live.scheduledAt} · {live.time}</span>
-      </div>
+      </Link>
       <div className="upcoming-live-card__actions">
         {isOwnProfile ? (
           <>
+            <button type="button" onClick={() => onShare(live)}>{t('event.share')}</button>
             <button type="button" onClick={() => onManage(live)}>{t('common.edit')}</button>
             <button type="button" className="is-danger" onClick={() => onCancel?.(live.id)}>{t('common.cancel')}</button>
+            <button type="button" className="is-start" onClick={() => onStart(live)} disabled={starting}>{starting ? t('event.starting') : t('event.startNow')}</button>
           </>
         ) : (
-          <button type="button" className={notified ? 'is-active' : ''} onClick={() => onNotify(live.id)}>
-            {notified ? t('profile.notificationOn') : t('common.notifyMe')}
-          </button>
+          <>
+            <button type="button" onClick={() => onShare(live)}>{t('event.share')}</button>
+            <button type="button" className={notified ? 'is-active' : ''} onClick={() => onNotify(live.id)}>
+              {notified ? t('profile.notificationOn') : t('common.notifyMe')}
+            </button>
+          </>
         )}
       </div>
     </article>
   );
 }
 
-function UpcomingLivesTab({ lives, isOwnProfile, notifiedIds, onNotify, onManage, onCancel }) {
+function UpcomingLivesTab({ lives, isOwnProfile, notifiedIds, onNotify, onCreate, onManage, onCancel, onStart, onShare, starting }) {
   const { t } = useTranslation();
   if (!lives?.length) {
     return (
       <div className="profile-empty-state">
         <p>{isOwnProfile ? t('profile.noOwnUpcoming') : t('profile.noPublicUpcoming')}</p>
-        {isOwnProfile ? <button type="button" onClick={onManage}>{t('profile.scheduleLive')}</button> : null}
+        {isOwnProfile ? <button type="button" onClick={onCreate}>{t('profile.scheduleLive')}</button> : null}
       </div>
     );
   }
@@ -630,7 +651,7 @@ function UpcomingLivesTab({ lives, isOwnProfile, notifiedIds, onNotify, onManage
   return (
     <section className="upcoming-live-list" aria-label={t('profile.upcomingLives')}>
       {lives.map((live) => (
-        <UpcomingLiveCard key={live.id} live={live} isOwnProfile={isOwnProfile} notified={!!notifiedIds[live.id]} onNotify={onNotify} onManage={onManage} onCancel={onCancel} />
+        <UpcomingLiveCard key={live.id} live={live} isOwnProfile={isOwnProfile} notified={!!notifiedIds[live.id]} onNotify={onNotify} onManage={onManage} onCancel={onCancel} onStart={onStart} onShare={onShare} starting={starting === live.id} />
       ))}
     </section>
   );
@@ -786,10 +807,11 @@ function OwnProfileShortcuts() {
 export default function ProfilePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { creatorId } = useParams();
   const [searchParams] = useSearchParams();
   const { user, userProfile, profileLoading } = useAuth();
+  const { startScheduledLive, startingId, error: startError } = useStartScheduledLive({ user, userCoordinates: null });
   const toastTimer = useRef(null);
   const [state, setState] = useState({ loading: true, currentUser: null, viewedProfile: null });
   const [isFollowing, setIsFollowing] = useState(false);
@@ -950,6 +972,13 @@ export default function ProfilePage() {
     toastTimer.current = window.setTimeout(() => setToast(''), 1800);
   };
 
+  useEffect(() => {
+    const message = location.state?.toastMessage;
+    if (!message) return;
+    showToast(message);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate]);
+
   const isOwnProfile = useMemo(() => {
     if (!state.currentUser || !state.viewedProfile) return false;
     if (user && state.viewedProfile.id === user.uid) return true;
@@ -972,7 +1001,7 @@ export default function ProfilePage() {
       .then(({ streams }) => {
         if (!active) return;
         const lives = (Array.isArray(streams) ? streams : [])
-          .map((raw) => toProfileUpcomingLive(raw, t('profile.locationTBD'), t('profile.scheduledLiveFallback')))
+          .map((raw) => toProfileUpcomingLive(raw, i18n.resolvedLanguage || 'en', t('profile.locationTBD'), t('profile.scheduledLiveFallback')))
           .filter(Boolean);
         setScheduledProfileLives(lives);
       })
@@ -981,7 +1010,7 @@ export default function ProfilePage() {
       });
 
     return () => { active = false; };
-  }, [isOwnProfile, state.viewedProfile?.id, scheduledRefreshKey]);
+  }, [isOwnProfile, state.viewedProfile?.id, scheduledRefreshKey, i18n.resolvedLanguage]);
 
   const notifyLive = (id) => {
     if (!id) return;
@@ -1048,7 +1077,15 @@ export default function ProfilePage() {
     if (result.fallback === 'copied') showToast(t('profile.linkCopied'));
     else if (!result.success && !result.cancelled) showToast(t('profile.shareError'));
   };
-  const manageLive = (live = null) => { setEditingLive(live); setShowScheduleSheet(true); };
+  const scheduleNewLive = () => {
+    setEditingLive(null);
+    setShowScheduleSheet(true);
+  };
+  const editScheduledLive = (live) => {
+    if (!live || typeof live.id !== 'string' || !live.id.trim()) return;
+    setEditingLive(live);
+    setShowScheduleSheet(true);
+  };
   const canonical = profileUrl(profile);
   const description = profileDescription(profile);
   const image = profile.coverUrl || profile.avatarUrl || '/assets/icons/icon-512.png';
@@ -1074,6 +1111,10 @@ export default function ProfilePage() {
   ];
 
   const handleCancelLive = async (liveId) => {
+    if (typeof liveId !== 'string' || !liveId.trim()) {
+      showToast(t('profile.cancelLiveError'));
+      return;
+    }
     try {
       await cancelScheduledStream(liveId);
       setScheduledRefreshKey((k) => k + 1);
@@ -1081,6 +1122,11 @@ export default function ProfilePage() {
     } catch {
       showToast(t('profile.cancelLiveError'));
     }
+  };
+
+  const handleStartScheduledLive = async (live) => {
+    const liveId = await startScheduledLive(live);
+    if (liveId) navigate(`/live/${encodeURIComponent(liveId)}`, { state: { scheduledActivation: true } });
   };
 
   return (
@@ -1146,18 +1192,23 @@ export default function ProfilePage() {
             notified={notificationsEnabled}
             onJoin={() => profile.currentLive && navigate(`/watch?live=${encodeURIComponent(profile.currentLive.id)}&mode=view`)}
             onNotify={() => notifyLive(profile.currentLive?.id)}
-            onManage={manageLive}
+            onCreate={scheduleNewLive}
+            onManage={editScheduledLive}
           />
-        ) : (
-          <UpcomingLivesTab
+        ) : null}
+        {startError ? <p className="profile-live-action-error" role="alert">{startError}</p> : null}
+        <UpcomingLivesTab
             lives={profile.upcomingLives}
             isOwnProfile={isOwnProfile}
             notifiedIds={notifiedIds}
             onNotify={notifyLive}
-            onManage={manageLive}
+            onCreate={scheduleNewLive}
+            onManage={editScheduledLive}
             onCancel={handleCancelLive}
-          />
-        )}
+            onStart={handleStartScheduledLive}
+            onShare={(live) => navigate(`/event/${encodeURIComponent(live.id)}?share=true`)}
+            starting={startingId}
+        />
 
         <ProfileTabs activeTab={activeTab} onChange={(tab) => {
           setActiveTab(tab);
@@ -1198,9 +1249,14 @@ export default function ProfilePage() {
 
       {showScheduleSheet ? (
         <ScheduleLiveSheet
+          key={editingLive?.id ?? 'profile-create-live'}
+          mode={editingLive ? 'edit' : 'create'}
           existingLive={editingLive}
           onClose={() => { setShowScheduleSheet(false); setEditingLive(null); }}
-          onScheduled={() => setScheduledRefreshKey((k) => k + 1)}
+          onScheduled={({ streamId } = {}) => {
+            setScheduledRefreshKey((k) => k + 1);
+            if (streamId) navigate(`/event/${encodeURIComponent(streamId)}?scheduled=true`);
+          }}
           onCancel={async (liveId) => { await handleCancelLive(liveId); setShowScheduleSheet(false); setEditingLive(null); }}
         />
       ) : null}

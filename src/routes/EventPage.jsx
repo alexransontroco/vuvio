@@ -10,14 +10,19 @@ import ShareLiveSheet from '../components/ShareLiveSheet.jsx';
 import { getEventRegistration, getPublicProfile, registerForEvent, unregisterFromEvent } from '../services/streamApi.ts';
 import { getCountdownState, makeCountdownLabels } from '../utils/countdown.js';
 import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
-import { toPublicVuvioUrl } from '../platform/platform.js';
+import { toVuvioShareUrl } from '../platform/platform.js';
+import { cancelScheduledStream } from '../services/streamApi.ts';
+import { useStartScheduledLive } from '../hooks/useStartScheduledLive.js';
+import ScheduleLiveSheet from '../components/ScheduleLiveSheet.jsx';
+import LiveCoverImage from '../components/LiveCoverImage.jsx';
+import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
 import '../styles/pages/event.css';
 
 const REF_REGEX = /^[a-zA-Z0-9._-]{1,80}$/;
 
 function buildEventShareUrl(streamId, ref) {
   const refPart = ref && REF_REGEX.test(ref) ? `?ref=${encodeURIComponent(ref)}` : '';
-  return toPublicVuvioUrl(`/share/event/${encodeURIComponent(streamId)}${refPart}`);
+  return toVuvioShareUrl(`/share/event/${encodeURIComponent(streamId)}${refPart}`);
 }
 
 // Firestore Admin SDK serializes Timestamp as {_seconds, _nanoseconds} in JSON
@@ -235,8 +240,10 @@ export default function EventPage() {
   const [searchParams] = useSearchParams();
   const { t, i18n } = useTranslation();
   const confirmed = searchParams.get('confirmed') === 'true';
+  const scheduled = searchParams.get('scheduled') === 'true';
   const creatorRef = searchParams.get('ref') ?? '';
   const { user } = useAuth();
+  const { startScheduledLive, startingId, error: startError } = useStartScheduledLive({ user, userCoordinates: null });
   const pilotStatus = usePilotStatus();
 
   const [stream, setStream] = useState(null);
@@ -245,7 +252,12 @@ export default function EventPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [actionError, setActionError] = useState('');
   const creatorIdRef = useRef(null);
+  const autoShareHandled = useRef(false);
 
   useEffect(() => { setCoverFailed(false); }, [stream?.thumbnailUrl]);
   useEffect(() => { setAvatarFailed(false); }, [creator?.avatarUrl, creator?.photoURL]);
@@ -260,7 +272,13 @@ export default function EventPage() {
         return;
       }
       const data = await res.json();
-      const streamData = data.stream ?? data;
+      const fetchedStream = data.stream ?? data;
+      const streamData = {
+        ...fetchedStream,
+        id: fetchedStream.id || streamId,
+        thumbnailUrl: normalizeLiveCoverUrl(fetchedStream.thumbnailUrl),
+        coverImageUrl: normalizeLiveCoverUrl(fetchedStream.coverImageUrl),
+      };
       setStream(streamData);
       if (isInitial) {
         if (streamData.creatorId && streamData.creatorId !== creatorIdRef.current) {
@@ -276,6 +294,13 @@ export default function EventPage() {
   }, [streamId]);
 
   useEffect(() => { fetchStream(true); }, [fetchStream]);
+
+  useEffect(() => {
+    if (!loading && stream && searchParams.get('share') === 'true' && !autoShareHandled.current) {
+      autoShareHandled.current = true;
+      setShareOpen(true);
+    }
+  }, [loading, stream, searchParams]);
 
   // Keep checking until the backend reports an actual live state.
   useEffect(() => {
@@ -325,7 +350,9 @@ export default function EventPage() {
 
   const formattedDate = scheduledDate && Number.isFinite(scheduledDate.getTime())
     ? new Intl.DateTimeFormat(i18n.resolvedLanguage || undefined, {
-        weekday: 'long', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+        weekday: 'long', month: 'long', day: 'numeric',
+        ...(scheduledDate.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+        hour: '2-digit', minute: '2-digit',
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         timeZoneName: 'short',
       }).format(scheduledDate)
@@ -352,14 +379,38 @@ export default function EventPage() {
     }, 1000);
   }
 
+  const handleStart = async () => {
+    setActionError('');
+    const liveId = await startScheduledLive(stream);
+    if (liveId) navigate(`/live/${encodeURIComponent(liveId)}`, { state: { scheduledActivation: true } });
+  };
+
+  const handleCancel = async () => {
+    if (cancelling || typeof stream.id !== 'string' || !stream.id.trim()) return;
+    setActionError('');
+    setCancelling(true);
+    try {
+      await cancelScheduledStream(stream.id);
+      setCancelConfirmOpen(false);
+      navigate(stream.creatorId ? `/profile/${encodeURIComponent(stream.creatorId)}` : '/profile', {
+        state: { toastMessage: t('profile.liveCancelled') },
+      });
+    } catch (error) {
+      setActionError(error?.message || t('event.cancelError'));
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   return (
     <div className="event-page">
       <EventBrandHeader label={t('event.brandAlt')} user={user} visitLabel={t('event.visitVuvio')} />
       <div className="event-page__inner">
-        {confirmed ? (
+        {confirmed || scheduled ? (
           <div className="event-confirmed-banner" role="status">
             <Check size={17} />
-            <span>{t('event.emailConfirmation')}</span>
+            <span>{scheduled ? t('event.eventScheduled') : t('event.emailConfirmation')}</span>
+            {scheduled ? <button type="button" onClick={() => setShareOpen(true)}><Share2 size={14} />{t('event.share')}</button> : null}
           </div>
         ) : null}
 
@@ -367,7 +418,7 @@ export default function EventPage() {
           <main className="event-main">
             {stream.thumbnailUrl && !coverFailed ? (
               <div className="event-hero">
-                <img className="event-hero__img" src={stream.thumbnailUrl} alt={stream.title || ''} loading="eager" onError={() => setCoverFailed(true)} />
+                <LiveCoverImage className="event-hero__img" fallbackClassName="event-hero__img" src={stream.thumbnailUrl} alt={stream.title || ''} loading="eager" onError={() => setCoverFailed(true)} />
               </div>
             ) : null}
 
@@ -418,6 +469,13 @@ export default function EventPage() {
                 ) : null}
               </div>
 
+              {stream.description ? (
+                <section className="event-detail-section event-description-section">
+                  <h2 className="event-detail-section__title">{t('event.descriptionLabel')}</h2>
+                  <p className="event-description">{stream.description}</p>
+                </section>
+              ) : null}
+
             </section>
           </main>
 
@@ -434,6 +492,17 @@ export default function EventPage() {
 
                 {!isCreatorViewing ? <RegistrationForm streamId={streamId} creatorRef={effectiveRef} user={user} /> : null}
 
+                {isCreatorViewing ? (
+                  <div className="event-owner-actions">
+                    <p className="event-owner-actions__title">{t('event.manageEvent')}</p>
+                    {actionError || startError ? <p className="event-owner-actions__error" role="alert">{actionError || startError}</p> : null}
+                    <button type="button" className="event-owner-actions__primary" disabled={startingId === stream.id} onClick={handleStart}><Play size={15} />{startingId === stream.id ? t('event.starting') : t('event.startNow')}</button>
+                    <button type="button" onClick={() => setEditing(true)}>{t('common.edit')}</button>
+                    <button type="button" className="is-danger" onClick={() => { setActionError(''); setCancelConfirmOpen(true); }}>{t('common.cancel')}</button>
+                    <button type="button" onClick={() => setShareOpen(true)}><Share2 size={15} />{t('event.share')}</button>
+                  </div>
+                ) : null}
+
                 {!user ? (
                   <div className="event-auth-section">
                     <p className="event-auth-section__label">{t('event.alreadyOnVuvio')}</p>
@@ -444,14 +513,14 @@ export default function EventPage() {
                   </div>
                 ) : null}
 
-                <div className="event-actions">
+                {!isCreatorViewing ? <div className="event-actions">
                   <button type="button" className="event-action-btn" onClick={handleDownloadCalendar} disabled={!scheduledDate}>
                     <Calendar size={15} /> {t('event.addToCalendar')}
                   </button>
                   <button type="button" className="event-action-btn" onClick={() => setShareOpen(true)}>
                     <Share2 size={15} /> {t('event.share')}
                   </button>
-                </div>
+                </div> : null}
               </>
             ) : null}
 
@@ -480,20 +549,12 @@ export default function EventPage() {
             ) : null}
           </aside>
 
-          {stream.description || (stream.participation === 'workshop' && stream.requiredMaterials) ? (
+          {stream.participation === 'workshop' && stream.requiredMaterials ? (
             <section className="event-details">
-              {stream.description ? (
-                <section className="event-detail-section">
-                  <h2 className="event-detail-section__title">{t('event.descriptionLabel')}</h2>
-                  <p className="event-description">{stream.description}</p>
-                </section>
-              ) : null}
-              {stream.participation === 'workshop' && stream.requiredMaterials ? (
-                <section className="event-materials">
-                  <h2 className="event-materials__title"><Package size={14} /> {t('event.materialsLabel')}</h2>
-                  <p className="event-materials__text">{stream.requiredMaterials}</p>
-                </section>
-              ) : null}
+              <section className="event-materials">
+                <h2 className="event-materials__title"><Package size={14} /> {t('event.materialsLabel')}</h2>
+                <p className="event-materials__text">{stream.requiredMaterials}</p>
+              </section>
             </section>
           ) : null}
         </div>
@@ -516,6 +577,22 @@ export default function EventPage() {
           loading={Boolean(user?.uid && pilotStatus.loading)}
           onClose={() => setShareOpen(false)}
         />
+      ) : null}
+      {editing ? <ScheduleLiveSheet key={stream?.id ?? 'event-edit-live'} mode="edit" existingLive={stream} onClose={() => setEditing(false)} onScheduled={() => fetchStream(true)} /> : null}
+      {cancelConfirmOpen ? (
+        <div className="event-cancel-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !cancelling) setCancelConfirmOpen(false); }}>
+          <section className="event-cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="event-cancel-title" aria-busy={cancelling}>
+            <h2 id="event-cancel-title">{t('event.cancelDialogTitle')}</h2>
+            <p>{t('event.confirmCancel')}</p>
+            {actionError ? <p className="event-owner-actions__error" role="alert">{actionError}</p> : null}
+            <div className="event-cancel-dialog__actions">
+              <button type="button" onClick={() => setCancelConfirmOpen(false)} disabled={cancelling}>{t('common.back')}</button>
+              <button type="button" className="is-danger" onClick={handleCancel} disabled={cancelling}>
+                {cancelling ? t('event.cancellingEvent') : t('event.cancelLive')}
+              </button>
+            </div>
+          </section>
+        </div>
       ) : null}
     </div>
   );

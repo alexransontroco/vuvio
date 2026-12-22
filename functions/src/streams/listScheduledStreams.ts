@@ -35,7 +35,9 @@ export async function listScheduledStreams(req: Request, res: Response) {
       const scheduledStartAt = stream.scheduledStartAt;
       const scheduledMs = scheduledStartAt?.toMillis?.() ?? 0;
       const visible = mine ? true : stream.visibility === 'public';
-      return visible && scheduledMs >= nowMs;
+      // Keep overdue events with status=scheduled visible so their owner can
+      // still activate them or edit/cancel them from Profile.
+      return visible && (mine || scheduledMs >= nowMs);
     })
     .sort((a, b) => {
       const aMs = a.scheduledStartAt?.toMillis?.() ?? 0;

@@ -1,6 +1,6 @@
 const APP_URL = 'https://vuvio.app';
 
-function base(content: string): string {
+function base(content: string, appUrl = APP_URL): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -24,7 +24,7 @@ function base(content: string): string {
 <body>
   <div class="wrap">
     <div class="header">
-      <a href="${APP_URL}" class="logo">vuvio</a>
+      <a href="${esc(appUrl)}" class="logo">vuvio</a>
     </div>
     <div class="body">
       ${content}
@@ -55,11 +55,13 @@ export function confirmationEmail({
   creatorName,
   confirmUrl,
   scheduledAt,
+  appUrl = APP_URL,
 }: {
   streamTitle: string;
   creatorName: string;
   confirmUrl: string;
   scheduledAt: Date;
+  appUrl?: string;
 }): string {
   return base(`
     <h2>Confirm your spot</h2>
@@ -68,7 +70,7 @@ export function confirmationEmail({
     <p>Click below to confirm your email and secure your reminder:</p>
     <a href="${esc(confirmUrl)}" class="cta">Confirm my spot</a>
     <p class="meta">This link expires in 72 hours. If you didn't request this, you can safely ignore this email.</p>
-  `);
+  `, appUrl);
 }
 
 export function reminderEmail({
@@ -77,12 +79,14 @@ export function reminderEmail({
   eventUrl,
   minutesBefore,
   scheduledAt,
+  appUrl,
 }: {
   streamTitle: string;
   creatorName: string;
   eventUrl: string;
   minutesBefore: number;
   scheduledAt: Date;
+  appUrl?: string;
 }): string {
   const timeLabel = minutesBefore >= 60 ? `${Math.round(minutesBefore / 60)} hour` : `${minutesBefore} minutes`;
   return base(`
@@ -90,7 +94,7 @@ export function reminderEmail({
     <p><strong>${esc(creatorName)}</strong> is about to go live on Vuvio.</p>
     <p>Starting at: <strong>${esc(formatDate(scheduledAt))}</strong></p>
     <a href="${esc(eventUrl)}" class="cta">Join the live</a>
-  `);
+  `, appUrl);
 }
 
 export function liveStartedEmail({

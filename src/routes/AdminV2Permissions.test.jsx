@@ -46,12 +46,13 @@ describe('adminEmails constants', () => {
 
 // ── resolveAdminV2Permissions ─────────────────────────────────────────────────
 
-import { resolveAdminV2Permissions } from '../services/adminV2/permissions.js';
+import { canAccessAdminV2Module, resolveAdminV2Permissions } from '../services/adminV2/permissions.js';
 
 describe('resolveAdminV2Permissions — legacyAdmin limité aux PRIMARY_ADMINS', () => {
   it('Alexandre → sensitiveAdmin=true', () => {
     const perms = resolveAdminV2Permissions({ claims: { admin: true }, email: 'alexandre.ranson@gmail.com', legacyAdmin: true });
     expect(perms.sensitiveAdmin).toBe(true);
+    expect(canAccessAdminV2Module(perms, 'creators')).toBe(true);
   });
 
   it('Cécilia (legacyAdmin=false) → sensitiveAdmin=false sans workspace claims', () => {

@@ -1,0 +1,585 @@
+/* Creator Pilot Recruitment Page — aligned with Vuvio design system */
+.cpr-root {
+  min-height: 100dvh;
+  background: var(--vuvio-bg-deep);
+  color: var(--vuvio-text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ── Nav ─────────────────────────────────────────────────────────────────── */
+.cpr-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: 56px;
+  background: rgba(4, 19, 31, 0.92);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--vuvio-border);
+}
+
+.cpr-nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--vuvio-text-primary);
+  text-decoration: none;
+}
+.cpr-nav-logo img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.cpr-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cpr-lang-toggle {
+  background: none;
+  border: 1px solid var(--vuvio-border);
+  color: var(--vuvio-text-muted);
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.cpr-lang-toggle:hover {
+  border-color: var(--vuvio-cyan);
+  color: var(--vuvio-cyan);
+}
+
+.cpr-nav-cta {
+  display: inline-flex;
+  align-items: center;
+  background: var(--vuvio-cyan);
+  color: #03212a;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+.cpr-nav-cta:hover { opacity: 0.85; }
+
+/* ── Hero ────────────────────────────────────────────────────────────────── */
+.cpr-hero {
+  position: relative;
+  min-height: 72dvh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.cpr-hero-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(53, 227, 220, 0.07) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 40% at 15% 100%, rgba(0, 153, 255, 0.05) 0%, transparent 55%);
+  pointer-events: none;
+}
+
+.cpr-hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 72px 24px;
+  text-align: center;
+}
+
+.cpr-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vuvio-cyan);
+  background: rgba(53, 227, 220, 0.09);
+  border: 1px solid rgba(53, 227, 220, 0.25);
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-bottom: 20px;
+}
+
+.cpr-hero-title {
+  font-size: clamp(28px, 5.5vw, 56px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  margin: 0 0 20px;
+}
+
+.cpr-hero-subtitle {
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--vuvio-text-secondary);
+  line-height: 1.65;
+  max-width: 520px;
+  margin: 0 auto 32px;
+}
+
+.cpr-hero-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.cpr-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--vuvio-cyan);
+  color: #03212a;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 12px 24px;
+  border-radius: 50px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+  box-shadow: 0 4px 16px rgba(53, 227, 220, 0.22);
+  font-family: inherit;
+  white-space: nowrap;
+}
+.cpr-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(53, 227, 220, 0.3);
+}
+.cpr-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.cpr-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: var(--vuvio-text-secondary);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px 20px;
+  border-radius: 50px;
+  text-decoration: none;
+  border: 1px solid var(--vuvio-border);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.cpr-btn-ghost:hover {
+  border-color: rgba(134, 202, 224, 0.35);
+  color: var(--vuvio-text-primary);
+}
+
+/* ── Sections ────────────────────────────────────────────────────────────── */
+.cpr-section {
+  padding: 72px 0;
+}
+
+.cpr-section--alt {
+  background: rgba(7, 28, 43, 0.6);
+}
+
+.cpr-container {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.cpr-section-title {
+  font-size: clamp(20px, 3.5vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 32px;
+  line-height: 1.2;
+}
+
+/* ── Benefits ────────────────────────────────────────────────────────────── */
+.cpr-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.cpr-benefit-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--vuvio-border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s;
+}
+.cpr-benefit-card:hover { border-color: rgba(53, 227, 220, 0.2); }
+
+.cpr-benefit-card strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vuvio-text-primary);
+}
+
+.cpr-benefit-card p {
+  font-size: 13px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ── Features layout ─────────────────────────────────────────────────────── */
+.cpr-features-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+}
+@media (max-width: 680px) {
+  .cpr-features-layout { grid-template-columns: 1fr; }
+  .cpr-features-screen { order: -1; }
+}
+
+.cpr-features-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cpr-features-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.5;
+  padding-left: 14px;
+  position: relative;
+}
+.cpr-features-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  background: var(--vuvio-cyan);
+  border-radius: 50%;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.cpr-features-screen {
+  display: flex;
+  justify-content: center;
+}
+
+.cpr-screen-placeholder {
+  width: 200px;
+  height: 360px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--vuvio-border);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--vuvio-text-muted);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* ── Rhythm ──────────────────────────────────────────────────────────────── */
+.cpr-rhythm {
+  background: rgba(53, 227, 220, 0.04);
+  border-top: 1px solid rgba(53, 227, 220, 0.12);
+  border-bottom: 1px solid rgba(53, 227, 220, 0.12);
+}
+
+.cpr-rhythm-inner {
+  max-width: 640px;
+  text-align: center;
+}
+
+.cpr-rhythm-title {
+  font-size: clamp(22px, 4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
+}
+
+.cpr-rhythm-body {
+  font-size: 16px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.65;
+  margin: 0;
+}
+
+/* ── Steps ───────────────────────────────────────────────────────────────── */
+.cpr-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 580px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cpr-step {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--vuvio-border);
+}
+.cpr-step:last-child { border-bottom: none; }
+
+.cpr-step-num {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--vuvio-cyan);
+  opacity: 0.5;
+  min-width: 48px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpr-step-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.cpr-step-body {
+  font-size: 13px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ── Form section ────────────────────────────────────────────────────────── */
+.cpr-section--form {
+  background: rgba(7, 28, 43, 0.6);
+  border-top: 1px solid var(--vuvio-border);
+}
+
+.cpr-form-container {
+  max-width: 520px;
+}
+
+.cpr-form-subtitle {
+  font-size: 15px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.6;
+  margin: -16px 0 28px;
+}
+
+/* Form elements */
+.cpr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cpr-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 480px) { .cpr-form-row { grid-template-columns: 1fr; } }
+
+.cpr-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cpr-form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vuvio-text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.cpr-form-field input,
+.cpr-form-field textarea {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--vuvio-border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  color: var(--vuvio-text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+  resize: vertical;
+  -webkit-appearance: none;
+}
+.cpr-form-field input:focus,
+.cpr-form-field textarea:focus {
+  border-color: rgba(53, 227, 220, 0.45);
+}
+.cpr-form-field input::placeholder,
+.cpr-form-field textarea::placeholder {
+  color: var(--vuvio-text-muted);
+  font-size: 13px;
+}
+.cpr-form-field.is-error input,
+.cpr-form-field.is-error textarea {
+  border-color: rgba(255, 59, 78, 0.5);
+}
+
+.cpr-form-error {
+  font-size: 11px;
+  color: rgba(255, 59, 78, 0.9);
+}
+
+.cpr-form-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.cpr-form-consent.is-error { color: rgba(255, 59, 78, 0.9); }
+.cpr-form-consent input[type="checkbox"] {
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--vuvio-cyan);
+  cursor: pointer;
+}
+
+.cpr-form-submit-error {
+  background: rgba(255, 59, 78, 0.08);
+  border: 1px solid rgba(255, 59, 78, 0.25);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: rgba(255, 59, 78, 0.9);
+}
+
+/* Success state */
+.cpr-form-success {
+  text-align: center;
+  padding: 32px 0;
+}
+
+.cpr-form-success-check {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(53, 227, 220, 0.1);
+  border: 1.5px solid rgba(53, 227, 220, 0.4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--vuvio-cyan);
+  margin-bottom: 20px;
+}
+
+.cpr-form-success h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+.cpr-form-success p {
+  font-size: 14px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.65;
+  margin: 0;
+  max-width: 400px;
+  margin-inline: auto;
+}
+
+/* ── FAQ ─────────────────────────────────────────────────────────────────── */
+.cpr-faq-container { max-width: 640px; }
+
+.cpr-faq-item {
+  border-bottom: 1px solid var(--vuvio-border);
+}
+
+.cpr-faq-q {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: none;
+  border: none;
+  color: var(--vuvio-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 15px 0;
+  cursor: pointer;
+  text-align: left;
+  gap: 12px;
+  font-family: inherit;
+  line-height: 1.4;
+}
+.cpr-faq-q.is-open { color: var(--vuvio-cyan); }
+
+.cpr-faq-chevron {
+  font-size: 18px;
+  font-weight: 300;
+  flex-shrink: 0;
+  color: var(--vuvio-text-muted);
+  line-height: 1;
+}
+
+.cpr-faq-a {
+  font-size: 13px;
+  color: var(--vuvio-text-secondary);
+  line-height: 1.65;
+  padding: 0 0 15px;
+  margin: 0;
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+.cpr-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-top: 1px solid var(--vuvio-border);
+  font-size: 12px;
+  color: var(--vuvio-text-muted);
+  gap: 12px;
+}
+
+.cpr-footer-links {
+  display: flex;
+  gap: 16px;
+}
+
+.cpr-footer a,
+.cpr-footer-links a {
+  color: var(--vuvio-text-muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.cpr-footer a:hover,
+.cpr-footer-links a:hover { color: var(--vuvio-cyan); }
+
+@media (max-width: 540px) {
+  .cpr-footer { flex-direction: column; align-items: flex-start; }
+  .cpr-hero-inner { padding: 56px 20px; }
+  .cpr-section { padding: 52px 0; }
+}

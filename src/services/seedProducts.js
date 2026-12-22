@@ -313,36 +313,31 @@ export async function seedProductsCollection() {
   let skipped = 0;
 
   for (const productData of seedProducts) {
-    try {
-      const { id, ...data } = productData;
-      const docRef = doc(collection(db, PRODUCTS_COLLECTION), id);
-      const existing = await getDoc(docRef);
+    const { id, ...data } = productData;
+    const docRef = doc(collection(db, PRODUCTS_COLLECTION), id);
+    const existing = await getDoc(docRef);
 
-      if (existing.exists()) {
-        const current = existing.data();
-        const merged = {
-          ...data,
-          aliases: unique([...(current.aliases ?? []), ...(data.aliases ?? [])]),
-          tags: unique([...(current.tags ?? []), ...(data.tags ?? [])]),
-          searchTerms: unique([...(current.searchTerms ?? []), ...(data.searchTerms ?? [])]),
-          updatedAt: serverTimestamp(),
-        };
-        await setDoc(docRef, merged, { merge: true });
-        updated++;
-        continue;
-      }
-
-      await setDoc(docRef, {
+    if (existing.exists()) {
+      const current = existing.data();
+      const merged = {
         ...data,
-        createdAt: serverTimestamp(),
+        aliases: unique([...(current.aliases ?? []), ...(data.aliases ?? [])]),
+        tags: unique([...(current.tags ?? []), ...(data.tags ?? [])]),
+        searchTerms: unique([...(current.searchTerms ?? []), ...(data.searchTerms ?? [])]),
         updatedAt: serverTimestamp(),
-      });
-      created++;
-      console.log(`[seedProducts] Created ${productData.brand} ${productData.name}`);
-    } catch (error) {
-      skipped++;
-      console.error(`[seedProducts] Error on ${productData.id}:`, error);
+      };
+      await setDoc(docRef, merged, { merge: true });
+      updated++;
+      continue;
     }
+
+    await setDoc(docRef, {
+      ...data,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    created++;
+    console.log(`[seedProducts] Created ${productData.brand} ${productData.name}`);
   }
 
   console.log(`[seedProducts] Done — ${created} created, ${updated} updated, ${skipped} skipped`);

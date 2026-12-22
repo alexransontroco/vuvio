@@ -10,8 +10,9 @@ import { SUBCATEGORY_EQUIPMENT_TYPES } from '../data/equipmentModel.js';
 import { createLocalLive, registerCreatedLiveStream } from '../services/createdLiveService.js';
 import { getStreamDestinations, registerLiveDestinations, saveStreamDestination, deleteStreamDestination } from '../services/streamDestinationsService.js';
 import StreamDestinationSheet from './StreamDestinationSheet.jsx';
-import { getMyScheduledStreams, scheduleStream } from '../services/streamApi.ts';
+import { getMyScheduledStreams } from '../services/streamApi.ts';
 import { useStartScheduledLive } from '../hooks/useStartScheduledLive.js';
+import ScheduleLiveSheet from './ScheduleLiveSheet.jsx';
 import { requestVuvioMediaStream } from '../platform/media.js';
 import {
   addEquipmentItem,
@@ -51,18 +52,6 @@ const initialLiveDraft = {
 
 const privacyOptions = ['Everyone', 'Followers', 'Private'];
 const qualityOptions = ['720p', '1080p', 'Auto'];
-
-const privacyVisibilityMap = {
-  Everyone: 'public',
-  Followers: 'followers',
-  Private: 'private',
-};
-
-const familyEnvironmentMap = {
-  earth: 'land',
-  water: 'water',
-  air: 'air',
-};
 
 async function resolveCoordinatesPlace(coordinates) {
   if (!Array.isArray(coordinates)) return null;
@@ -500,23 +489,6 @@ function StartLiveFlow({
   );
 }
 
-function nextLocalDateTime() {
-  const date = new Date(Date.now() + 30 * 60 * 1000);
-  date.setSeconds(0, 0);
-  const pad = (value) => String(value).padStart(2, '0');
-  return {
-    date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
-  };
-}
-
-function toScheduleIso(date, time) {
-  if (!date || !time) return null;
-  const scheduled = new Date(`${date}T${time}`);
-  if (!Number.isFinite(scheduled.getTime())) return null;
-  return scheduled.toISOString();
-}
-
 function timestampToDate(value) {
   if (!value) return null;
   if (typeof value === 'string') return new Date(value);
@@ -524,154 +496,33 @@ function timestampToDate(value) {
   return null;
 }
 
-function formatScheduledStart(value) {
+function formatScheduledStart(value, locale) {
   const date = timestampToDate(value);
   if (!date || !Number.isFinite(date.getTime())) return 'Scheduled';
-  return date.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Intl.DateTimeFormat(locale || undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
 function ScheduledLiveList({ items, loading, startingId, onStart }) {
+  const { t, i18n } = useTranslation();
   if (loading || !items.length) return null;
 
   return (
     <div className="scheduled-live-list">
-      <span className="scheduled-live-list__label">Scheduled</span>
+      <span className="scheduled-live-list__label">{t('scheduleLive.upcomingLabel')}</span>
       {items.slice(0, 3).map((item) => {
         const available = item.visibility === 'public';
         return (
           <div key={item.id} className="scheduled-live-item">
             <div>
               <strong>{item.title || 'Scheduled live'}</strong>
-              <small>{formatScheduledStart(item.scheduledStartAt)}</small>
+              <small>{formatScheduledStart(item.scheduledStartAt, i18n.resolvedLanguage)}</small>
             </div>
             <button type="button" disabled={!available || startingId === item.id} onClick={() => onStart(item)}>
-              {!available ? 'Unavailable for now' : startingId === item.id ? 'Starting…' : 'Start now'}
+              {!available ? t('scheduleLive.unavailable') : startingId === item.id ? t('event.starting') : t('event.startNow')}
             </button>
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function ScheduleLiveFlow({ draft, onUpdateDraft, onSchedule, status, error }) {
-  const initialDateTime = useRef(nextLocalDateTime());
-  const [date, setDate] = useState(initialDateTime.current.date);
-  const [time, setTime] = useState(initialDateTime.current.time);
-  const [showFullCategories, setShowFullCategories] = useState(false);
-  const scheduledIso = toScheduleIso(date, time);
-  const isTooSoon = scheduledIso ? new Date(scheduledIso).getTime() < Date.now() + 5 * 60 * 1000 : true;
-  const canSchedule = !isTooSoon && status !== 'saving';
-
-  return (
-    <div className="schedule-live-flow">
-      <div>
-        <label className="start-live-label">What are you planning?</label>
-        <div className="start-live-input-wrap">
-          <Pencil size={15} strokeWidth={1.8} className="start-live-input-icon" />
-          <input
-            className="start-live-input"
-            value={draft.title}
-            onChange={(e) => {
-              const v = e.target.value;
-              onUpdateDraft('title', v);
-              onUpdateDraft('description', v);
-            }}
-            placeholder="Sunset walk in Lisbon"
-            maxLength={120}
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className="start-live-label">Date and time</label>
-        <div className="schedule-datetime-row">
-          <input type="date" value={date} min={initialDateTime.current.date} onChange={(e) => setDate(e.target.value)} />
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-        </div>
-      </div>
-
-      <div>
-        <label className="start-live-label">Category</label>
-        <div className="start-live-cats">
-          {QUICK_CATEGORIES.map((cat) => {
-            const CatIcon = cat.icon;
-            const isActive = draft.subcategory === cat.subcategory;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                className={`start-live-cat${isActive ? ' is-active' : ''}`}
-                onClick={() => {
-                  onUpdateDraft('family', cat.family);
-                  onUpdateDraft('subcategory', cat.subcategory);
-                  setShowFullCategories(false);
-                }}
-              >
-                <CatIcon size={20} strokeWidth={1.6} />
-                <span>{cat.label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            className={`start-live-cat${showFullCategories ? ' is-active' : ''}`}
-            onClick={() => setShowFullCategories((v) => !v)}
-          >
-            <MoreHorizontal size={20} strokeWidth={1.6} />
-            <span>More</span>
-          </button>
-        </div>
-        {showFullCategories && (
-          <div className="start-live-full-cats">
-            {Object.values(EXPERIENCE_FAMILIES).map((family) => (
-              <div key={family.id} className="start-live-full-cats__group">
-                <span className="start-live-full-cats__group-label">{family.label}</span>
-                <div className="start-live-full-cats__chips">
-                  {family.subcategories.map((sub) => (
-                    <button
-                      key={sub}
-                      type="button"
-                      className={`start-live-full-cat-chip${draft.subcategory === sub ? ' is-active' : ''}`}
-                      onClick={() => {
-                        onUpdateDraft('family', family.id);
-                        onUpdateDraft('subcategory', sub);
-                        setShowFullCategories(false);
-                      }}
-                    >
-                      {sub}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="start-live-quick">
-        {privacyOptions.map((opt) => (
-          <button
-            key={opt}
-            type="button"
-            className={`schedule-live-privacy${draft.privacy === opt ? ' is-active' : ''}`}
-            disabled={opt !== 'Everyone'}
-            title={opt !== 'Everyone' ? 'Temporarily unavailable' : undefined}
-            onClick={() => onUpdateDraft('privacy', opt)}
-          >
-            {opt}{opt !== 'Everyone' ? ' · Soon' : ''}
-          </button>
-        ))}
-      </div>
-
-      {isTooSoon ? <p className="schedule-error">Pick a time at least 5 minutes from now.</p> : null}
-      {error ? <p className="schedule-error">{error}</p> : null}
-      {status === 'saved' ? <p className="schedule-success">Live scheduled.</p> : null}
-
-      <button type="button" className="start-live-go" disabled={!canSchedule} onClick={() => onSchedule(scheduledIso)}>
-        <CalendarPlus size={18} strokeWidth={2} />
-        {status === 'saving' ? 'Scheduling…' : 'Schedule Live'}
-      </button>
     </div>
   );
 }
@@ -686,8 +537,6 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
   const [equipmentLibrary, setEquipmentLibrary] = useState(() => getEquipmentLibrary());
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddDraft, setQuickAddDraft] = useState({ category: 'recording', brand: '', model: '' });
-  const [scheduleStatus, setScheduleStatus] = useState('idle');
-  const [scheduleError, setScheduleError] = useState('');
   const [scheduledLives, setScheduledLives] = useState([]);
   const [scheduledLivesLoading, setScheduledLivesLoading] = useState(false);
   const [locationStatus, setLocationStatus] = useState('loading');
@@ -761,8 +610,6 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
     setCreateOpen(false);
     setCreateMode('actions');
     setDraft(initialLiveDraft);
-    setScheduleStatus('idle');
-    setScheduleError('');
   }, [location.pathname]);
 
   const {
@@ -776,8 +623,6 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
     setCreateOpen(false);
     setCreateMode('actions');
     setDraft(initialLiveDraft);
-    setScheduleStatus('idle');
-    setScheduleError('');
     clearLiveStartError();
   };
 
@@ -823,33 +668,6 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
     rememberLiveEquipmentSetupBySubcategory(effectiveDraft.subcategory, selectedIds);
     closeCreate();
     navigate(`/live/${encodeURIComponent(live.id)}`);
-  };
-
-  const scheduleLive = async (scheduledStartAt) => {
-    if (scheduleStatus === 'saving') return;
-    setScheduleStatus('saving');
-    setScheduleError('');
-    const family = draft.family || 'earth';
-    const subcategory = draft.subcategory || 'Walking';
-    try {
-      await scheduleStream({
-        title: draft.title.trim() || 'Scheduled live',
-        description: draft.description.trim() || draft.title.trim() || 'Scheduled live',
-        category: subcategory,
-        subcategories: [subcategory],
-        environment: familyEnvironmentMap[family] ?? 'other',
-        visibility: privacyVisibilityMap[draft.privacy] ?? 'public',
-        scheduledStartAt,
-        approximateLocation: userCoordinates ? { longitude: userCoordinates[0], latitude: userCoordinates[1] } : undefined,
-        gearIds: draft.equipmentIds ?? [],
-      });
-      setScheduleStatus('saved');
-      refreshScheduledLives();
-      setTimeout(closeCreate, 700);
-    } catch (err) {
-      setScheduleStatus('idle');
-      setScheduleError(err instanceof Error ? err.message : 'Could not schedule this live');
-    }
   };
 
   const handleStartScheduled = async (item) => {
@@ -919,7 +737,17 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
 
   return (
     <>
-      {createOpen ? (
+      {createOpen && createMode === 'schedule' ? (
+        <ScheduleLiveSheet
+          mode="create"
+          onClose={closeCreate}
+          onScheduled={({ streamId } = {}) => {
+            closeCreate();
+            refreshScheduledLives();
+            if (streamId) navigate(`/event/${encodeURIComponent(streamId)}?scheduled=true`);
+          }}
+        />
+      ) : createOpen ? (
         <div className="create-sheet" role="dialog" aria-label={t('create.dialog')}>
           <div className="create-sheet__panel">
             <div className="create-sheet__header">
@@ -931,7 +759,6 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
                 <BrandMark size={22} showName useLegacy />
               )}
               {createMode === 'launch' ? <strong>Start a live</strong> : null}
-              {createMode === 'schedule' ? <strong>Schedule a live</strong> : null}
               <button type="button" onClick={closeCreate} aria-label={t('common.close')}>
                 <X size={17} strokeWidth={1.9} />
               </button>
@@ -962,14 +789,6 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
                 })}
                 onRemoveDestination={(destId) => setSavedDestinations((prev) => prev.filter((d) => d.id !== destId))}
               />
-            ) : createMode === 'schedule' ? (
-              <ScheduleLiveFlow
-                draft={draft}
-                onUpdateDraft={updateDraft}
-                onSchedule={scheduleLive}
-                status={scheduleStatus}
-                error={scheduleError}
-              />
             ) : (
               <div className="create-sheet__actions">
                 {createActions.map(({ labelKey, icon: Icon, mode: actionMode }) => (
@@ -988,8 +807,8 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
                   startingId={startingScheduledId}
                   onStart={handleStartScheduled}
                 />
-                {(scheduleError || liveStartError) ? (
-                  <p className="schedule-error">{scheduleError || liveStartError}</p>
+                {liveStartError ? (
+                  <p className="schedule-error">{liveStartError}</p>
                 ) : null}
               </div>
             )}

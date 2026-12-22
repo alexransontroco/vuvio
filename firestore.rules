@@ -3,6 +3,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isVuvioAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'alexandre.ranson@gmail.com',
+          'doug.benchetrit@gmail.com',
+          'cecilia.ranson@outlook.com',
+          'christophe.ranson@gmail.com'
+        ];
+    }
+
     // ── User profiles ──────────────────────────────
     match /users/{uid} {
       // Public profiles — readable by anyone
@@ -27,6 +38,26 @@ service cloud.firestore {
 
       // No deletes
       allow delete: if false;
+    }
+
+    match /pilots/{pilotId} {
+      allow get, list: if isVuvioAdmin() || (request.auth != null && request.auth.uid == resource.data.userId);
+      allow create, update, delete: if false;
+    }
+
+    match /creatorApplications/{applicationId} {
+      allow read, update: if isVuvioAdmin();
+      allow create, delete: if false;
+    }
+
+    match /creatorPilots/{pilotId} {
+      allow read, create, update: if isVuvioAdmin();
+      allow delete: if false;
+    }
+
+    match /creatorFeedback/{pilotId}/lives/{liveId} {
+      allow read: if isVuvioAdmin();
+      allow write: if false;
     }
 
     // ── User notifications (subcollection) ────────

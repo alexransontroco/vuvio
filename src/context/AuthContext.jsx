@@ -15,7 +15,6 @@ import {
   updateUserProfile,
   isDemoAccount,
 } from '../services/authService.js';
-import { seedProductsCollection } from '../services/seedProducts.js';
 import { analyticsService } from '../services/analytics/analyticsService.ts';
 import { setCurrentAuthUid } from '../services/profileService.js';
 
@@ -158,13 +157,6 @@ export function AuthProvider({ children }) {
               console.log(`[Auth] restore session: ${elapsed.toFixed(2)}ms`);
             }
             loadProfile(firebaseUser);
-
-            // Seed products collection on first auth (background, non-blocking)
-            if (firebaseUser && !window.location.pathname.startsWith('/admin')) {
-              seedProductsCollection().catch(err => {
-                console.error('[Auth] Product seeding error:', err);
-              });
-            }
 
           }
         }, (err) => {

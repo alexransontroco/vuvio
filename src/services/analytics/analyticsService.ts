@@ -276,6 +276,7 @@ class AnalyticsService {
       acquisitionMedium: acquisition.medium,
       acquisitionCampaign: acquisition.campaign || null,
       acquisitionReferrer: acquisition.referrer || null,
+      creatorRef: acquisition.creatorRef,
     });
   }
 

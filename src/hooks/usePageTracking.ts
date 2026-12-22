@@ -41,6 +41,9 @@ function normalizeRoute(pathname: string): { pageType: string; pagePath: string 
   // Skip admin, internal, and desktop routes
   if (/^\/(admin|internal|desktop|vision|agents)/.test(pathname)) return null;
 
+  const eventMatch = pathname.match(/^\/event\/([a-zA-Z0-9_-]{1,160})$/);
+  if (eventMatch) return { pageType: 'event_page', pagePath: `/event/${eventMatch[1]}` };
+
   for (const [pattern, pageType, pagePath] of ROUTE_PATTERNS) {
     if (pattern.test(pathname)) {
       return { pageType, pagePath };

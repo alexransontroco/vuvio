@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -6,10 +6,6 @@ import { dirname, join, relative, resolve } from 'node:path';
 const isDiagBuild = process.env.VITE_DIAG_BUILD === '1';
 const disableCopyPublic = process.env.VITE_DISABLE_COPY_PUBLIC === '1';
 const forceDevHttp = process.env.VITE_DEV_HTTP === '1';
-const useFirebaseEmulators = process.env.VITE_USE_FIREBASE_EMULATORS === 'true';
-const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || (useFirebaseEmulators ? 'http://127.0.0.1:5001' : 'https://api-4clo52m3sq-ew.a.run.app');
-const useLocalFunctionsProxy = apiProxyTarget.includes('127.0.0.1:5001') || apiProxyTarget.includes('localhost:5001') || (useFirebaseEmulators && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(apiProxyTarget));
-const localFunctionsProject = useFirebaseEmulators ? (process.env.VITE_FIREBASE_EMULATOR_PROJECT_ID || 'demo-vuvio-e2e') : 'vuvio-bf328';
 
 const excludedPublicPatterns = [
   /\.DS_Store$/i,
@@ -86,7 +82,20 @@ function copyAllowedPublicFiles(publicRoot, outputRoot, currentDir = publicRoot)
   });
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => {
+  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
+  const useFirebaseEmulators = env.VITE_USE_FIREBASE_EMULATORS === 'true';
+  const useLanEmulatorProxy = useFirebaseEmulators && env.VITE_MOBILE_LAN_EMULATORS === 'true';
+  const apiProxyTarget = env.VITE_API_PROXY_TARGET || (useFirebaseEmulators ? 'http://127.0.0.1:5001' : 'https://api-4clo52m3sq-ew.a.run.app');
+  const useLocalFunctionsProxy = apiProxyTarget.includes('127.0.0.1:5001') || apiProxyTarget.includes('localhost:5001') || (useFirebaseEmulators && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(apiProxyTarget));
+  const localFunctionsProject = useFirebaseEmulators ? (env.VITE_FIREBASE_EMULATOR_PROJECT_ID || 'demo-vuvio-e2e') : 'vuvio-bf328';
+  if (useFirebaseEmulators && localFunctionsProject !== 'demo-vuvio-local') {
+    throw new Error(`[local-egress-guard] Refusing dev server: expected emulator project demo-vuvio-local, got ${localFunctionsProject}`);
+  }
+  if (useFirebaseEmulators && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(apiProxyTarget)) {
+    throw new Error(`[local-egress-guard] Refusing remote API target while Firebase emulators are enabled: ${new URL(apiProxyTarget).origin}`);
+  }
+  return ({
   publicDir: command === 'serve' ? 'public' : false,
   plugins: [react(), copyProductionPublicAssets()],
   esbuild: command === 'build' && !isDiagBuild ? { drop: ['console', 'debugger'] } : undefined,
@@ -99,6 +108,23 @@ export default defineConfig(({ command }) => ({
       cert: readFileSync('certs/cert.pem'),
     } : undefined,
     proxy: {
+      ...(useLanEmulatorProxy ? {
+        '/identitytoolkit.googleapis.com': { target: `http://127.0.0.1:${env.VITE_FIREBASE_AUTH_EMULATOR_PORT || 9099}`, changeOrigin: true },
+        '/securetoken.googleapis.com': { target: `http://127.0.0.1:${env.VITE_FIREBASE_AUTH_EMULATOR_PORT || 9099}`, changeOrigin: true },
+        '/emulator/auth': { target: `http://127.0.0.1:${env.VITE_FIREBASE_AUTH_EMULATOR_PORT || 9099}`, changeOrigin: true },
+        '/google.firestore.v1.Firestore': { target: `http://127.0.0.1:${env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT || 8080}`, changeOrigin: true, ws: true },
+        '/v1/projects': { target: `http://127.0.0.1:${env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT || 8080}`, changeOrigin: true },
+        '/__firebase_storage': {
+          target: `http://127.0.0.1:${env.VITE_FIREBASE_STORAGE_EMULATOR_PORT || 9199}`,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/__firebase_storage/, ''),
+        },
+        '/__firebase_functions': {
+          target: `http://127.0.0.1:${env.VITE_FIREBASE_FUNCTIONS_EMULATOR_PORT || 5001}`,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/__firebase_functions/, ''),
+        },
+      } : {}),
       '/api/waitlist': {
         target: useFirebaseEmulators ? apiProxyTarget : 'https://europe-west1-vuvio-bf328.cloudfunctions.net',
         changeOrigin: true,
@@ -138,4 +164,5 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-}));
+  });
+});

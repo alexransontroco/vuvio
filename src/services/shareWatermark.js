@@ -15,9 +15,20 @@
 // "LIVE ON VUVIO" text appears on top of the watermarked thumbnail.
 // When video clip sharing is added, display it for ~1.5s then fade to logo only.
 
+import { normalizeLiveCoverUrl } from './liveCoverUrl.js';
+
 const LOGO_URL = '/assets/logo/vuvio-logo.png';
 const CANVAS_W = 1080;
 const CANVAS_H = 1920; // 9:16
+
+function safeCoverSource(url) {
+  try {
+    const parsed = new URL(url, window.location.href);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return 'invalid image URL';
+  }
+}
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -58,6 +69,7 @@ function drawThumbnailCover(ctx, img, w, h) {
 // Fetches the thumbnail via blob URL to avoid canvas CORS taint.
 // Falls back gracefully if the source image or logo fail to load.
 export async function createWatermarkedThumbnail(thumbnailUrl) {
+  thumbnailUrl = normalizeLiveCoverUrl(thumbnailUrl);
   const canvas = document.createElement('canvas');
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
@@ -74,8 +86,8 @@ export async function createWatermarkedThumbnail(thumbnailUrl) {
       const thumb = await loadImage(safeUrl);
       drawThumbnailCover(ctx, thumb, CANVAS_W, CANVAS_H);
       if (safeUrl !== thumbnailUrl) URL.revokeObjectURL(safeUrl);
-    } catch {
-      // No image — dark background only
+    } catch (error) {
+      console.error('[live-cover] Share watermark cover failed', { source: safeCoverSource(thumbnailUrl), error: error?.message });
     }
   }
 
@@ -121,6 +133,7 @@ export async function createWatermarkedThumbnail(thumbnailUrl) {
 
 // Lightweight logo-only watermark for contexts where "LIVE ON VUVIO" text is not needed
 export async function createLogoWatermarkedThumbnail(thumbnailUrl) {
+  thumbnailUrl = normalizeLiveCoverUrl(thumbnailUrl);
   const canvas = document.createElement('canvas');
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
@@ -133,7 +146,9 @@ export async function createLogoWatermarkedThumbnail(thumbnailUrl) {
     try {
       const thumb = await loadImage(thumbnailUrl);
       drawThumbnailCover(ctx, thumb, CANVAS_W, CANVAS_H);
-    } catch {}
+    } catch (error) {
+      console.error('[live-cover] Share preview cover failed', { source: safeCoverSource(thumbnailUrl), error: error?.message });
+    }
   }
 
   const margin = 52;

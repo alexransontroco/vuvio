@@ -10,7 +10,7 @@ const server = await createServer({
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom', 'firebase/app', 'firebase/auth', 'firebase/firestore'],
   },
-  server: { host: process.env.ADMIN_V2_HOST || '127.0.0.1', port: 5191, strictPort: true, https: false },
+  server: { host: process.env.ADMIN_V2_HOST || '0.0.0.0', port: 5191, strictPort: true, https: false },
 });
 await server.listen();
 server.printUrls();

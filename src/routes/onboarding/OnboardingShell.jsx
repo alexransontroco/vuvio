@@ -18,14 +18,13 @@ import StepEquipment from './steps/StepEquipment.jsx';
 import StepBio from './steps/StepBio.jsx';
 import StepRecap from './steps/StepRecap.jsx';
 import { useOnboardingDraft, clearDraft } from './useOnboardingDraft.js';
+import { reconcileEventRegistration, recordCreatorPilotAcquisition } from '../../services/streamApi.ts';
 
 const stepVariants = {
   enter: (dir) => ({ opacity: 0, x: dir > 0 ? 32 : -32 }),
   center: { opacity: 1, x: 0 },
   exit: (dir) => ({ opacity: 0, x: dir > 0 ? -32 : 32 }),
 };
-
-const IS_LOCAL_DEV = import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
 
 export default function OnboardingShell() {
   const { t } = useTranslation();
@@ -84,10 +83,6 @@ export default function OnboardingShell() {
   }, [draft.step, setStep]);
 
   const persistAndExit = useCallback(async ({ full }) => {
-    if (IS_LOCAL_DEV) {
-      navigate(returnTo, { replace: true });
-      return;
-    }
     if (!user?.uid) {
       setError(t('onboarding.errors.sessionLoading'));
       return;
@@ -153,6 +148,17 @@ export default function OnboardingShell() {
       }
 
       await refreshUserProfile();
+      const eventMatch = typeof returnTo === 'string'
+        ? returnTo.match(/^\/event\/([a-zA-Z0-9_-]{1,160})\?ref=([a-zA-Z0-9._-]{1,80})$/)
+        : null;
+      if (eventMatch) {
+        try {
+          const reconciliation = await reconcileEventRegistration(eventMatch[1]);
+          if (reconciliation.reconciled) await recordCreatorPilotAcquisition(eventMatch[1], eventMatch[2]);
+        } catch (attributionError) {
+          console.warn('[Onboarding] Event attribution reconciliation skipped:', attributionError);
+        }
+      }
       clearDraft(user.uid);
       reset();
       navigate(returnTo, { replace: true });

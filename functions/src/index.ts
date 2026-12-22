@@ -50,7 +50,14 @@ import { setAdminWorkspaceClaimsHandler, getAdminWorkspaceClaimsHandler, revokeA
 import { getAiOpsSnapshot, putAiOpsSnapshot, getAiOpsHistory, getAiOpsSyncToken } from './admin/adminAiOpsHandler.js';
 import { listAdminDocs, getAdminDoc } from './admin/adminDocsHandler.js';
 import { deleteReplay, retryPendingReplayDeletions } from './streams/deleteReplay.js';
-import { registerForEvent, getEventRegistration } from './events/registerForEvent.js';
+import { registerForEvent, getEventRegistration, reconcileEventRegistration } from './events/registerForEvent.js';
+import { recordCreatorPilotAcquisition } from './pilots/recordAcquisition.js';
+import { getAdminDashboard } from './pilots/getAdminDashboard.js';
+import { submitPilotApplication } from './pilots/submitApplication.js';
+import { submitPilotFeedback } from './pilots/submitFeedback.js';
+import { createInvitation, revokeInvitation, renewInvitation } from './pilots/manageInvitations.js';
+import { acceptInvitation } from './pilots/acceptInvitation.js';
+import { previewInvitation } from './pilots/previewInvitation.js';
 import { confirmRegistration } from './events/confirmRegistration.js';
 import { unregisterFromEvent } from './events/unregisterFromEvent.js';
 import { getPublicProfile } from './users/publicProfiles.js';
@@ -95,6 +102,19 @@ export const api = onRequest({
     if (req.method === 'POST' && parts[0] === 'streams' && parts[1] === 'scheduled') return await createScheduledStream(req, res);
     if (req.method === 'POST' && parts[0] === 'streams' && parts[1] && parts[2] === 'edit' && parts.length === 3) return await updateScheduledStream(req, res, parts[1]);
     if (req.method === 'POST' && parts[0] === 'events' && parts[1] && parts[2] === 'register') return await registerForEvent(req, res, parts[1]);
+    if (req.method === 'POST' && parts[0] === 'events' && parts[1] && parts[2] === 'registration' && parts[3] === 'reconcile') return await reconcileEventRegistration(req, res, parts[1]);
+    if (req.method === 'POST' && parts[0] === 'users' && parts[1] === 'acquisition') return await recordCreatorPilotAcquisition(req, res);
+    if (req.method === 'POST' && parts[0] === 'pilots' && parts[1] === 'apply') return await submitPilotApplication(req, res);
+    if (req.method === 'POST' && parts[0] === 'pilots' && parts[1] && parts[2] === 'feedback') return await submitPilotFeedback(req, res);
+    if (req.method === 'POST' && parts[0] === 'pilots' && parts[1] === 'invitations' && parts[2] === 'create') { await createInvitation(req, res); return; }
+    if (req.method === 'POST' && parts[0] === 'pilots' && parts[1] === 'invitations' && parts[2] === 'revoke') { await revokeInvitation(req, res); return; }
+    if (req.method === 'POST' && parts[0] === 'pilots' && parts[1] === 'invitations' && parts[2] === 'renew') { await renewInvitation(req, res); return; }
+    if (req.method === 'POST' && parts[0] === 'pilots' && parts[1] === 'invitations' && parts[2] === 'preview') { await previewInvitation(req, res); return; }
+    if (req.method === 'POST' && parts[0] === 'pilots' && parts[1] === 'accept-invitation') {
+      await acceptInvitation(req, res);
+      return;
+    }
+    if (req.method === 'GET' && parts[0] === 'admin' && parts[1] === 'creator-pilots' && parts[2] === 'performance') return await getAdminDashboard(req, res);
     if (req.method === 'GET' && parts[0] === 'events' && parts[1] && parts[2] === 'registration') return await getEventRegistration(req, res, parts[1]);
     if (req.method === 'POST' && parts[0] === 'events' && parts[1] && parts[2] === 'unregister') return await unregisterFromEvent(req, res, parts[1]);
     if (req.method === 'GET' && parts[0] === 'events' && parts[1] === 'confirm' && parts[2]) return await confirmRegistration(req, res, parts[2]);
