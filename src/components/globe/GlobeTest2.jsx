@@ -421,6 +421,10 @@ export default function GlobeTest2() {
 
   // ── Globe setup ─────────────────────────────────────────────────────────────
   useEffect(() => {
+    let fallbackTimer;
+    let rendererToRestore;
+    let originalRenderMethod;
+    let originalOutputColorSpace;
     const searchParamsAtMount = new URLSearchParams(window.location.search);
     const sharpenParam = searchParamsAtMount.get('sharpen');
     const shouldSharpen = sharpenParam === '1' || (ENABLE_GLOBE_SHARPENING && sharpenParam !== '0');
@@ -476,7 +480,7 @@ export default function GlobeTest2() {
       };
 
       applyTextureQuality();
-      const fallbackTimer = setTimeout(applyTextureQuality, 1200);
+      fallbackTimer = setTimeout(applyTextureQuality, 1200);
 
 
       // ── Custom lights ──────────────────────────────────────────────────────
@@ -497,6 +501,9 @@ export default function GlobeTest2() {
         if (camera) {
           // Force linear output so intermediate targets don't get gamma-encoded.
           // GammaCorrectionShader at the end re-applies gamma only once.
+          rendererToRestore = renderer;
+          originalRenderMethod = renderer.render;
+          originalOutputColorSpace = renderer.outputColorSpace;
           renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
           const composer = new EffectComposer(renderer);
@@ -533,7 +540,6 @@ export default function GlobeTest2() {
         }
       }
 
-      return () => clearTimeout(fallbackTimer);
     }, 300);
 
     // ── Resize: keep composer resolution in sync ───────────────────────────
@@ -553,7 +559,14 @@ export default function GlobeTest2() {
 
     return () => {
       clearTimeout(timer);
+      clearTimeout(fallbackTimer);
       ro.disconnect();
+      if (rendererToRestore && originalRenderMethod) {
+        rendererToRestore.render = originalRenderMethod;
+        rendererToRestore.outputColorSpace = originalOutputColorSpace;
+      }
+      composerRef.current?.dispose?.();
+      composerRef.current = null;
     };
   }, []);
 
