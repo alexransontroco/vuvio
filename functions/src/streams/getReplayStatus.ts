@@ -30,12 +30,20 @@ const REPLAY_GENERATION_GRACE_MS = 5 * 60 * 1000;
 
 export async function getReplayStatus(req: Request, res: Response, streamId: string) {
   const liveRef = db.collection('activeLives').doc(streamId);
-  const liveSnap = await liveRef.get();
+  const activeLiveSnap = await liveRef.get();
+  const streamRef = db.collection('streams').doc(streamId);
+  const streamSnap = activeLiveSnap.exists ? undefined : await streamRef.get();
+  const liveSnap = activeLiveSnap.exists ? activeLiveSnap : streamSnap;
+  const replayRef = activeLiveSnap.exists ? liveRef : streamRef;
   const queryUid = typeof req.query.uid === 'string' ? req.query.uid : '';
-  if (!liveSnap.exists) throw new ApiError('not_found', 'Live not found');
+  if (!liveSnap?.exists) throw new ApiError('not_found', 'Live not found');
 
   const live = liveSnap.data() ?? {};
-  requirePublicActiveLive(live);
+  if (activeLiveSnap.exists) {
+    requirePublicActiveLive(live);
+  } else if (live.visibility !== 'public') {
+    throw new ApiError('not_found', 'Live not found');
+  }
 
   // Short-circuit if already deleted/revoked
   if (live.recordingStatus === 'deleted' || live.recordingStatus === 'revoked') {
@@ -112,7 +120,7 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
   if (!video || !cloudflareUid) {
     const terminal = ['ended', 'completed', 'cancelled'].includes(String(live.status ?? live.liveStatus ?? '').toLowerCase());
     if (terminal && liveEndedAtMs && Date.now() - liveEndedAtMs > REPLAY_GENERATION_GRACE_MS) {
-      await liveRef.set({
+      await replayRef.set({
         recordingStatus: 'processing_failed',
         replayError: 'Cloudflare did not create a recording for this live.',
         replayUnavailableAt: FieldValue.serverTimestamp(),
@@ -142,11 +150,11 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
   const duration = typeof video.duration === 'number' ? video.duration : null;
 
   if (thumbnailUrl) {
-    await liveRef.set({ replayThumbnailUrl: thumbnailUrl, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await replayRef.set({ replayThumbnailUrl: thumbnailUrl, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   }
 
   if (video.readyToStream || state === 'ready') {
-    await liveRef.set({
+    await replayRef.set({
       replayUrl,
       thumbnailUrl,
       replayThumbnailUrl: thumbnailUrl,
@@ -158,7 +166,7 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   } else if (state === 'error') {
-    await liveRef.set({
+    await replayRef.set({
       recordingStatus: 'processing_failed',
       replayError: video.status?.errorReasonText ?? video.status?.errorReasonCode ?? 'Cloudflare processing failed',
       updatedAt: FieldValue.serverTimestamp(),

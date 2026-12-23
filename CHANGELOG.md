@@ -4,6 +4,12 @@ Status: Current
 
 Historique des sessions de travail, du plus récent au plus ancien.
 
+## 2026-12-23 — Reprise C008 et validation du replay P1.b
+
+- Restauré C008 depuis l’export vérifié du 21/12 19:42 après sauvegarde de l’état local récupérable. Tous les émulateurs restent sur `demo-vuvio-local`; comptes et profil pilote Warren validés. Ajout d’une sauvegarde persistante complète et d’un lanceur unique de reprise.
+- Un replay Cloudflare de contrôle a été réellement enregistré, terminé, servi en HLS et associé à sa propre miniature Cloudflare; stats Firestore et attribution `ref=warren` validées. La cause du replay manquant sur les lives immédiats était la lecture exclusive de `activeLives`; `getReplayStatus` prend désormais aussi en charge un live public terminé sous `streams` sans ouvrir les lives privés.
+- L’input et la vidéo temporaires ont été supprimés; les quatre inputs préexistants sont intacts. Harness isolé : 4/4 tests réussis lors de la dernière exécution complète. Réserve : l’émulateur n’a pas démontré le déclenchement périodique Pub/Sub; voir `docs/ops/P1-B-CLOTURE.md`.
+
 ---
 
 ## 2026-12-23 — Clôture de recette P1.b (avec réserve replay)

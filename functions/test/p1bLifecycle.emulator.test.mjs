@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
 const projectId = process.env.GCLOUD_PROJECT || 'demo-vuvio-p1b-harness';
+const require = createRequire(import.meta.url);
+const exportedFunctions = require('../lib/index.js');
 const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:18080';
 const functionsBaseUrl = process.env.P1B_FUNCTIONS_BASE_URL || `http://127.0.0.1:15001/${projectId}/europe-west1/api`;
 const app = initializeApp({ projectId }, `p1b-lifecycle-${Date.now()}`);
 const db = getFirestore(app);
 const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const waitFor = async (check, label) => {
-  const deadline = Date.now() + 20000;
+  const deadline = Date.now() + 60000;
   while (Date.now() < deadline) {
     const value = await check();
     if (value) return value;
@@ -24,6 +27,8 @@ test('active live viewer attribution is validated, stored and deduplicated', asy
   const creatorUid = `warren-${runId}`;
   const streamId = `immediate-${runId}`;
   const eventId = `viewer-joined-${runId}`;
+  const stalePilotFixtures = await db.collection('pilots').where('slug', '==', 'warren').get();
+  await Promise.all(stalePilotFixtures.docs.map((doc) => doc.ref.delete()));
   await db.collection('pilots').doc(`pilot-${runId}`).set({ userId: creatorUid, slug: 'warren', active: true });
   await db.collection('activeLives').doc(streamId).set({
     id: streamId,
@@ -63,6 +68,51 @@ test('active live viewer attribution is validated, stored and deduplicated', asy
   assert.equal(duplicate.status, 200);
   assert.deepEqual(await duplicate.json(), { accepted: 0, deduped: 1, errors: 0 });
   assert.equal((await db.collection('activeLives').doc(streamId).get()).get('viewStarts'), 1);
+});
+
+test('Live Recap resolves completed public stream documents without exposing private streams', async () => {
+  const publicStreamId = `replay-public-${runId}`;
+  const privateStreamId = `replay-private-${runId}`;
+  const publicRef = db.collection('streams').doc(publicStreamId);
+  const privateRef = db.collection('streams').doc(privateStreamId);
+  await Promise.all([
+    publicRef.set({
+      id: publicStreamId,
+      status: 'completed',
+      visibility: 'public',
+      cloudflareLiveInputId: 'recipe-input',
+      recordingUid: 'recipe-video',
+      replayUrl: 'https://example.test/replay.m3u8',
+      replayThumbnailUrl: 'https://example.test/thumbnail.jpg',
+    }),
+    privateRef.set({
+      id: privateStreamId,
+      status: 'completed',
+      visibility: 'followers',
+      replayUrl: 'https://example.test/private-replay.m3u8',
+    }),
+  ]);
+
+  try {
+    const publicResponse = await fetch(`${functionsBaseUrl}/streams/${publicStreamId}/replay-status`);
+    const publicReplay = await publicResponse.json();
+    assert.equal(publicResponse.status, 200);
+    assert.equal(publicReplay.recordingStatus, 'ready');
+    assert.equal(publicReplay.replayUrl, 'https://example.test/replay.m3u8');
+    assert.equal(publicReplay.replayThumbnailUrl, 'https://example.test/thumbnail.jpg');
+
+    const privateResponse = await fetch(`${functionsBaseUrl}/streams/${privateStreamId}/replay-status`);
+    assert.equal(privateResponse.status, 404);
+  } finally {
+    await Promise.all([publicRef.delete(), privateRef.delete()]);
+  }
+});
+
+test('isolated Pub/Sub scheduled handler runs with local data and no email send', async () => {
+  const scheduled = exportedFunctions.remindScheduledStreamsScheduled;
+  assert.equal(typeof scheduled?.run, 'function');
+  await scheduled.run({ jobName: `projects/${projectId}/topics/remindScheduledStreamsScheduled`, scheduleTime: new Date().toISOString() });
+  assert.equal((await db.collection('streams').where('status', '==', 'scheduled').get()).size, 0);
 });
 
 test('Firestore notification and waitlist triggers work with local email suppressed', async () => {

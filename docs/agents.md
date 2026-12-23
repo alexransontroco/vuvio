@@ -206,6 +206,12 @@ La recette manuelle P1.a est déclarée satisfaisante. Le checkpoint Git local r
 
 La recette physique a validé diffusion et End Live. Les correctifs et tests locaux sont consignés dans `docs/ops/P1-B-CLOTURE.md`. Les ressources temporaires Cloudflare ont été nettoyées sans toucher aux quatre inputs préexistants. Cloudflare n’a toutefois exposé aucune vidéo pour les lives testés; le replay et sa miniature réelle restent à valider. Les triggers Firestore passent dans le harness isolé; les jobs `onSchedule` ne sont pas démontrés par publication Pub/Sub directe.
 
+### Addendum C008 du 23 décembre 2026
+
+La sauvegarde C008 du 21/12 19:42 a été restaurée et les cinq émulateurs sont actifs sous `demo-vuvio-local`. Export complet persistant vérifié : `recipe-20261223-200340`. Utiliser `./scripts/c008-start-local.sh` après redémarrage; voir `docs/ops/C008-EMULATORS.md`.
+
+Le chemin de replay a ensuite été validé avec un ingest Cloudflare synthétique de contrôle : replay HLS prêt, miniature issue du même enregistrement, statistiques terminées enregistrées. `getReplayStatus` prend en charge les streams publics terminés stockés dans `streams` tout en refusant le replay privé. Ressources Cloudflare de contrôle supprimées, quatre inputs préexistants conservés. Le harness isolé a réussi 4/4 tests. Verdict applicatif P1.b : GO avec réserve sur le déclenchement périodique Pub/Sub, que l’émulateur n’a pas déclenché automatiquement. Les tests après cette exécution ont rencontré un timeout de découverte avant exécution; pas de modification des données C008. Aucun email externe, push, merge ou déploiement.
+
 ## C037 Guest Access — intégré localement le 2026-12-22
 
 Source : `~/Desktop/vuvio-guest-access`, branche `feat/guest-access`, commit `f891e55aba9801ab53cd98160eb89c68a83575a8`, repris dans `dev` par `32ec06db` après GO utilisateur. Le fichier annoncé `C037-guest-access.md` n’était pas présent dans le worktree; l’intégration s’appuie sur le commit et ses sources.

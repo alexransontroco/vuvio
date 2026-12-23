@@ -49,19 +49,63 @@ mark_backup() {
   node -e 'const fs=require("node:fs");fs.writeFileSync(process.argv[1],JSON.stringify({projectId:"demo-vuvio-local",format:1,createdAt:new Date().toISOString()},null,2)+"\n",{mode:0o600})' "$backup_path/c008-local.json"
 }
 
+select_import_path() {
+  local import_path="$CURRENT_DATA"
+  local newest_backup=""
+  local current_valid=false
+  local backup_valid=false
+  if [[ -d "$DATA_ROOT/backups" ]]; then
+    newest_backup="$(find "$DATA_ROOT/backups" -mindepth 1 -maxdepth 1 -type d -name 'recipe-*' -print | sort | tail -n 1)"
+  fi
+  if [[ -n "$newest_backup" && -f "$newest_backup/firebase-export-metadata.json" ]]; then
+    require_backup "$newest_backup"
+    backup_valid=true
+  fi
+  if [[ -f "$CURRENT_DATA/firebase-export-metadata.json" && -f "$CURRENT_DATA/c008-local.json" ]] \
+    && node -e 'const fs=require("node:fs"),p=process.argv[1];const m=JSON.parse(fs.readFileSync(p+"/firebase-export-metadata.json"));const c=JSON.parse(fs.readFileSync(p+"/c008-local.json"));if(c.projectId!=="demo-vuvio-local"||c.format!==1||!m.auth||!m.firestore||!m.storage)process.exit(1)' "$CURRENT_DATA"; then
+    current_valid=true
+  fi
+  if [[ "$current_valid" == true && "$backup_valid" == true ]]; then
+    local current_created backup_created
+    current_created="$(node -e 'const fs=require("node:fs"),p=process.argv[1];try{process.stdout.write(String(Date.parse(JSON.parse(fs.readFileSync(p+"/c008-local.json")).createdAt)||0))}catch{process.stdout.write("0")}' "$CURRENT_DATA")"
+    backup_created="$(node -e 'const fs=require("node:fs"),p=process.argv[1];try{process.stdout.write(String(Date.parse(JSON.parse(fs.readFileSync(p+"/c008-local.json")).createdAt)||0))}catch{process.stdout.write("0")}' "$newest_backup")"
+    if [[ "$current_created" -lt "$backup_created" ]]; then import_path="$newest_backup"; fi
+  elif [[ "$current_valid" != true && "$backup_valid" == true ]]; then
+    import_path="$newest_backup"
+  elif [[ "$current_valid" != true ]]; then
+    echo "No valid persistent C008 export is available." >&2
+    exit 1
+  fi
+  printf '%s\n' "$import_path"
+}
+
+run_and_persist() {
+  local exit_code=0
+  firebase_cli emulators:start "$@" || exit_code=$?
+  if [[ -f "$CURRENT_DATA/firebase-export-metadata.json" ]]; then
+    if node -e 'const fs=require("node:fs"),p=process.argv[1];const m=JSON.parse(fs.readFileSync(p));if(!m.auth||!m.firestore||!m.storage)process.exit(1)' "$CURRENT_DATA/firebase-export-metadata.json"; then
+      mark_backup "$CURRENT_DATA"
+      require_backup "$CURRENT_DATA"
+      chmod -R u+rwX,go-rwx "$CURRENT_DATA"
+    fi
+  fi
+  return "$exit_code"
+}
+
 case "${1:-}" in
   start)
     export TMPDIR="$RUNTIME_TMP"
-    if [[ -f "$CURRENT_DATA/firebase-export-metadata.json" ]]; then
-      require_backup "$CURRENT_DATA"
-      firebase_cli emulators:start \
+    import_path="$(select_import_path)"
+    if [[ -f "$import_path/firebase-export-metadata.json" ]]; then
+      require_backup "$import_path"
+      run_and_persist \
         --config "$ROOT/firebase.c008.json" \
         --project "$PROJECT_ID" \
         --only auth,firestore,functions,storage,pubsub \
-        "--import=$CURRENT_DATA" \
+        "--import=$import_path" \
         "--export-on-exit=$CURRENT_DATA"
     else
-      firebase_cli emulators:start \
+      run_and_persist \
         --config "$ROOT/firebase.c008.json" \
         --project "$PROJECT_ID" \
         --only auth,firestore,functions,storage,pubsub \
@@ -88,7 +132,7 @@ case "${1:-}" in
     fi
     require_backup "$backup_path"
     export TMPDIR="$RUNTIME_TMP"
-    firebase_cli emulators:start \
+    run_and_persist \
       --config "$ROOT/firebase.c008.json" \
       --project "$PROJECT_ID" \
       --only auth,firestore,functions,storage,pubsub \
