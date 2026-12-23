@@ -1,12 +1,16 @@
 # Agents IA — Vuvio
 
+## Convergence générale du MVP — 2026-12-23
+
+L’inventaire courant des branches, worktrees, validations, dépendances, collisions, ordre de convergence et plan staging est dans `docs/ops/MVP-CONVERGENCE-PLAN.md`. Les intégrations non validées restent séparées. La référence et les gates de performance doivent être reprises à chaque étape. Un port sélectif des optimisations Mobile Performance est intégré dans `dev` (`2cb0ecfb`), et le nettoyage du renderer Globe2 dans `412ed899`; la recette physique reste à refaire. MapLibre est porté sur les contrats C008 dans `4800e213`, sans reprendre les changements globaux de Firebase ou du lifecycle; la route historique est disponible via `/globe-classic`. C036 POV n’est pas intégré tant que le rapport de chantier conserve des validations de droits/publication non terminées. Ne pas cherry-pick en bloc `feat/mobile-production-stability` ni MapLibre: leurs contrats Firebase, Auth, routes ou scheduled ingest divergent de C008. C008/P1.b garde la réserve sur l’invocation périodique Pub/Sub.
+
 Agents spécialisés pour assister le développement de Vuvio. Les fichiers de configuration sont dans `.claude/agents/` (gitignored, local).
 
 ---
 
-## P1.b — Recette lifecycle finalisée avec réserve replay — 2026-12-23
+## P1.b — Addendum : replay validé, réserve Pub/Sub — 2026-12-23
 
-Voir `docs/ops/P1-B-CLOTURE.md` pour le rapport, les preuves, la référence Mobile Performance et le NO-GO. Les correctifs lifecycle, attribution et miniatures sont présents localement. Firebase reste en émulateur C008 et Resend désactivé; aucun reset, push, merge ou déploiement n’a été effectué.
+Le NO-GO initial mentionné plus bas est supersédé par l’addendum C008 de `docs/ops/P1-B-CLOTURE.md` : replay HLS et miniature réelle testés avec un ingest Cloudflare de contrôle, puis ressources nettoyées. P1.b est GO avec réserve sur l’invocation périodique Pub/Sub. Firebase reste en émulateur C008 et Resend désactivé; aucun reset, push, merge ou déploiement n’a été effectué.
 
 ## Utilisation
 
@@ -200,9 +204,9 @@ La recette manuelle P1.a est déclarée satisfaisante. Le checkpoint Git local r
 
 **Emails** : Resend reste neutralisé dans les émulateurs C008. La génération de confirmation, la confirmation, l’annulation et l’attribution ont été validées localement. La réception réelle des emails reste à valider séparément, sans activer Resend en production pendant la recette.
 
-**Suite** : P1.b a depuis été exécuté; voir `docs/ops/P1-B-CLOTURE.md` et sa réserve sur l’absence d’enregistrement Cloudflare.
+**Suite** : P1.b est maintenant GO pour le cycle applicatif; replay HLS/miniature Cloudflare vérifiés, avec la réserve documentée sur l’invocation périodique Pub/Sub.
 
-## P1.b Live Lifecycle — recette terminée avec réserve replay — 2026-12-23
+## P1.b — constat de la première recette (complété par l’addendum C008 ci-dessous)
 
 La recette physique a validé diffusion et End Live. Les correctifs et tests locaux sont consignés dans `docs/ops/P1-B-CLOTURE.md`. Les ressources temporaires Cloudflare ont été nettoyées sans toucher aux quatre inputs préexistants. Cloudflare n’a toutefois exposé aucune vidéo pour les lives testés; le replay et sa miniature réelle restent à valider. Les triggers Firestore passent dans le harness isolé; les jobs `onSchedule` ne sont pas démontrés par publication Pub/Sub directe.
 

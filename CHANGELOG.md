@@ -4,6 +4,25 @@ Status: Current
 
 Historique des sessions de travail, du plus récent au plus ancien.
 
+## 2026-12-24 — Port isolé Globe MapLibre
+
+- Intégration de MapLibre sur `/globe` avec le dataset et le service live existants de C008. `/globe-classic` et `/globe-test-2` conservent le globe précédent. Aucun changement de Firebase, scheduled ingest, replay ou données. Checkpoint `4800e213`.
+- Ajout des traductions du panneau Globe FR/EN; assets carte déjà présents réutilisés, pas de copie média. Test GeoJSON 2/2 et build réussis.
+- Validation navigateur incomplète: Chromium reste sur l’attente Auth globale avant montage de la route; Playwright WebKit refuse cette version macOS 10.15. Recette appareil et comparaison performance restent requises. C036 POV reste non intégré car son rapport indique encore des validations de droits/publication à terminer.
+
+## 2026-12-23 — Exécution de la convergence MVP
+
+- Port sélectif des optimisations de navigation/performance mobile (`2cb0ecfb`): instrumentation opt-in dev, préchargement vidéo réduit et gestion d’annulation des gestes. Tests gesture/replay/scheduling/share passent; suite ciblée a également des tests incompatibles/expirés sous charge, puis 11/11 ProfileAccessRoute réussis isolément.
+- Nettoyage des ressources WebGL au démontage de GlobeTest2 (`412ed899`). Build de validation réussi.
+- MapLibre reste non intégré: la branche candidate force un autre projet Firebase, retire des routes C008 et supprime la consommation de scheduled ingest. Le port isolé doit adapter ces contrats et conserver `/globe`.
+- Réserve: recette physique mobile après port et mesures comparables avant/après Globe. Aucun push ni déploiement.
+
+## 2026-12-23 — Plan de convergence générale du MVP
+
+- Inventaire read-only des branches/worktrees/AI Operations et mise à jour des statuts C008, Mobile Performance, architecture mobile, Globe, POV Media C036, Guest Access C037, UX/UI, Landing, Creator Pilot Program, Security et C038.
+- Référence mobile C008 et gates de performance consignés avec mesures comparables et limites des données appareil. Les optimisations non commitées dans `fix/mobile-performance-navigation` ne sont pas déclarées intégrées.
+- Ajout du plan `docs/ops/MVP-CONVERGENCE-PLAN.md` : ordre ajusté, conflits/fichiers partagés, checkpoints/rollback et staging Firebase isolé. Aucun chantier n’a été fusionné; staging non provisionné; aucun service de production appelé.
+
 ## 2026-12-23 — Reprise C008 et validation du replay P1.b
 
 - Restauré C008 depuis l’export vérifié du 21/12 19:42 après sauvegarde de l’état local récupérable. Tous les émulateurs restent sur `demo-vuvio-local`; comptes et profil pilote Warren validés. Ajout d’une sauvegarde persistante complète et d’un lanceur unique de reprise.
