@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EXPERIENCE_FILTERS } from '../../data/experienceTaxonomy.js';
 import { ACTIVITY_CATEGORIES, INITIAL_ACTIVITY_COUNT } from '../../data/activityCategories.js';
 
@@ -14,6 +15,7 @@ export default function MapBottomSheet({
   onStatusChange,
   streamCounts,
 }) {
+  const { t } = useTranslation();
   const sheetRef = useRef(null);
   const dragRef = useRef({ active: false });
   const [search, setSearch] = useState('');
@@ -66,11 +68,11 @@ export default function MapBottomSheet({
     const parts = [];
     if (activeFamily !== 'all') {
       const fam = EXPERIENCE_FILTERS.find((f) => f.id === activeFamily);
-      if (fam) parts.push(fam.label);
+      if (fam) parts.push(t(`globe.filters.environmentNames.${fam.id}`, { defaultValue: fam.label }));
     }
     activeActivities.forEach((id) => {
       const a = ACTIVITY_CATEGORIES.find((cat) => cat.id === id);
-      if (a) parts.push(a.label);
+      if (a) parts.push(t(`globe.filters.categories.${a.id}`, { defaultValue: a.label }));
     });
     return parts.join(' + ');
   };
@@ -151,7 +153,7 @@ export default function MapBottomSheet({
         role="button"
         tabIndex={0}
         aria-expanded={sheetState !== 'closed'}
-        aria-label="Toggle map filters"
+        aria-label={t('globe.filters.title')}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -161,13 +163,13 @@ export default function MapBottomSheet({
         <span className="map-sheet-handle" aria-hidden="true" />
         <div className="map-sheet-summary">
           <SlidersHorizontal size={12} strokeWidth={2} />
-          <span>{summaryText()}</span>
+            <span>{summaryText()}</span>
           {activeFilterCount > 0 && (
             <button
               type="button"
               className="map-sheet-summary__clear"
               onClick={(e) => { e.stopPropagation(); clearAll(); }}
-              aria-label="Clear filters"
+                aria-label={t('globe.filters.reset')}
             >
               <X size={11} strokeWidth={2.5} />
             </button>
@@ -182,7 +184,7 @@ export default function MapBottomSheet({
 
       {sheetState === 'closed' && (
         <div className="map-sheet-collapsed">
-          <div className="map-sheet-quick-filters" role="group" aria-label="Quick filters">
+          <div className="map-sheet-quick-filters" role="group" aria-label={t('globe.filters.environment')}>
             {EXPERIENCE_FILTERS.filter((item) => item.id !== 'all').map((item) => (
               <button
                 key={item.id}
@@ -193,7 +195,7 @@ export default function MapBottomSheet({
                 aria-pressed={activeFamily === item.id}
               >
                 <i />
-                {item.label} <small>{streamCounts.byFamily?.[item.id] ?? 0}</small>
+                {t(`globe.filters.environmentNames.${item.id}`, { defaultValue: item.label })} <small>{streamCounts.byFamily?.[item.id] ?? 0}</small>
               </button>
             ))}
           </div>
@@ -205,14 +207,14 @@ export default function MapBottomSheet({
           <div className="map-sheet-header__right">
             {activeFilterCount > 0 && (
               <button type="button" className="map-sheet-clear-all" onClick={clearAll}>
-                {activeFilterCount} active · Clear
+                {t('globe.filters.activeClear', { count: activeFilterCount })}
               </button>
             )}
             <button
               type="button"
               className="map-sheet-close"
               onClick={() => onSheetStateChange('closed')}
-              aria-label="Close filters"
+              aria-label={t('globe.filters.close')}
             >
               <X size={15} strokeWidth={2} />
             </button>
@@ -220,7 +222,7 @@ export default function MapBottomSheet({
         </div>
 
         {activeChips.length > 0 && (
-          <div className="map-sheet-active-chips" aria-label="Active filters">
+          <div className="map-sheet-active-chips" aria-label={t('globe.filters.active')}>
             {activeChips.map((chip) => (
               <button
                 key={chip.id}
@@ -228,7 +230,7 @@ export default function MapBottomSheet({
                 className="map-sheet-active-chip"
                 style={chip.color ? { '--chip-color': chip.color } : undefined}
                 onClick={chip.onRemove}
-                aria-label={`Remove ${chip.label} filter`}
+                aria-label={t('globe.filters.removeFilter', { label: chip.label })}
               >
                 {chip.label}
                 <X size={10} strokeWidth={2.5} />
@@ -243,12 +245,12 @@ export default function MapBottomSheet({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search jobs or activities"
+              placeholder={t('globe.filters.searchActivities')}
               type="search"
-              aria-label="Search activities"
+              aria-label={t('globe.filters.searchActivities')}
             />
             {search && (
-              <button type="button" onClick={() => setSearch('')} aria-label="Clear search">
+              <button type="button" onClick={() => setSearch('')} aria-label={t('globe.filters.clearSearch')}>
                 <X size={12} strokeWidth={2.5} />
               </button>
             )}
@@ -256,8 +258,8 @@ export default function MapBottomSheet({
         )}
 
         <section className="map-sheet-section">
-          <h3>Environment</h3>
-          <div className="map-sheet-env-row" role="group" aria-label="Filter by environment">
+          <h3>{t('globe.filters.environment')}</h3>
+          <div className="map-sheet-env-row" role="group" aria-label={t('globe.filters.environment')}>
             {EXPERIENCE_FILTERS.map((item) => {
               const isAll = item.id === 'all';
               return (
@@ -270,7 +272,7 @@ export default function MapBottomSheet({
                   aria-pressed={activeFamily === item.id}
                 >
                   {!isAll && <i />}
-                  {item.label}
+                  {t(`globe.filters.environmentNames.${item.id}`, { defaultValue: item.label })}
                   <small>{streamCounts.byFamily?.[item.id] ?? 0}</small>
                 </button>
               );
@@ -279,8 +281,8 @@ export default function MapBottomSheet({
         </section>
 
         <section className="map-sheet-section">
-          <h3>Jobs &amp; activities</h3>
-          <div className="map-sheet-activity-grid" role="group" aria-label="Filter by activity">
+          <h3>{t('globe.filters.activities')}</h3>
+          <div className="map-sheet-activity-grid" role="group" aria-label={t('globe.filters.activities')}>
             {visibleActivities.map((activity) => {
               const Icon = activity.icon;
               const isActive = activeActivities.includes(activity.id);
@@ -298,7 +300,7 @@ export default function MapBottomSheet({
                     <span className="map-sheet-activity-card__icon">
                       <Icon size={16} strokeWidth={1.8} />
                     </span>
-                    <span className="map-sheet-activity-card__label">{activity.label}</span>
+                    <span className="map-sheet-activity-card__label">{t(`globe.filters.categories.${activity.id}`, { defaultValue: activity.label })}</span>
                     {count > 0 && <span className="map-sheet-activity-card__count">{count}</span>}
                   </button>
                   {isActive && activity.subcategories.length > 1 && (
@@ -319,21 +321,21 @@ export default function MapBottomSheet({
               onClick={() => setShowAllActivities((v) => !v)}
             >
               {showAllActivities
-                ? 'Show less'
-                : `View all · ${filteredActivities.length}`}
+                ? t('globe.filters.showLess')
+                : t('globe.filters.viewAll', { count: filteredActivities.length })}
             </button>
           )}
           {search && filteredActivities.length === 0 && (
-            <p className="map-sheet-empty">No results for "{search}"</p>
+            <p className="map-sheet-empty">{t('globe.filters.noResults', { query: search })}</p>
           )}
         </section>
 
         <section className="map-sheet-section">
-          <h3>Live status</h3>
-          <div className="map-sheet-env-row" role="group" aria-label="Filter by status">
+          <h3>{t('globe.status.aria')}</h3>
+          <div className="map-sheet-env-row" role="group" aria-label={t('globe.status.aria')}>
             {[
-              { id: 'live', label: 'Live now' },
-              { id: 'upcoming', label: 'Upcoming' },
+              { id: 'live', label: t('globe.status.liveNow') },
+              { id: 'upcoming', label: t('globe.status.upcoming') },
             ].map((opt) => {
               const isActive = activeStatuses.includes(opt.id);
               return (

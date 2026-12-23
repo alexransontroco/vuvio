@@ -58,6 +58,7 @@ const HelpPage            = lazy(() => import('./routes/HelpPage.jsx'));
 const InternalStreamAdminPage = lazy(() => import('./routes/InternalStreamAdminPage.jsx'));
 const CurrentGlobePage    = lazy(() => import('./routes/CurrentGlobePage.jsx'));
 const GlobeTest2Page      = lazy(() => import('./routes/GlobeTest2Page.jsx'));
+const MapLibreGlobePage   = lazy(() => import('./routes/MapLibreGlobePage.jsx'));
 const GlobeTest4Page      = lazy(() => import('./routes/GlobeTest4Page.jsx'));
 const GlobeTest5Page      = lazy(() => import('./routes/GlobeTest5Page.jsx'));
 const GlobeTest6Page      = lazy(() => import('./routes/GlobeTest6Page.jsx'));
@@ -252,7 +253,8 @@ export default function App() {
         <Route path="/explore"      element={<Lazy component={ExplorePage} />} />
         <Route path="/explore/live"     element={<Lazy component={AllLivesPage} />} />
         <Route path="/explore/upcoming" element={<Lazy component={AllUpcomingPage} />} />
-        <Route path="/globe"         element={<Lazy component={GlobeTest2Page} />} />
+        <Route path="/globe"         element={<Lazy component={MapLibreGlobePage} />} />
+        <Route path="/globe-classic" element={<Lazy component={GlobeTest2Page} />} />
         <Route path="/map"           element={<Lazy component={GlobeTest2Page} />} />
         <Route path="/globe-current" element={<Lazy component={CurrentGlobePage} />} />
         <Route path="/map-current"   element={<Lazy component={CurrentGlobePage} />} />

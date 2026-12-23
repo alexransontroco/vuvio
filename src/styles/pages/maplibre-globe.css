@@ -1,0 +1,1001 @@
+/* Vuvio MapLibre globe layout and marker styling. */
+
+.vuvio-maplibre-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050b14;
+}
+
+.vuvio-globe-status-switcher {
+  position: fixed;
+  z-index: 16;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100vw - 28px);
+  padding: 4px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(205, 225, 247, 0.14);
+  border-radius: 999px;
+  background: rgba(5, 14, 30, 0.78);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+
+.vuvio-globe-status-switcher button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(221, 232, 247, 0.68);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.vuvio-globe-status-switcher button.is-active {
+  background: rgba(83, 209, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(113, 215, 255, 0.2);
+  color: #f3fbff;
+}
+
+.vuvio-globe-status-switcher button:focus-visible {
+  outline: 2px solid rgba(111, 219, 255, 0.82);
+  outline-offset: 2px;
+}
+
+.vuvio-globe-status-switcher__live-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #42e879;
+  box-shadow: 0 0 7px rgba(66, 232, 121, 0.78);
+  animation: vuvio-status-live-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes vuvio-status-live-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+.vuvio-upcoming-card__schedule {
+  margin-top: 5px;
+  color: rgba(205, 231, 247, 0.84);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.vuvio-maplibre-page .gt2-card__remind-btn {
+  min-height: 34px;
+  padding: 0 13px;
+  color: #7bdfff;
+}
+
+@media (max-width: 380px) {
+  .vuvio-globe-status-switcher button {
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vuvio-globe-status-switcher__live-dot {
+    animation: none;
+  }
+}
+
+.vuvio-maplibre-globe {
+  position: absolute;
+  inset: 0;
+}
+
+.vuvio-maplibre-globe .maplibregl-canvas {
+  outline: none;
+}
+
+.vuvio-douglas-starfield {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.vuvio-maplibre-globe .maplibregl-canvas-container {
+  z-index: 1;
+}
+
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-globe .maplibregl-canvas-container,
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-globe .maplibregl-canvas-container .maplibregl-canvas {
+  touch-action: none;
+}
+
+.vuvio-globe-controls {
+  position: absolute;
+  z-index: 12;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(var(--nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vuvio-globe-controls button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(118, 158, 191, 0.3);
+  border-radius: 50%;
+  background: rgba(8, 29, 47, 0.84);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 5px 14px rgba(0, 0, 0, 0.22);
+  color: rgba(210, 232, 248, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.vuvio-globe-controls button:active {
+  transform: scale(0.94);
+}
+
+@media (min-width: 700px) {
+  .vuvio-globe-controls {
+    right: 24px;
+    bottom: calc(var(--nav-height, 62px) + 18px);
+  }
+}
+
+/* Attribution MapLibre : compacte, sobre, sous la safe-area bottom */
+.vuvio-maplibre-globe .maplibregl-ctrl-attrib {
+  background: rgba(6, 12, 32, 0.6);
+  color: #a8bad0;
+  font-size: 10px;
+  margin: 0 8px 8px 0;
+}
+.vuvio-cluster-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vuvio-cluster-loading,
+.vuvio-cluster-more {
+  align-self: center;
+  padding: 8px 14px;
+  color: rgba(235, 248, 255, 0.72);
+  font: inherit;
+  font-size: 12px;
+}
+
+.vuvio-cluster-avatar {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: -2px;
+}
+
+.vuvio-cluster-more {
+  border: 1px solid rgba(85, 216, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(85, 216, 255, 0.08);
+  color: #55d8ff;
+}
+
+.vuvio-maplibre-live-marker {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  padding-bottom: 0;
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.48));
+  transform: translateZ(0);
+}
+
+.vuvio-maplibre-live-marker.is-planetary {
+  display: grid;
+  width: 8px;
+  height: 8px;
+  overflow: visible;
+}
+
+.vuvio-maplibre-live-marker.is-planetary .gt2-marker__bubble,
+.vuvio-maplibre-live-marker.is-planetary .gt2-marker__stem {
+  display: none;
+}
+
+.vuvio-maplibre-live-marker .gt2-marker__bubble {
+  overflow: visible;
+  border-color: var(--marker-color, #28d8df);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.42), 0 0 12px color-mix(in srgb, var(--marker-color, #28d8df) 45%, transparent);
+}
+
+@media (pointer: coarse) {
+  .vuvio-maplibre-live-marker {
+    filter: none;
+  }
+
+  .vuvio-maplibre-live-marker .gt2-marker__bubble {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--marker-color, #28d8df) 24%, transparent);
+  }
+}
+
+.vuvio-maplibre-live-badge {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border: 1px solid rgba(183, 198, 214, 0.24);
+  border-radius: 999px;
+  background: rgba(8, 18, 30, 0.9);
+  color: #eaf2f8;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .vuvio-maplibre-live-badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: #42e879;
+  box-shadow: 0 0 6px rgba(66, 232, 121, 0.72);
+  animation: vuvio-status-live-pulse 2.2s ease-in-out infinite;
+}
+
+.vuvio-maplibre-live-marker[data-kind="upcoming"] .vuvio-maplibre-live-badge {
+  border-color: rgba(184, 245, 255, 0.65);
+  background: #17637a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vuvio-maplibre-live-marker[data-kind="live"] .vuvio-maplibre-live-badge::before {
+    animation: none;
+  }
+
+  .vuvio-maplibre-live-marker .gt2-marker__bubble,
+  .vuvio-maplibre-live-marker .gt2-marker__dot {
+    animation: none !important;
+  }
+
+  .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::after {
+    animation: none !important;
+    opacity: 0;
+  }
+}
+
+.vuvio-maplibre-globe .vuvio-maplibre-live-marker,
+.vuvio-maplibre-globe .vuvio-maplibre-live-marker.is-planetary {
+  position: relative;
+  display: block;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  overflow: visible;
+  font-size: 0;
+}
+
+.maplibregl-marker-covered {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.vuvio-maplibre-live-marker .gt2-marker__bubble {
+  position: absolute;
+  top: -58px;
+  left: 50%;
+  margin-left: -20px;
+}
+
+.vuvio-maplibre-live-marker .gt2-marker__stem {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  margin-left: -0.75px;
+}
+
+.vuvio-maplibre-live-marker .gt2-marker__dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -3.5px 0 0 -3.5px;
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot {
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: #42e879;
+  box-shadow: 0 0 6px rgba(66, 232, 121, 0.72), 0 0 12px rgba(66, 232, 121, 0.34);
+  animation: vuvio-live-core 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.vuvio-maplibre-live-marker[data-kind="upcoming"] .gt2-marker__dot,
+.vuvio-maplibre-live-marker[data-kind="replay"] .gt2-marker__dot {
+  animation: none;
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::after {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(66, 232, 121, 0.62);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  animation: vuvio-live-wave 1.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes vuvio-live-core {
+  0%, 100% { opacity: 0.56; transform: scale(0.9); }
+  48% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes vuvio-live-wave {
+  0% { opacity: 0.48; transform: scale(0.78); }
+  76%, 100% { opacity: 0; transform: scale(2.9); }
+}
+
+.vuvio-globe-page-hidden .vuvio-maplibre-live-marker .gt2-marker__dot,
+.vuvio-globe-page-hidden .vuvio-globe-status-switcher__live-dot {
+  animation-play-state: paused;
+}
+
+.vuvio-maplibre-page .gt2-cluster-sheet {
+  max-height: min(72dvh, calc(100dvh - env(safe-area-inset-top, 0px) - var(--nav-height, 62px) - var(--safe-bottom, 16px) - 16px));
+  padding-bottom: calc(var(--nav-height, 62px) + max(var(--safe-bottom, 16px), env(safe-area-inset-bottom, 0px)) + 8px);
+}
+
+.vuvio-maplibre-page .gt2-cluster-sheet__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.vuvio-maplibre-page .gt2-cluster-sheet__item {
+  flex: none;
+}
+
+
+.vuvio-maplibre-page .gt2-filter-pill {
+  z-index: 18;
+  min-height: 46px;
+  padding: 0 19px;
+  gap: 10px;
+  border: 1px solid rgba(115, 171, 207, 0.26);
+  background: rgba(8, 23, 38, 0.88);
+  color: #eaf2f8;
+  font-size: 15px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35), inset 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.vuvio-maplibre-page .gt2-filter-pill small {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(45, 226, 230, 0.15);
+  color: #2de2e6;
+  font-size: 11px;
+}
+
+.vuvio-filter-backdrop {
+  position: fixed;
+  z-index: 11;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+.vuvio-maplibre-page .map-bottom-sheet {
+  z-index: 82;
+  bottom: calc(var(--nav-height, 62px) + env(safe-area-inset-bottom, 0px));
+  height: min(76dvh, calc(100dvh - env(safe-area-inset-top, 0px) - var(--nav-height, 62px) - env(safe-area-inset-bottom, 0px) - 8px));
+  border: 1px solid rgba(87, 155, 194, 0.25);
+  border-bottom: 0;
+  border-radius: 27px 27px 0 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(12, 72, 101, 0.24), transparent 55%),
+    linear-gradient(180deg, rgba(7, 24, 40, 0.96), rgba(5, 15, 27, 0.985));
+  box-shadow: 0 -18px 46px rgba(0, 0, 0, 0.42), inset 0 1px rgba(255, 255, 255, 0.04);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
+  touch-action: pan-y;
+}
+
+.vuvio-maplibre-page .map-bottom-sheet[data-state="half"] {
+  transform: translateY(calc(100% - 34dvh));
+}
+
+.vuvio-maplibre-page .map-bottom-sheet[data-state="expanded"] {
+  transform: translateY(0);
+}
+
+.vuvio-maplibre-page .map-sheet-trigger {
+  height: 72px;
+  gap: 12px;
+  flex: 0 0 72px;
+  padding: 0 22px 4px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.vuvio-maplibre-page .map-sheet-handle {
+  width: 58px;
+  height: 5px;
+  background: rgba(157, 195, 220, 0.55);
+}
+
+.vuvio-maplibre-page .map-sheet-heading {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 14px;
+}
+
+.vuvio-maplibre-page .map-sheet-close {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid rgba(95, 155, 193, 0.3);
+  background: rgba(10, 31, 49, 0.88);
+  color: #d7e7f2;
+}
+
+.vuvio-maplibre-page .map-sheet-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  color: #eaf2f8;
+  font-size: 17px;
+}
+
+.vuvio-maplibre-page .map-sheet-title > svg {
+  flex: none;
+}
+
+.vuvio-maplibre-page .map-sheet-title > span {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(45, 226, 230, 0.13);
+  color: #2de2e6;
+  font-size: 11px;
+}
+
+.vuvio-maplibre-page .map-sheet-reset {
+  margin-left: auto;
+  color: #2de2e6;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.vuvio-maplibre-page .map-sheet-reset:disabled {
+  opacity: 0.42;
+}
+
+.vuvio-maplibre-page .map-sheet-content {
+  min-height: 0;
+  padding: 6px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  gap: 15px;
+  overflow: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  user-select: text;
+}
+
+.vuvio-maplibre-page .map-sheet-section {
+  gap: 9px;
+}
+
+.vuvio-maplibre-page .map-sheet-section h3 {
+  color: #9eb4c9;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.vuvio-maplibre-page .map-sheet-env-row {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 -2px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vuvio-maplibre-page .map-sheet-env-row::-webkit-scrollbar {
+  display: none;
+}
+
+.vuvio-maplibre-page .map-sheet-env-btn {
+  height: 38px;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid rgba(118, 166, 197, 0.24);
+  background: rgba(15, 36, 54, 0.82);
+  color: #dce8f1;
+  font-size: 13px;
+}
+
+.vuvio-maplibre-page .map-sheet-env-btn.is-active {
+  border-color: color-mix(in srgb, var(--exp-color, #2de2e6) 68%, transparent);
+  background: color-mix(in srgb, var(--exp-color, #2de2e6) 12%, rgba(8, 26, 42, 0.9));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--exp-color, #2de2e6) 12%, transparent);
+}
+
+.vuvio-maplibre-page .map-sheet-env-btn:first-child.is-active {
+  --exp-color: #2de2e6;
+}
+
+.vuvio-maplibre-page .map-sheet-env-btn small {
+  color: #8faac0;
+  font-size: 12px;
+}
+
+.vuvio-maplibre-page .map-sheet-activity-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vuvio-maplibre-page .map-sheet-activity-card {
+  min-height: 76px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 7px 4px;
+  border: 1px solid color-mix(in srgb, var(--card-color) 20%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--card-color) 7%, rgba(7, 20, 33, 0.9));
+  text-align: center;
+}
+
+.vuvio-maplibre-page .map-sheet-activity-card__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--card-color) 13%, transparent);
+}
+
+.vuvio-maplibre-page .map-sheet-activity-card__label {
+  width: 100%;
+  color: #e4edf4;
+  font-size: 10px;
+}
+
+.vuvio-maplibre-page .map-sheet-activity-card__count {
+  min-width: auto;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  color: #94aec2;
+  font-size: 10px;
+}
+
+.vuvio-maplibre-page .map-sheet-activity-card.is-active {
+  border-color: color-mix(in srgb, var(--card-color) 62%, transparent);
+  background: color-mix(in srgb, var(--card-color) 13%, rgba(7, 20, 33, 0.9));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--card-color) 14%, transparent);
+}
+
+.vuvio-maplibre-page .map-sheet-active-chips {
+  margin: 0;
+}
+
+.vuvio-maplibre-page .map-sheet-search {
+  min-height: 40px;
+}
+
+@media (min-width: 700px) {
+  .vuvio-maplibre-page .map-sheet-activity-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .vuvio-maplibre-page .map-sheet-trigger {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .vuvio-maplibre-page .map-sheet-heading {
+    gap: 9px;
+  }
+
+  .vuvio-maplibre-page .map-sheet-title {
+    gap: 6px;
+    font-size: 15px;
+  }
+
+  .vuvio-maplibre-page .map-sheet-reset {
+    font-size: 12px;
+  }
+
+  .vuvio-maplibre-page .map-sheet-content {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .vuvio-maplibre-page .map-sheet-activity-grid {
+    gap: 6px;
+  }
+}
+
+.vuvio-maplibre-page.is-billboards .map-bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--globe-nav-edge, var(--nav-height, 62px));
+  height: min(45dvh, calc(100dvh - env(safe-area-inset-top, 0px) - var(--globe-nav-edge, var(--nav-height, 62px)) - 8px));
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  transition: none;
+  will-change: auto;
+}
+
+.vuvio-maplibre-page.is-billboards {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+@media (max-width: 699px) {
+  .vuvio-maplibre-page.is-billboards .vuvio-globe-status-switcher {
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    z-index: 200;
+  }
+
+  .vuvio-maplibre-page.is-billboards .vuvio-globe-controls {
+    bottom: calc(var(--globe-nav-edge, var(--nav-height, 62px)) + 18px);
+  }
+
+  .vuvio-maplibre-page.is-billboards .gt2-filter-pill {
+    bottom: calc(var(--globe-nav-edge, var(--nav-height, 62px)) + 16px);
+  }
+}
+
+.vuvio-maplibre-page.is-billboards .map-bottom-sheet[data-state="half"],
+.vuvio-maplibre-page.is-billboards .map-bottom-sheet[data-state="expanded"] {
+  transform: none;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-trigger {
+  position: relative;
+  z-index: 1;
+  height: 58px;
+  flex: 0 0 58px;
+  gap: 5px;
+  padding: 0 12px;
+  background: linear-gradient(180deg, rgba(7, 24, 40, 0.98), rgba(7, 24, 40, 0.9));
+  touch-action: none;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-heading {
+  gap: 9px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-close {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-title {
+  gap: 7px;
+  font-size: 15px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-title > svg {
+  width: 17px;
+  height: 17px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-reset {
+  min-height: 42px;
+  padding: 0 5px;
+  font-size: 12px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  padding: 4px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-section {
+  gap: 6px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-section h3 {
+  font-size: 12px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-env-row {
+  gap: 5px;
+  margin: 0;
+  padding: 1px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-env-btn {
+  min-width: 0;
+  height: 42px;
+  flex: 1 1 0;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-env-btn i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-env-btn small {
+  font-size: 10px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-activity-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-activity-card {
+  min-height: 68px;
+  gap: 2px;
+  padding: 5px 3px;
+  border-radius: 12px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-activity-card__icon {
+  width: 24px;
+  height: 24px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-activity-card__label {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 9.5px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-activity-card__count {
+  font-size: 10px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-active-chips {
+  gap: 4px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-active-chip {
+  min-height: 32px;
+}
+
+.vuvio-maplibre-page.is-billboards .map-sheet-search {
+  min-height: 38px;
+}
+
+@media (min-width: 700px) {
+  .vuvio-maplibre-page.is-billboards .map-sheet-activity-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot {
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.88) 0%, color-mix(in srgb, var(--marker-color) 76%, white) 18%, var(--marker-color) 52%, color-mix(in srgb, var(--marker-color) 42%, #04121a) 78%, transparent 100%);
+  box-shadow: inset -1px -1px 2px color-mix(in srgb, var(--marker-color) 58%, #031018), inset 1px 1px 1px rgba(255, 255, 255, 0.34), 0 0 5px color-mix(in srgb, var(--marker-color) 55%, transparent);
+  animation: vuvio-live-core 1.8s ease-in-out infinite;
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::before {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--marker-color) 38%, transparent) 0%, color-mix(in srgb, var(--marker-color) 16%, transparent) 48%, transparent 76%);
+  content: "";
+  pointer-events: none;
+  animation: vuvio-live-halo 1.8s ease-in-out infinite;
+  animation-delay: var(--gt2-delay, 0s);
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::after {
+  border-color: color-mix(in srgb, var(--marker-color) 66%, transparent);
+  animation-duration: 1.8s;
+  animation-delay: var(--gt2-delay, 0s);
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot {
+  animation-delay: var(--gt2-delay, 0s);
+}
+
+@keyframes vuvio-live-core {
+  0%, 100% { opacity: 0.46; transform: scale(0.88); }
+  48% { opacity: 0.96; transform: scale(1.08); }
+}
+
+@keyframes vuvio-live-halo {
+  0%, 100% { opacity: 0.22; transform: scale(0.72); }
+  48% { opacity: 0.8; transform: scale(1.1); }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::before {
+    animation: none !important;
+    opacity: 0.3;
+  }
+}
+
+.vuvio-maplibre-page .map-sheet-view-all {
+  width: fit-content;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #2de2e6;
+  cursor: pointer;
+}
+
+.vuvio-maplibre-page .map-sheet-reset {
+  padding: 6px 0 6px 6px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.vuvio-maplibre-live-marker .gt2-marker__dot {
+  background: radial-gradient(circle, color-mix(in srgb, var(--marker-color) 74%, white) 0%, var(--marker-color) 42%, color-mix(in srgb, var(--marker-color) 24%, transparent) 72%, transparent 100%);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--marker-color) 55%, transparent);
+}
+
+.vuvio-maplibre-live-marker .gt2-marker__dot::before {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--marker-color) 24%, transparent) 0%, color-mix(in srgb, var(--marker-color) 10%, transparent) 48%, transparent 76%);
+  content: "";
+  pointer-events: none;
+}
+
+.vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--marker-color) 38%, transparent) 0%, color-mix(in srgb, var(--marker-color) 16%, transparent) 48%, transparent 76%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::before {
+    animation: none !important;
+    opacity: 0.3;
+  }
+}
+
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot {
+  width: var(--gt2-core-size, 19.5px);
+  height: var(--gt2-core-size, 19.5px);
+  margin: 0;
+  transition: width 140ms ease-out, height 140ms ease-out, margin 140ms ease-out;
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.99) 0%, rgba(255, 255, 255, 0.99) 5%, color-mix(in srgb, var(--marker-color) 76%, white) 25%, color-mix(in srgb, var(--marker-color) 90%, white) 54%, color-mix(in srgb, var(--marker-color) 66%, transparent) 72%, transparent 100%);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--marker-color) 52%, transparent), 0 0 15px color-mix(in srgb, var(--marker-color) 28%, transparent);
+  animation: vuvio-test-live-core 1.8s ease-in-out infinite;
+}
+
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] {
+  position: relative;
+}
+
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"]::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: transparent;
+  content: "";
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::before {
+  inset: -15px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--marker-color) 38%, transparent) 0%, color-mix(in srgb, var(--marker-color) 20%, transparent) 34%, color-mix(in srgb, var(--marker-color) 8%, transparent) 60%, transparent 82%);
+  animation: vuvio-test-live-halo 1.8s ease-in-out infinite;
+  animation-delay: var(--gt2-delay, 0s);
+}
+
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::after {
+  display: none;
+}
+
+.vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot {
+  animation-delay: var(--gt2-delay, 0s);
+}
+
+@keyframes vuvio-test-live-core {
+  0%, 100% { opacity: 0.82; transform: scale(0.9); }
+  48% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes vuvio-test-live-halo {
+  0% { opacity: 0.16; transform: scale(0.58); }
+  48% { opacity: 0.86; transform: scale(1.28); }
+  100% { opacity: 0.16; transform: scale(0.58); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot,
+  .vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::before,
+  .vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot::after {
+    animation: none !important;
+  }
+  .vuvio-maplibre-page.is-billboards .vuvio-maplibre-live-marker[data-kind="live"] .gt2-marker__dot {
+    opacity: 0.88;
+  }
+}

@@ -324,6 +324,13 @@
     "close": "Close",
     "liveCreatedLocally": "Live created locally",
     "liveNow": "Live now",
+    "status": {"aria":"Choose which lives to show","liveNow":"Live now","upcoming":"Upcoming"},
+    "filters": {
+      "activeClear": "{{count}} active · Clear",
+      "active": "Active filters",
+      "removeFilter": "Remove {{label}} filter",
+      "clearSearch": "Clear search","title":"Filters","close":"Close filters","reset":"Reset","environment":"Environment","environmentNames":{"all":"All","air":"Air","earth":"Land","water":"Water"},"activities":"Jobs and activities","all":"All","searchActivities":"Search activities","showLess":"Show less","viewAll":"View all · {{count}}","noResults":"No results for “{{query}}”","categories":{"food":"Food","crafts":"Crafts","transport":"Transport","farming":"Farming","outdoor":"Outdoor","cycling":"Cycling","aviation":"Aviation","sailing":"Sailing","watersports":"Water sports","fishing":"Fishing","music":"Music","emergency":"Emergency","energy":"Energy"}},
+    "remindMe":"Remind me","reminded":"Reminder on","diagnosticLabel":"MapLibre globe · phase 6","clusterCount_one":"{{count}} live","clusterCount_other":"{{count}} lives","clusterPreview":"group preview","clusterListAria":"Lives in this group","zoomCluster":"Zoom into group","openLive":"Open {{name}}’s live","creatorFallback":"Creator","liveActivity":"Live now","loadingLives":"Loading lives…","loadMoreLives":"Show more",
     "watch": "Watch"
   },
   "live": {

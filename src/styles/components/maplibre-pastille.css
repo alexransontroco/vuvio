@@ -1,0 +1,123 @@
+/* Pastilles DOM pour le globe MapLibre — portage du prototype Douglas.
+   Namespacé .vuvio-pastille pour éviter toute collision avec le CSS legacy. */
+
+:root {
+  --vuvio-pastille-live: #ff2f55;
+}
+
+.vuvio-pastille {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  width: 46px;
+  height: 62px;
+  display: block;
+  position: relative;
+}
+
+.vuvio-pastille .corps {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: vuvio-pastille-entree 0.22s ease-out both;
+}
+
+.vuvio-pastille .av {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: linear-gradient(140deg, hsl(var(--h, 200) 75% 62%), hsl(calc(var(--h, 200) + 50) 70% 32%));
+  box-shadow:
+    0 0 0 2px var(--c, #5ee7ff),
+    0 0 14px color-mix(in srgb, var(--c, #5ee7ff) 60%, transparent),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.vuvio-pastille .av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vuvio-pastille .vu {
+  position: absolute;
+  left: 50%;
+  top: 30px;
+  transform: translateX(-50%);
+  padding: 1px 5px 1px 4px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+  white-space: nowrap;
+  background: var(--vuvio-pastille-live);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+.vuvio-pastille[data-kind='upcoming'] .vu {
+  background: #4ea3ff;
+}
+
+.vuvio-pastille[data-kind='replay'] .vu {
+  background: #8a94a8;
+}
+
+.vuvio-pastille .tige {
+  position: absolute;
+  left: 22px;
+  top: 44px;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: linear-gradient(var(--c, #5ee7ff), transparent);
+  opacity: 0.8;
+}
+
+.vuvio-pastille:hover .av,
+.vuvio-pastille:focus-visible .av {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 18px var(--c, #5ee7ff),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.vuvio-pastille.sortie .corps {
+  animation: vuvio-pastille-sortie 0.2s ease-in both;
+}
+
+@keyframes vuvio-pastille-entree {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes vuvio-pastille-sortie {
+  to {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vuvio-pastille .corps,
+  .vuvio-pastille.sortie .corps {
+    animation: none;
+  }
+}

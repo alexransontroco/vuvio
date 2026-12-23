@@ -324,6 +324,13 @@
     "close": "Fermer",
     "liveCreatedLocally": "Live créé localement",
     "liveNow": "Live maintenant",
+    "status": {"aria":"Choisir les lives à afficher","liveNow":"En direct","upcoming":"À venir"},
+    "filters": {
+      "activeClear": "{{count}} actifs · Effacer",
+      "active": "Filtres actifs",
+      "removeFilter": "Retirer le filtre {{label}}",
+      "clearSearch": "Effacer la recherche","title":"Filtres","close":"Fermer les filtres","reset":"Réinitialiser","environment":"Environnement","environmentNames":{"all":"Tous","air":"Air","earth":"Terre","water":"Eau"},"activities":"Métiers et activités","all":"Tous","searchActivities":"Rechercher une activité","showLess":"Voir moins","viewAll":"Tout voir · {{count}}","noResults":"Aucun résultat pour « {{query}} »","categories":{"food":"Cuisine","crafts":"Artisanat","transport":"Transport","farming":"Agriculture","outdoor":"Plein air","cycling":"Cyclisme","aviation":"Aviation","sailing":"Voile","watersports":"Sports nautiques","fishing":"Pêche","music":"Musique","emergency":"Urgences","energy":"Énergie"}},
+    "remindMe":"Me rappeler","reminded":"Rappel activé","diagnosticLabel":"Globe MapLibre · phase 6","clusterCount_one":"{{count}} live","clusterCount_other":"{{count}} lives","clusterPreview":"aperçu du regroupement","clusterListAria":"Lives dans ce regroupement","zoomCluster":"Zoomer sur le regroupement","openLive":"Ouvrir le live de {{name}}","creatorFallback":"Créateur","liveActivity":"En direct","loadingLives":"Chargement des lives…","loadMoreLives":"Afficher les suivants",
     "watch": "Regarder"
   },
   "live": {
