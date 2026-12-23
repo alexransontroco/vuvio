@@ -38,6 +38,7 @@ import { followCreator, unfollowCreator } from '../services/creatorService.js';
 import LiveQASheet from '../components/LiveQASheet.jsx';
 import { subscribeToQuestions, sendQuestion, answerQuestion } from '../services/liveQAService.js';
 import { streamCreator, streamDescription, streamLocation, streamTitle } from '../utils/seoData.js';
+import { cancelWatchGesture } from './watchGesture.js';
 
 const SWIPE_THRESHOLD = 58;
 const WHEEL_THRESHOLD = 36;
@@ -3667,6 +3668,10 @@ function LiveViewer({ liveId, creatorMode = false }) {
     setIsDragging(false);
   };
 
+  const cancelPointer = () => {
+    cancelWatchGesture(pointerStart, setDragY, setIsDragging);
+  };
+
   const wheelDirection = useRef(0);
   const onWheel = (event) => {
     if (event.target.closest('.equipment-viewer-sheet')) return;
@@ -4112,7 +4117,8 @@ function LiveViewer({ liveId, creatorMode = false }) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endPointer}
-      onPointerCancel={endPointer}
+      onPointerCancel={cancelPointer}
+      onLostPointerCapture={cancelPointer}
       onDoubleClick={onLiveDoubleClick}
       onWheel={onWheel}
     >
@@ -4131,7 +4137,7 @@ function LiveViewer({ liveId, creatorMode = false }) {
                     ? <>
                         <img className="live-slide__media live-slide__media--pov" src={item.image} aria-hidden="true" draggable="false" />
                         {Math.abs(itemIndex - index) === 1 && item.video && (
-                          <video key={`preload-${item.id}`} src={item.video} preload="auto" muted playsInline style={{ display: 'none' }} />
+                          <video key={`preload-${item.id}`} src={item.video} preload="metadata" muted playsInline style={{ display: 'none' }} />
                         )}
                       </>
                     : <>
@@ -4143,7 +4149,7 @@ function LiveViewer({ liveId, creatorMode = false }) {
                           loop
                           playsInline
                           autoPlay={isActive}
-                          preload="auto"
+                          preload={isActive ? 'auto' : 'none'}
                           onCanPlay={isActive ? () => {
                             videoReadySetRef.current.add(item.id);
                             setIsCurrentVideoReady(true);

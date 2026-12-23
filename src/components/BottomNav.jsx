@@ -822,7 +822,7 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
             to={to}
             className="bottom-nav__item"
             aria-label={t(labelKey)}
-            onClick={() => setCreateOpen(false)}
+            onClick={(event) => { if (import.meta.env.DEV) window.dispatchEvent(new CustomEvent('vuvio-perf-navigation', { detail: { target: to, label: event.currentTarget.getAttribute('aria-label') } })); setCreateOpen(false); }}
             onMouseEnter={to === '/watch' ? () => import('../routes/WatchPage.jsx') : undefined}
             onTouchStart={to === '/watch' ? () => import('../routes/WatchPage.jsx') : undefined}
           >
@@ -853,7 +853,7 @@ export default function BottomNav({ collapsible = false, collapsed = false, onEx
             to={to}
             className="bottom-nav__item"
             aria-label={t(labelKey)}
-            onClick={() => setCreateOpen(false)}
+            onClick={(event) => { if (import.meta.env.DEV) window.dispatchEvent(new CustomEvent('vuvio-perf-navigation', { detail: { target: to, label: event.currentTarget.getAttribute('aria-label') } })); setCreateOpen(false); }}
             onMouseEnter={to === '/globe' ? () => import('../routes/GlobeTest2Page.jsx') : undefined}
             onTouchStart={to === '/globe' ? () => import('../routes/GlobeTest2Page.jsx') : undefined}
           >
