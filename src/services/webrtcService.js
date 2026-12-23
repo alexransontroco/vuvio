@@ -6,6 +6,8 @@ import { requestVuvioMediaStream } from '../platform/media.js';
 let localStream = null;
 let peerConnection = null;
 let whipPeerConnection = null;
+let whipSessionUrl = null;
+let whipSessionAuth = null;
 let relayPeerConnection = null;
 let relaySessionId = null;
 let relayBaseUrl = null;
@@ -356,7 +358,7 @@ async function stopRtmpRelayConnection() {
 }
 
 export async function startWhipConnection(stream, whipUrl, whipKey) {
-  console.log('[INGEST] trying WHIP —', whipUrl);
+  console.log('[INGEST] starting WHIP session');
   whipPeerConnection = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
 
   stream.getTracks().forEach((track) => whipPeerConnection.addTrack(track, stream));
@@ -396,6 +398,9 @@ export async function startWhipConnection(stream, whipUrl, whipKey) {
     throw new Error(`WHIP POST failed: HTTP ${response.status} — ${text.slice(0, 200)}`);
   }
 
+  const sessionLocation = response.headers.get('Location');
+  whipSessionUrl = sessionLocation ? new URL(sessionLocation, whipUrl).toString() : null;
+  whipSessionAuth = whipKey ? `Bearer ${whipKey}` : null;
   const answerSdp = await response.text();
   await whipPeerConnection.setRemoteDescription({ type: 'answer', sdp: answerSdp });
   console.log('[INGEST] WHIP connected — Cloudflare is receiving the stream');
@@ -615,6 +620,28 @@ export async function stopBroadcast(liveId) {
       peerConnection = null;
     }
 
+    if (whipSessionUrl) {
+      const sessionUrl = whipSessionUrl;
+      const authorization = whipSessionAuth;
+      whipSessionUrl = null;
+      whipSessionAuth = null;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      try {
+        const response = await fetch(sessionUrl, {
+          method: 'DELETE',
+          signal: controller.signal,
+          headers: authorization ? { Authorization: authorization } : {},
+        });
+        if (!response.ok && response.status !== 404 && response.status !== 410) {
+          console.warn('[INGEST] WHIP session delete returned HTTP', response.status);
+        }
+      } catch (err) {
+        console.warn('[INGEST] WHIP session cleanup failed:', err.message);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
     if (whipPeerConnection) {
       whipPeerConnection.close();
       whipPeerConnection = null;
@@ -1016,6 +1043,8 @@ export function closePeer() {
     whipPeerConnection.close();
     whipPeerConnection = null;
   }
+  whipSessionUrl = null;
+  whipSessionAuth = null;
   if (localStream) {
     localStream.getTracks().forEach(track => track.stop());
     localStream = null;

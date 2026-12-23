@@ -18,6 +18,16 @@ export function normalizeLiveCoverUrl(value) {
   }
 }
 
+export function liveThumbnailUrl(live) {
+  if (!live || typeof live !== 'object') return null;
+  const status = String(live.status ?? live.liveStatus ?? '').toLowerCase();
+  const ended = ['ended', 'completed', 'finished'].includes(status) || Boolean(live.liveEndedAt || live.endedAt);
+  const replayReady = Boolean(live.replayUrl) || String(live.recordingStatus ?? '').toLowerCase() === 'ready';
+  const replayThumbnail = live.replayThumbnailUrl || (replayReady ? live.thumbnailUrl : null);
+  const candidate = replayThumbnail || (!ended ? live.coverImageUrl || live.thumbnailUrl || live.image : null);
+  return normalizeLiveCoverUrl(typeof candidate === 'string' ? candidate : null);
+}
+
 export function normalizeLiveCoverUrls(value) {
   if (typeof value === 'string') return normalizeLiveCoverUrl(value);
   if (Array.isArray(value)) return value.map(normalizeLiveCoverUrls);

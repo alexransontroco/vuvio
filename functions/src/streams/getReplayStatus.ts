@@ -26,6 +26,8 @@ function isWithinSession(video: CloudflareVideo, startedAtMs: number, endedAtMs:
   return createdAtMs >= startedAtMs && createdAtMs <= endedAtMs;
 }
 
+const REPLAY_GENERATION_GRACE_MS = 5 * 60 * 1000;
+
 export async function getReplayStatus(req: Request, res: Response, streamId: string) {
   const liveRef = db.collection('activeLives').doc(streamId);
   const liveSnap = await liveRef.get();
@@ -48,8 +50,9 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
   const storedRecordingUid = typeof live.recordingUid === 'string' ? live.recordingUid : '';
   const fallbackStreamId = typeof live.id === 'string' ? live.id : streamId;
   const liveStartedAt = live.startedAt?.toMillis?.() ?? live.liveStartedAt?.toMillis?.() ?? 0;
+  const liveEndedAtMs = live.endedAt?.toMillis?.() ?? live.liveEndedAt?.toMillis?.() ?? 0;
   // Extend end window by 30 min — Cloudflare creates the recording after stream ends
-  const liveEndedAt = (live.endedAt?.toMillis?.() ?? live.liveEndedAt?.toMillis?.() ?? Date.now()) + 30 * 60 * 1000;
+  const liveEndedAt = (liveEndedAtMs || Date.now()) + 30 * 60 * 1000;
   console.log(`[replay-status] streamId=${streamId} liveInputUid=${liveInputUid || 'MISSING'} storedRecordingUid=${storedRecordingUid || 'none'} exists=${liveSnap.exists}`);
   if (!liveInputUid && !storedRecordingUid && !queryUid) throw new ApiError('bad_request', 'Missing Cloudflare liveInputId — was createLiveInput called?');
 
@@ -64,6 +67,7 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
       pctComplete: null,
       readyToStream: true,
       replayUrl: live.replayUrl,
+      replayThumbnailUrl: typeof live.replayThumbnailUrl === 'string' ? live.replayThumbnailUrl : '',
     });
     return;
   }
@@ -106,6 +110,17 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
   const cloudflareUid = video?.uid ?? storedRecordingUid ?? '';
 
   if (!video || !cloudflareUid) {
+    const terminal = ['ended', 'completed', 'cancelled'].includes(String(live.status ?? live.liveStatus ?? '').toLowerCase());
+    if (terminal && liveEndedAtMs && Date.now() - liveEndedAtMs > REPLAY_GENERATION_GRACE_MS) {
+      await liveRef.set({
+        recordingStatus: 'processing_failed',
+        replayError: 'Cloudflare did not create a recording for this live.',
+        replayUnavailableAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      res.json({ success: true, cloudflareUid: '', liveInputUid, recordingStatus: 'processing_failed', state: 'processing_failed', pctComplete: null, readyToStream: false, replayUrl: '', replayThumbnailUrl: '', videosFound: videos.length });
+      return;
+    }
     res.json({
       success: true,
       cloudflareUid: '',
@@ -126,10 +141,15 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
   const thumbnailUrl = typeof video.thumbnail === 'string' ? video.thumbnail : '';
   const duration = typeof video.duration === 'number' ? video.duration : null;
 
+  if (thumbnailUrl) {
+    await liveRef.set({ replayThumbnailUrl: thumbnailUrl, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
+
   if (video.readyToStream || state === 'ready') {
     await liveRef.set({
       replayUrl,
       thumbnailUrl,
+      replayThumbnailUrl: thumbnailUrl,
       duration,
       recordingStatus: 'ready',
       cloudflareVideoId: cloudflareUid,
@@ -154,6 +174,7 @@ export async function getReplayStatus(req: Request, res: Response, streamId: str
     pctComplete,
     readyToStream: video.readyToStream === true,
     replayUrl,
+    replayThumbnailUrl: thumbnailUrl,
     cloudflareVideoId: cloudflareUid,
     videosFound: videos.length,
   });

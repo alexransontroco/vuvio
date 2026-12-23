@@ -75,7 +75,7 @@ import { getMyScheduledStreams, getScheduledStreams, cancelScheduledStream } fro
 import ScheduleLiveSheet from '../components/ScheduleLiveSheet.jsx';
 import LiveCoverImage from '../components/LiveCoverImage.jsx';
 import ProfileAvatarImage from '../components/ProfileAvatarImage.jsx';
-import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
+import { liveThumbnailUrl } from '../services/liveCoverUrl.js';
 import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import NotifPopover from '../components/NotifPopover.jsx';
 import { useNotifications } from '../hooks/useNotifications.js';
@@ -139,7 +139,7 @@ function toProfileUpcomingLive(raw, locale = 'en', fallbackLocation = 'Location 
     location,
     scheduledAt: new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date),
     time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date),
-    thumbnailUrl: normalizeLiveCoverUrl(raw.thumbnailUrl || raw.coverImageUrl || null),
+    thumbnailUrl: liveThumbnailUrl(raw),
     category: raw.category ?? null,
   };
 }
@@ -434,7 +434,7 @@ function FeaturedLiveCard({ profile, isOwnProfile, notified, onJoin, onNotify, o
   }
 
   const displayLive = featured ?? fallback;
-  const coverUrl = normalizeLiveCoverUrl(displayLive.thumbnailUrl);
+  const coverUrl = liveThumbnailUrl(displayLive);
   const isLive = displayLive.status === 'live';
 
   return (
@@ -516,7 +516,7 @@ function ProfilePageHeader() {
 
 function RecentLiveCard({ live, onOpen }) {
   const { t } = useTranslation();
-  const coverUrl = normalizeLiveCoverUrl(live.thumbnailUrl);
+  const coverUrl = liveThumbnailUrl(live);
   return (
     <article className="recent-live-card">
       <button type="button" className="recent-live-card__main" onClick={onOpen}>
@@ -597,7 +597,7 @@ function LivesTab({ profile, isOwnProfile, notified, onJoin, onNotify, onCreate,
 
 function UpcomingLiveCard({ live, isOwnProfile, notified, onNotify, onManage, onCancel, onStart, onShare, starting }) {
   const { t } = useTranslation();
-  const coverUrl = normalizeLiveCoverUrl(live.thumbnailUrl);
+  const coverUrl = liveThumbnailUrl(live);
   return (
     <article className="upcoming-live-card">
       <Link to={`/event/${encodeURIComponent(live.id)}`} className="upcoming-live-card__event-link" aria-label={t('profile.openEvent', { title: live.title })}>

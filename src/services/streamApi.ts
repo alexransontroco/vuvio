@@ -197,10 +197,14 @@ export function getGlobeStreams() {
   return apiRequest<{ streams: unknown[] }>('/globe/streams', { authRequired: false });
 }
 
-export function finishStream(streamId: string, reason = 'creator_finished') {
+export function finishStream(
+  streamId: string,
+  reason = 'creator_finished',
+  stats?: { durationSeconds?: number; broadcastDurationSeconds?: number; totalUniqueViewers?: number; peakViewerCount?: number; commentCount?: number; starCount?: number },
+) {
   return apiRequest<{ stream: { id: string; status: string } }>(`/streams/${encodeURIComponent(streamId)}/finish`, {
     method: 'POST',
-    body: { reason },
+    body: { reason, ...(stats ? { stats } : {}) },
   });
 }
 

@@ -90,7 +90,7 @@ function normalizeLiveInput(result: Record<string, unknown>, customerCode: strin
 
   const whepUrl = whepUrlFor(customerCode, uid, typeof webRTCPlayback?.url === 'string' ? webRTCPlayback.url : null, webRTCUrl);
 
-  console.log(`[CLOUDFLARE] live input ${uid} — webRTCUrl: ${webRTCUrl ?? 'MISSING'} | whepUrl: ${whepUrl ?? 'none'} | streamKey: ${streamKey ? 'present' : 'MISSING'} | keys in result: ${Object.keys(result).join(',')}`);
+  console.log(`[CLOUDFLARE] live input ${uid} — ingest=${webRTCUrl ? 'configured' : 'missing'} playback=${whepUrl ? 'configured' : 'missing'} key=${streamKey ? 'present' : 'missing'}`);
   if (!webRTC) console.warn(`[CLOUDFLARE] webRTC field missing from Cloudflare response — constructed WHIP URL from streamKey: ${!!streamKey}`);
 
   return {

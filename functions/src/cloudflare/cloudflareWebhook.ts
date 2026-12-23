@@ -107,7 +107,7 @@ export async function cloudflareWebhook(req: Request, res: Response) {
         const liveRef = snap.docs[0].ref;
         const liveData = snap.docs[0].data() as { cloudflareLiveInputId?: string | null; liveInputId?: string | null; replayCleanupPending?: boolean };
         await liveRef.set(
-          { replayUrl: recordingUrl, recordingStatus: 'ready', recordingUid, cloudflareVideoId: recordingUid, updatedAt: FieldValue.serverTimestamp(), replayCleanupPending: false },
+          { replayUrl: recordingUrl, replayThumbnailUrl: typeof event.data.thumbnail === 'string' ? event.data.thumbnail : '', recordingStatus: 'ready', recordingUid, cloudflareVideoId: recordingUid, updatedAt: FieldValue.serverTimestamp(), replayCleanupPending: false },
           { merge: true }
         );
         const liveInputId = typeof liveData.cloudflareLiveInputId === 'string' && liveData.cloudflareLiveInputId

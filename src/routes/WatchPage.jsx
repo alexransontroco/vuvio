@@ -100,6 +100,14 @@ function sleep(ms) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = window.setTimeout(() => reject(new Error(`${label} timed out`)), ms); }),
+  ]).finally(() => window.clearTimeout(timer));
+}
+
 function captureVideoCoverDataUrl(videoEl) {
   if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !videoEl.videoHeight) return null;
 
@@ -1334,6 +1342,7 @@ function CreatorLiveSession({ live, onEndingChange }) {
   const [outputStatuses, setOutputStatuses] = useState([]);
   const [multistreamOpen, setMultistreamOpen] = useState(false);
   const activeOutputIdsRef = useRef([]); // track output IDs for cleanup on endLive
+  const endingRef = useRef(false);
   const [viewerCount, setViewerCount] = useState(1);
   const [peakViewers, setPeakViewers] = useState(1);
   const [stars, setStars] = useState(0);
@@ -2059,7 +2068,8 @@ function CreatorLiveSession({ live, onEndingChange }) {
   };
 
   const endLive = async () => {
-    if (isTransitioning) return;
+    if (endingRef.current || isTransitioning) return;
+    endingRef.current = true;
     if (liveStatus === 'paused') {
       // Close any open pause segment before ending
       const now = new Date();
@@ -2093,7 +2103,18 @@ function CreatorLiveSession({ live, onEndingChange }) {
       activeOutputIdsRef.current = [];
     }
 
-    const finalCoverImage = coverCaptureRef.current.imageData || await captureAndSaveCoverImage(live.id, { delayMs: 0, force: true });
+    let finalCoverImage = coverCaptureRef.current.imageData || null;
+    if (!finalCoverImage) {
+      try {
+        finalCoverImage = await withTimeout(
+          captureAndSaveCoverImage(live.id, { delayMs: 0, force: true }),
+          5000,
+          'Final cover capture',
+        );
+      } catch (err) {
+        console.warn('[endLive] Final cover capture skipped:', err.message);
+      }
+    }
     const coverFields = finalCoverImage ? {
       image: finalCoverImage,
       thumbnailUrl: finalCoverImage,
@@ -2112,16 +2133,16 @@ function CreatorLiveSession({ live, onEndingChange }) {
     } : {};
 
     try {
-      await finishStream(live.id);
+      await withTimeout(finishStream(live.id), 8000, 'Finish stream request');
     } catch (err) {
       console.warn('[endLive] finishStream failed (non-critical):', err.message);
     }
 
     try {
       if (ingestModeRef.current === 'rtmps-relay') {
-        await stopRtmpRelayBroadcast(live.id);
+        await withTimeout(stopRtmpRelayBroadcast(live.id), 8000, 'Stop relay broadcast');
       } else {
-        await stopBroadcast(live.id);
+        await withTimeout(stopBroadcast(live.id), 8000, 'Stop broadcast');
         closePeer();
       }
     } catch (err) {
@@ -2130,10 +2151,10 @@ function CreatorLiveSession({ live, onEndingChange }) {
 
     try {
       const liveId = live.id;
-      await updateDoc(doc(db, 'activeLives', liveId), {
+      await withTimeout(updateDoc(doc(db, 'activeLives', liveId), {
         liveEndedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      }), 5000, 'Mark live ended');
     } catch (uploadErr) {
       console.warn('[endLive] Could not mark processing:', uploadErr.message);
     }
@@ -2148,8 +2169,9 @@ function CreatorLiveSession({ live, onEndingChange }) {
       try {
         const commentsRef = collection(db, `activeLives/${live.id}/comments`);
         const starsRef = collection(db, `activeLives/${live.id}/stars`);
-        const commentSnap = await getDocs(commentsRef);
-        const starSnap = await getDocs(starsRef);
+        const [commentSnap, starSnap] = await withTimeout(Promise.all([
+          getDocs(commentsRef), getDocs(starsRef),
+        ]), 5000, 'Final audience stats');
         commentCount = commentSnap.size;
         starCount = starSnap.size;
         console.log('[endLive] Subcollections read successfully - comments:', commentCount, 'stars:', starCount);
@@ -2182,7 +2204,19 @@ function CreatorLiveSession({ live, onEndingChange }) {
         starCount: starCount,
       };
 
-      await updateDoc(liveRef, { ...stats, ...firestoreCoverFields });
+      await withTimeout(updateDoc(liveRef, { ...stats, ...firestoreCoverFields }), 8000, 'Final live stats save');
+      try {
+        await withTimeout(finishStream(live.id, 'creator_finished', {
+          durationSeconds: elapsed,
+          broadcastDurationSeconds: broadcastSecs,
+          totalUniqueViewers: viewerCount,
+          peakViewerCount: peakViewers,
+          commentCount,
+          starCount,
+        }), 5000, 'Persist final stream stats');
+      } catch (statsErr) {
+        console.warn('[endLive] Final stream stats sync failed:', statsErr.message);
+      }
       console.log('[CLOUDFLARE] live marked ended');
       console.log('[CLOUDFLARE] cleanup complete');
 
@@ -2201,7 +2235,7 @@ function CreatorLiveSession({ live, onEndingChange }) {
       };
 
       setPhase('processing');
-      await sleep(1500);
+      await sleep(300);
       navigate(`/live/${live.id}/recap`, {
         replace: true,
         state: { liveData: recapLiveData },
@@ -2213,7 +2247,7 @@ function CreatorLiveSession({ live, onEndingChange }) {
     }
 
     setPhase('processing');
-    await sleep(1500);
+    await sleep(300);
     navigate(`/live/${live.id}/recap`, {
       replace: true,
       state: {

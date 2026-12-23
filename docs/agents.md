@@ -4,6 +4,10 @@ Agents spécialisés pour assister le développement de Vuvio. Les fichiers de c
 
 ---
 
+## P1.b — Recette lifecycle finalisée avec réserve replay — 2026-12-23
+
+Voir `docs/ops/P1-B-CLOTURE.md` pour le rapport, les preuves, la référence Mobile Performance et le NO-GO. Les correctifs lifecycle, attribution et miniatures sont présents localement. Firebase reste en émulateur C008 et Resend désactivé; aucun reset, push, merge ou déploiement n’a été effectué.
+
 ## Utilisation
 
 Dans n'importe quelle conversation Claude Code :
@@ -196,7 +200,11 @@ La recette manuelle P1.a est déclarée satisfaisante. Le checkpoint Git local r
 
 **Emails** : Resend reste neutralisé dans les émulateurs C008. La génération de confirmation, la confirmation, l’annulation et l’attribution ont été validées localement. La réception réelle des emails reste à valider séparément, sans activer Resend en production pendant la recette.
 
-**Suite** : voir `docs/ops/P1-B-RECETTE-PLAN.md`. P1.b est préparé, pas autorisé à démarrer.
+**Suite** : P1.b a depuis été exécuté; voir `docs/ops/P1-B-CLOTURE.md` et sa réserve sur l’absence d’enregistrement Cloudflare.
+
+## P1.b Live Lifecycle — recette terminée avec réserve replay — 2026-12-23
+
+La recette physique a validé diffusion et End Live. Les correctifs et tests locaux sont consignés dans `docs/ops/P1-B-CLOTURE.md`. Les ressources temporaires Cloudflare ont été nettoyées sans toucher aux quatre inputs préexistants. Cloudflare n’a toutefois exposé aucune vidéo pour les lives testés; le replay et sa miniature réelle restent à valider. Les triggers Firestore passent dans le harness isolé; les jobs `onSchedule` ne sont pas démontrés par publication Pub/Sub directe.
 
 ## C037 Guest Access — intégré localement le 2026-12-22
 

@@ -12,6 +12,7 @@ import { mapStreams } from '../data/mapStreams.js';
 import { streams as mockStreams } from '../data/mockStreams.js';
 import { analyticsService } from '../services/analytics/analyticsService.ts';
 import { MOCK_THUMBNAILS, MOCK_VIDEO_URLS } from '../data/mockVideoUrls.js';
+import { liveThumbnailUrl } from '../services/liveCoverUrl.js';
 
 const discoverModes = [
   { labelKey: 'explore.modes.forYou', value: 'for-you' },
@@ -79,10 +80,15 @@ function formatViewers(value, language = 'en') {
 }
 
 function discoverMediaFor(stream) {
+  const livePoster = liveThumbnailUrl(stream);
+  const liveStatus = String(stream?.status ?? stream?.liveStatus ?? '').toLowerCase();
+  if (['ended', 'completed', 'finished'].includes(liveStatus)) {
+    return { src: stream.replayUrl ?? null, poster: livePoster };
+  }
   if (stream?.playbackUrl || stream?.videoUrl || stream?.mediaUrl) {
     return {
       src: stream.playbackUrl ?? stream.videoUrl ?? stream.mediaUrl,
-      poster: stream.thumbnailUrl ?? stream.image ?? null,
+      poster: livePoster,
     };
   }
 

@@ -1,9 +1,9 @@
 import type { Request } from 'firebase-functions/v2/https';
 import type { Response } from 'express';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { authenticateUser } from '../middleware/authenticateUser.js';
 import { db } from '../shared/firestore.js';
-import { createLiveInput, createCloudflareClient } from './cloudflareClient.js';
+import { createCloudflareClient } from './cloudflareClient.js';
 import { ApiError } from '../shared/errors.js';
 import { asRecord, stringField, requireLiveCreator, requirePublicActiveLive } from '../shared/validation.js';
 
@@ -17,6 +17,9 @@ interface DestinationInput {
 }
 
 export async function createLiveInputHandler(req: Request, res: Response) {
+  let claimedLiveRef: DocumentReference | null = null;
+  let claimId: string | null = null;
+  let staleCfUid: string | null = null;
   try {
     const user = await authenticateUser(req);
     const body = asRecord(req.body);
@@ -28,7 +31,6 @@ export async function createLiveInputHandler(req: Request, res: Response) {
 
     const liveRef = db.collection('activeLives').doc(streamId);
 
-    // Detect stale Cloudflare UID in Firestore and warn — we always create fresh credentials
     const existingDoc = await liveRef.get().catch(() => null);
     if (!existingDoc?.exists) throw new ApiError('not_found', 'Live not found');
     const existingLive = existingDoc.data() as Record<string, unknown>;
@@ -41,25 +43,53 @@ export async function createLiveInputHandler(req: Request, res: Response) {
       const checkClient = createCloudflareClient();
       const isValid = await checkClient.getLiveInput(existingCfUid).then(() => true).catch(() => false);
       console.log(`[createLiveInput] Firestore has existing CF uid=${existingCfUid} — valid=${isValid}`);
+      if (isValid) throw new ApiError('conflict', 'A Cloudflare input already exists for this live');
       if (!isValid) {
+        staleCfUid = existingCfUid;
         console.warn(`[createLiveInput] stale/deleted CF uid=${existingCfUid} — creating fresh live input`);
       }
     }
 
-    const input = await createLiveInput({
-      name: title,
-      description: `Created by ${user.uid}`,
+    claimId = `${user.uid}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+    claimedLiveRef = liveRef;
+    await db.runTransaction(async (tx) => {
+      const current = await tx.get(liveRef);
+      if (!current.exists) throw new ApiError('not_found', 'Live not found');
+      const data = current.data() as Record<string, unknown>;
+      if (typeof data.cloudflareLiveInputId === 'string' && data.cloudflareLiveInputId && data.cloudflareLiveInputId !== staleCfUid) {
+        throw new ApiError('conflict', 'A Cloudflare input already exists for this live');
+      }
+      const activeClaimId = typeof data.cloudflareInputProvisioningId === 'string' ? data.cloudflareInputProvisioningId : '';
+      const activeClaimAt = data.cloudflareInputProvisioningAt as { toMillis?: () => number } | undefined;
+      const claimAgeMs = activeClaimAt?.toMillis ? Date.now() - activeClaimAt.toMillis() : Number.POSITIVE_INFINITY;
+      if (activeClaimId && claimAgeMs < 120_000) {
+        throw new ApiError('conflict', 'Cloudflare input creation is already in progress');
+      }
+      tx.update(liveRef, {
+        cloudflareInputProvisioningId: claimId,
+        cloudflareInputProvisioningAt: FieldValue.serverTimestamp(),
+      });
     });
+
+    const client = createCloudflareClient();
+    const input = await client.createLiveInput({ streamId, title });
 
     if (!input || !input.uid) {
       throw new ApiError('server_error', 'Failed to create Cloudflare live input');
     }
 
+    await liveRef.update({
+      cloudflareLiveInputId: input.uid,
+      cloudflareUid: input.uid,
+      cloudflareInputProvisioningId: FieldValue.delete(),
+      cloudflareInputProvisioningAt: FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    claimId = null;
+
     console.log(`[createLiveInput] Cloudflare UID = ${input.uid}`);
     console.log(`[createLiveInput] timeoutSeconds = 10`);
     console.log(`[CLOUDFLARE] live input created — uid: ${input.uid} | stream: ${streamId} | title: ${title}`);
-
-    const client = createCloudflareClient();
 
     // Immediately verify new live input exists
     const verified = await client.getLiveInput(input.uid).then((v) => !!v?.uid).catch(() => false);
@@ -72,7 +102,7 @@ export async function createLiveInputHandler(req: Request, res: Response) {
     } else {
       console.log(`[CLOUDFLARE] ✓ recording.mode=automatic confirmed for liveInput=${input.uid}`);
     }
-    console.log(`[CLOUDFLARE] WHEP: ${input.whepUrl ?? 'none'} | HLS: ${input.hlsManifestUrl ?? 'none'} | webRTC: ${input.webRTCUrl ?? 'none'}`);
+    console.log('[CLOUDFLARE] Live input playback and ingest endpoints configured');
 
     const cloudflareFields = {
       cloudflareLiveInputId: input.uid,
@@ -87,7 +117,7 @@ export async function createLiveInputHandler(req: Request, res: Response) {
     await liveRef.update(cloudflareFields);
 
     const hasRelay = Boolean(RTMPS_RELAY_URL && input.ingestUrl && input.streamKey);
-    console.log(`[CLOUDFLARE] relay check — relayUrl: ${RTMPS_RELAY_URL || 'none'} | rtmpsIngestUrl: ${input.ingestUrl ?? 'none'} | rtmpsStreamKey present: ${!!input.streamKey}`);
+    console.log(`[CLOUDFLARE] relay check — configured=${Boolean(RTMPS_RELAY_URL)} ingest=${Boolean(input.ingestUrl)} key=${Boolean(input.streamKey)}`);
 
     // ── Create live outputs (multistream destinations) in the same request ──
     const outputResults: Array<{ outputId: string; provider: string; name: string; enabled: boolean; status: string }> = [];
@@ -135,6 +165,18 @@ export async function createLiveInputHandler(req: Request, res: Response) {
     } else {
       console.error('[cloudflare] Error creating live input:', error);
       res.status(500).json({ code: 'server_error', message: 'Failed to create live input' });
+    }
+  } finally {
+    if (claimedLiveRef && claimId) {
+      await db.runTransaction(async (tx) => {
+        const current = await tx.get(claimedLiveRef!);
+        if (current.exists && current.data()?.cloudflareInputProvisioningId === claimId) {
+          tx.update(claimedLiveRef!, {
+            cloudflareInputProvisioningId: FieldValue.delete(),
+            cloudflareInputProvisioningAt: FieldValue.delete(),
+          });
+        }
+      }).catch(() => {});
     }
   }
 }

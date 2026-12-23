@@ -11,6 +11,14 @@ export async function finishStream(req: Request, res: Response, streamId: string
   const user = await authenticateUser(req);
   const body = req.body ? asRecord(req.body) : {};
   const reason = typeof body.reason === 'string' ? body.reason : 'creator_finished';
+  const rawStats = body.stats && typeof body.stats === 'object' && !Array.isArray(body.stats)
+    ? body.stats as Record<string, unknown>
+    : {};
+  const stats = Object.fromEntries(
+    ['durationSeconds', 'broadcastDurationSeconds', 'totalUniqueViewers', 'peakViewerCount', 'commentCount', 'starCount']
+      .filter((key) => Number.isFinite(rawStats[key]) && Number(rawStats[key]) >= 0)
+      .map((key) => [key, Math.floor(Number(rawStats[key]))]),
+  );
 
   const streamRefDoc = streamRef(streamId);
   const activeLiveRef = db.collection('activeLives').doc(streamId);
@@ -26,7 +34,12 @@ export async function finishStream(req: Request, res: Response, streamId: string
     const current = await tx.get(snap.ref);
     if (!current.exists) throw new ApiError('not_found', 'Stream not found');
     const currentData = current.data() as { status?: string };
-    if (['completed', 'failed', 'cancelled'].includes(currentData.status ?? '')) return;
+    if (['completed', 'failed', 'cancelled'].includes(currentData.status ?? '')) {
+      if (Object.keys(stats).length) {
+        tx.update(snap.ref, { ...stats, updatedAt: FieldValue.serverTimestamp() });
+      }
+      return;
+    }
 
     tx.update(snap.ref, {
       status: 'completed',
@@ -35,6 +48,7 @@ export async function finishStream(req: Request, res: Response, streamId: string
       updatedAt: FieldValue.serverTimestamp(),
       endReason: reason,
       replayCleanupPending: true,
+      ...stats,
     });
   });
 

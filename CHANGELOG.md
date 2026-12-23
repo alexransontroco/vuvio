@@ -6,6 +6,29 @@ Historique des sessions de travail, du plus récent au plus ancien.
 
 ---
 
+## 2026-12-23 — Clôture de recette P1.b (avec réserve replay)
+
+- Corrigés la métadonnée `streamId` Cloudflare, la création concurrente d’inputs, l’arrêt WHIP borné, la finalisation/stats, l’attribution de vues des lives immédiats et la propagation de miniatures Cloudflare réelles.
+- Les miniatures de démonstration ne servent plus pour un replay terminé : placeholder Vuvio pendant le traitement ou en cas d’indisponibilité, puis miniature `thumbnail` Cloudflare lorsqu’elle existe.
+- Quatre inputs créés pour P1.b, tous déconnectés et sans vidéo, ont été supprimés après comparaison à l’inventaire initial. Les quatre inputs préexistants ont été préservés. Firebase C008 n’a pas été réinitialisé; Resend reste désactivé.
+- Functions tests 10/10, harness isolé Firestore 2/2, tests frontend ciblés 57/57, builds Functions et Vite réussis. Les jobs `onSchedule` n’ont pas été validés par publication Pub/Sub directe dans l’émulateur.
+- La diffusion et End Live ont été validés physiquement, mais Cloudflare n’a exposé aucun enregistrement des inputs testés. Replay, miniature réelle et recap issu d’un replay restent à revalider; voir `docs/ops/P1-B-CLOTURE.md`.
+- Référence mobile avant Globe/UX enregistrée dans le rapport : Chrome headless, routes froides et Explore réchauffé. Les optimisations `fix/mobile-performance-navigation` sont déjà dans `dev`; une mesure physique iPhone reste nécessaire.
+
+## 2026-12-23 — Préparation Cloudflare Stream et isolation triggers P1.b
+
+- Le GO P1.b couvre deux lives. La config C008 a été réparée sans afficher de secrets en reprenant les clés historiques du checkout principal `~/Desktop/vuvio`; le token actif a réussi une lecture Stream et les quatre inputs préexistants ont été inventoriés sans modification. Un 403 aux endpoints de gestion générale du compte/token n’a pas été interprété comme absence de droits Stream. L’opt-in est actif seulement dans le processus Functions Emulator local.
+- Auth Emulator arrêté a été restauré seul depuis l’export C008 vérifié; l’UID Warren, créateur et spectateur correspond aux profils Firestore conservés. Le login Warren passe réellement par le proxy HTTPS LAN. Firestore 8080 n’a pas été redémarré; Functions est actif; Storage 9199 reste arrêté car la sauvegarde disponible ne contient aucun objet. Un événement Warren et l’inscription spectateur avec `creatorRef=warren` sont prêts; aucun email ni input Cloudflare n’a été créé. Caméra/micro et WHIP iPhone restent le point physique avant le harness Firestore/Pub/Sub.
+- Le Live Input actuel enregistre automatiquement, sans durée maximale ni suppression programmée. Le plan limite le test à un run court avec un spectateur et prévoit un manifeste exact des IDs, puis la suppression distincte des vidéos et de leur input. Tarifs et sémantique de suppression vérifiés dans la documentation officielle Cloudflare.
+- Les triggers Firestore/Pub/Sub ne sont pas actifs dans le Functions Emulator séparé. Pour les valider sans toucher C008, le plan recommande un harness Emulator Suite temporaire sur ports alternatifs, avec fixtures synthétiques et projet demo dédié.
+
+## 2026-12-22 — Préparation P1.b : HTTPS C008 et garde-fous externes
+
+- Le serveur Vite existant sur 5191 utilise le certificat mkcert déjà validé en P0.b. Origines préparées : `https://localhost:5191` sur Mac et `https://192.168.1.172:5191` sur le Wi-Fi actuel. Les certificats restent sous `certs/`, ignorés par Git. Vite et le seul processus Functions ont été relancés; Auth, Firestore et Storage sont restés actifs.
+- Les quatre émulateurs C008 ciblent `demo-vuvio-local`; le Functions Emulator reçoit les hôtes Auth/Firestore/Storage locaux explicitement. HTTPS et les proxys LAN ont répondu depuis le Mac. La confiance iPhone et la permission caméra/micro réelles restent à confirmer physiquement. Les triggers Firestore/PubSub restent ignorés car Functions tourne séparément du hub qui héberge les autres émulateurs.
+- Les appels Cloudflare Stream restent désactivés dans Functions Emulator. Les routes de diagnostic `raw-input` et `raw-videos` refusent une configuration absente avant tout fetch. Les emails waitlist sont maintenant supprimés dans l’émulateur, comme les emails d’événement; aucune valeur secrète n’a été affichée et aucun appel Cloudflare ou Resend n’a été fait.
+- Compilation TypeScript Functions réussie. Le test Chrome headless caméra/micro factices a échoué avant l’ouverture de page sur une erreur Crashpad; aucune capture média n’est déclarée validée. La diffusion réelle, le spectateur HLS, l’arrêt, le replay et l’attribution Warren pendant un live restent en attente d’autorisation Cloudflare et de recette physique.
+
 ## 2026-12-22 — Onboarding validé et convergence Landing ciblée
 
 - Récupérés de `e4d3cd1b` les garde-fous de `/onboarding` et `/experimental/onboarding` : attente de l’état Auth/Profil, renvoi des visiteurs vers la connexion pour la route expérimentale, et sortie vers Watch si l’onboarding est déjà terminé. La réconciliation d’inscription Event et l’attribution Creator Pilot existantes restent intactes.

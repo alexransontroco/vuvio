@@ -21,7 +21,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getOwnedPilotSlug } from '../services/accountAccess.js';
 import EventPosterSheet from './EventPosterSheet.jsx';
 import LiveCoverImage from './LiveCoverImage.jsx';
-import { normalizeLiveCoverUrl } from '../services/liveCoverUrl.js';
+import { liveThumbnailUrl } from '../services/liveCoverUrl.js';
 import '../styles/components/share-live.css';
 
 // ─── Platform icons ───────────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ export function SharePreviewCard({ live, wide = false }) {
   const activity = live?.subcategory ?? live?.job ?? '';
   const location = live?.locationLabel ?? (live?.city ? `${live.city}${live.country ? `, ${live.country}` : ''}` : '');
   const viewers = live?.viewers ?? live?.viewerLabel ?? null;
-  const thumbnail = normalizeLiveCoverUrl(live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null);
+  const thumbnail = liveThumbnailUrl(live);
 
   if (wide) {
     return (
@@ -254,7 +254,7 @@ function StoryPreview({ live, styleKey = 'minimal', showViewers, showLocation, s
   const title = live?.title ?? live?.description ?? '';
   const activity = live?.subcategory ?? live?.job ?? '';
   const location = live?.locationLabel ?? (live?.city ? `${live.city}${live.country ? `, ${live.country}` : ''}` : '');
-  const thumbnail = normalizeLiveCoverUrl(live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null);
+  const thumbnail = liveThumbnailUrl(live);
   const config = STYLE_CONFIGS[styleKey] ?? STYLE_CONFIGS.minimal;
 
   return (
@@ -403,7 +403,7 @@ function MainShareSheet({ live, shareUrl, loading, onClose, onCustomize }) {
   const [watermarkDataUrl, setWatermarkDataUrl] = useState(null);
   const watermarkBlobRef = useRef(null);
 
-  const thumbnail = normalizeLiveCoverUrl(live?.coverImageUrl ?? live?.thumbnailUrl ?? live?.image ?? live?.video ?? null);
+  const thumbnail = liveThumbnailUrl(live);
 
   // Always generate the watermarked image on mount — no canShareFile() gate
   useEffect(() => {

@@ -10,6 +10,8 @@ import { getOrCreateConversation } from '../services/messagingService.js';
 import { deleteReplay, requestReplayDownload } from '../services/streamApi.ts';
 import { useAuth } from '../context/AuthContext.jsx';
 import SEO, { SITE_URL } from '../components/SEO.jsx';
+import BrandMark from '../components/BrandMark.jsx';
+import { liveThumbnailUrl } from '../services/liveCoverUrl.js';
 
 function ReplayPlayer({ src, poster }) {
   const videoRef = useRef(null);
@@ -172,7 +174,7 @@ function truncate(text, n) {
 }
 
 function RecapCard({ liveData, statValues, cardRef, coverDataUrl }) {
-  const cover = coverDataUrl ?? liveData?.coverImageUrl ?? liveData?.thumbnailUrl ?? liveData?.image;
+  const cover = coverDataUrl ?? liveThumbnailUrl(liveData);
   const cardStats = STAT_DEFS.slice(0, 4);
   return (
     <div ref={cardRef} style={SC.card}>
@@ -357,7 +359,7 @@ export default function LiveRecapPageSimple() {
   const downloadPollRef = useRef(null);
 
   useEffect(() => {
-    const url = liveData?.coverImageUrl ?? liveData?.thumbnailUrl ?? liveData?.image;
+    const url = liveThumbnailUrl(liveData);
     if (!url || url.startsWith('data:')) { setCoverDataUrl(url ?? null); return; }
     let cancelled = false;
     fetch(url, { mode: 'cors' })
@@ -366,7 +368,7 @@ export default function LiveRecapPageSimple() {
       .then((dataUrl) => { if (!cancelled) setCoverDataUrl(dataUrl); })
       .catch(() => { if (!cancelled) setCoverDataUrl(url); });
     return () => { cancelled = true; };
-  }, [liveData?.coverImageUrl, liveData?.thumbnailUrl, liveData?.image]);
+  }, [liveData?.replayThumbnailUrl, liveData?.recordingStatus, liveData?.replayUrl, liveData?.status, liveData?.liveEndedAt, liveData?.endedAt, liveData?.coverImageUrl, liveData?.thumbnailUrl, liveData?.image]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -381,11 +383,6 @@ export default function LiveRecapPageSimple() {
   useEffect(() => {
     const liveId = location.pathname.split('/')[2];
     if (!liveId) return;
-
-    if (location.state?.liveData?.broadcastIngestMode === 'whip') {
-      setReplayState('no_footage');
-      return;
-    }
 
     const replayStateRef = { current: 'processing' };
     const poll = async () => {
@@ -413,9 +410,18 @@ export default function LiveRecapPageSimple() {
             readyToStream: data.readyToStream === true,
             checkedAt: Date.now(),
           });
+          if (data.replayThumbnailUrl && liveDataRef.current?.replayThumbnailUrl !== data.replayThumbnailUrl) {
+            liveDataRef.current = { ...liveDataRef.current, replayThumbnailUrl: data.replayThumbnailUrl };
+            setLiveData(prev => prev ? { ...prev, replayThumbnailUrl: data.replayThumbnailUrl } : prev);
+          }
           if (data.replayUrl) {
-            liveDataRef.current = { ...liveDataRef.current, replayUrl: data.replayUrl, recordingStatus: 'ready' };
-            setLiveData(prev => prev ? { ...prev, replayUrl: data.replayUrl, recordingStatus: 'ready' } : prev);
+            const replayFields = {
+              replayUrl: data.replayUrl,
+              replayThumbnailUrl: data.replayThumbnailUrl || liveDataRef.current?.replayThumbnailUrl || '',
+              recordingStatus: 'ready',
+            };
+            liveDataRef.current = { ...liveDataRef.current, ...replayFields };
+            setLiveData(prev => prev ? { ...prev, ...replayFields } : prev);
           } else if (data.recordingStatus === 'deleted' || data.recordingStatus === 'revoked') {
             replayStateRef.current = 'no_footage';
             setReplayState('no_footage');
@@ -715,7 +721,8 @@ export default function LiveRecapPageSimple() {
     liveData.location,
     duration ? `${Math.floor(duration / 60)} min` : null,
   ].filter(Boolean).join(' - ').slice(0, 180) || 'Replay public Vuvio.';
-  const recapImage = liveData.coverImageUrl ?? liveData.thumbnailUrl ?? liveData.image ?? '/assets/icons/icon-512.png';
+  const liveThumbnail = liveThumbnailUrl(liveData);
+  const recapImage = liveThumbnail ?? '/assets/icons/icon-512.png';
   const recapJsonLd = liveData.replayUrl ? {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',
@@ -746,6 +753,7 @@ export default function LiveRecapPageSimple() {
       <style>{`
         @keyframes lrs-spin { to { transform: rotate(360deg); } }
         .lrs-stat-btn:hover { border-color: var(--vuvio-border-strong) !important; }
+        .live-recap-thumbnail-placeholder { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: rgba(235,247,250,.82); background: linear-gradient(145deg, #102833, #0b171d); font-size: 13px; }
         .lrs-btn-outline:hover { background: rgba(134,202,224,0.08) !important; border-color: var(--vuvio-border-strong) !important; }
         .lrs-btn-primary:hover { opacity: 0.88; }
         .lrs-card:hover { border-color: var(--vuvio-border-strong) !important; }
@@ -805,14 +813,18 @@ export default function LiveRecapPageSimple() {
         {/* Hero — thumbnail + title/meta (always visible) */}
         <section style={S.heroBlock}>
           <div style={S.thumbWrap}>
-            {liveData.image && (
-              <img src={liveData.image} alt="" style={S.thumbBg} />
+            {liveThumbnail ? (
+              <img src={liveThumbnail} alt="" style={S.thumbBg} />
+            ) : (
+              <div className="live-recap-thumbnail-placeholder" role="img" aria-label="Vuvio">
+                <BrandMark size={44} />
+              </div>
             )}
-            {!liveData.replayUrl && liveData.image && (
-              <img src={liveData.image} alt="" style={S.thumbFg} />
+            {!liveData.replayUrl && liveThumbnail && (
+              <img src={liveThumbnail} alt="" style={S.thumbFg} />
             )}
             {liveData.replayUrl && (
-              <ReplayPlayer src={liveData.replayUrl} poster={liveData.image} />
+              <ReplayPlayer src={liveData.replayUrl} poster={liveThumbnail} />
             )}
             <div style={S.recapBadge}>RECAP</div>
             {!liveData.replayUrl && (

@@ -409,12 +409,19 @@ async function ingestStreamEvent(event: IncomingAnalyticsEvent): Promise<{ accep
 
   const streamId = event.streamId;
 
-  // Verify stream exists
-  const streamSnap = await streamRef(streamId).get();
-  if (!streamSnap.exists) {
+  const backendStreamRef = streamRef(streamId);
+  const activeLiveRef = db.collection('activeLives').doc(streamId);
+  const [streamSnap, activeLiveSnap] = await Promise.all([backendStreamRef.get(), activeLiveRef.get()]);
+  const sourceRef = streamSnap.exists ? backendStreamRef : activeLiveRef;
+  const streamData = streamSnap.exists ? streamSnap.data() : activeLiveSnap.data();
+  if (!streamData) {
     return { accepted: false, deduped: false, error: 'Stream not found' };
   }
-  const creatorRef = await validatePilotAttribution(streamId, streamSnap.data() as StreamDocument, event.creatorRef);
+  const validationStream = {
+    ...streamData,
+    creatorId: streamData.creatorId ?? streamData.creatorUid ?? null,
+  } as StreamDocument;
+  const creatorRef = await validatePilotAttribution(streamId, validationStream, event.creatorRef);
   event = { ...event, creatorRef };
 
   const eventsRef = collections.analyticsEvents;
@@ -422,6 +429,8 @@ async function ingestStreamEvent(event: IncomingAnalyticsEvent): Promise<{ accep
 
   try {
     const result = await db.runTransaction(async (tx) => {
+      const currentStreamSnap = await tx.get(sourceRef);
+      if (!currentStreamSnap.exists) return { accepted: false, deduped: false, error: 'Stream not found' };
       const existing = await tx.get(eventsRef.doc(dedupeId));
       if (existing.exists) {
         return { accepted: false, deduped: true };
@@ -437,6 +446,7 @@ async function ingestStreamEvent(event: IncomingAnalyticsEvent): Promise<{ accep
         userId: event.userId,
         source: event.source,
         sourcePosition: event.sourcePosition ?? null,
+        creatorRef: event.creatorRef || null,
         viewSessionId: event.viewSessionId || null,
         environment: event.environment || 'production',
         metadata: event.metadata || {},
@@ -489,7 +499,8 @@ async function ingestStreamEvent(event: IncomingAnalyticsEvent): Promise<{ accep
           break;
       }
 
-      tx.update(statsRef, update);
+      tx.set(statsRef, update, { merge: true });
+      tx.set(sourceRef, update, { merge: true });
 
       return { accepted: true, deduped: false };
     });
