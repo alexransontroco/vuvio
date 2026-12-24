@@ -157,12 +157,10 @@ export default function LoginPage() {
           </form>
         </div>
 
-        {!isPreproduction ? (
-          <p className="auth-footer">
-            {t('auth.login.noAccount')}{' '}
-            <Link to="/signup" state={{ returnTo }}>{t('auth.login.createOne')}</Link>
-          </p>
-        ) : null}
+        <p className="auth-footer">
+          {t('auth.login.noAccount')}{' '}
+          <Link to="/signup" state={{ returnTo }}>{t('auth.login.createOne')}</Link>
+        </p>
       </div>
     </div>
   );

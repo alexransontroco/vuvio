@@ -4,6 +4,13 @@ Status: Current
 
 Historique des sessions de travail, du plus récent au plus ancien.
 
+## 2026-12-24 — Guest Access public en préproduction
+
+- Retrait du garde global et de l’allowlist email de l’interface et de l’API staging. Guest Access ouvre les pages publiques, profils, lives, événements, invitations et inscriptions invitées sans connexion.
+- Les autres appels API exigent un jeton Firebase; les contrôles existants de propriétaire, d’administration et de workspace restent actifs. Les diagnostics Cloudflare et le traitement d’images produit restent admin-only. Les règles Firestore/Storage ne changent pas.
+- Inscription et connexion email/mot de passe activées sur Auth staging. Le formulaire de création de compte est visible; Google reste indisponible faute de fournisseur OAuth staging. Les POST publics sont limités par adresse IP en mémoire, avec un plafond plus bas pour les candidatures.
+- Test d’inscription Firebase temporaire réussi puis compte supprimé. Aucun email envoyé pendant ce test.
+
 ## 2026-12-24 — Déploiement de la préproduction isolée
 
 - Application publiée sur `https://vuvio-staging-2026.web.app`; Auth, Firestore, Storage et Functions restent isolés dans `vuvio-staging-2026`. L’API refuse les requêtes sans identité autorisée; l’inscription Auth publique reste désactivée.

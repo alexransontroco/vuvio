@@ -62,6 +62,7 @@ import { previewInvitation } from './pilots/previewInvitation.js';
 import { confirmRegistration } from './events/confirmRegistration.js';
 import { unregisterFromEvent } from './events/unregisterFromEvent.js';
 import { getPublicProfile } from './users/publicProfiles.js';
+import { requireAdmin } from './middleware/requireAdmin.js';
 
 function pathParts(path = '') {
   return path.replace(/^\/api\/?/, '/').split('/').filter(Boolean);
@@ -71,6 +72,53 @@ function sendCors(res: { set: (key: string, value: string) => void }) {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, cf-webhook-signature, webhook-signature, x-cloudflare-signature');
   res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+}
+
+function isPublicPreproductionRequest(method: string, parts: string[]): boolean {
+  if (method === 'GET') {
+    return parts[0] === 'share'
+      || (parts[0] === 'streams' && ((parts.length === 2 && parts[1] !== 'live' && parts[1] !== 'scheduled')
+        || parts[1] === 'live' || parts[1] === 'scheduled'
+        || (parts.length === 3 && parts[2] === 'replay-status')))
+      || (parts[0] === 'globe' && parts[1] === 'streams')
+      || (parts[0] === 'users' && parts[1] === 'public' && Boolean(parts[2]))
+      || (parts[0] === 'events' && parts[1] === 'confirm' && Boolean(parts[2]))
+      || parts[0] === 'highlight-config';
+  }
+
+  if (method === 'POST') {
+    return (parts[0] === 'events' && Boolean(parts[1]) && (parts[2] === 'register' || parts[2] === 'unregister'))
+      || (parts[0] === 'streams' && Boolean(parts[1]) && parts[2] === 'events')
+      || (parts[0] === 'analytics' && parts[1] === 'events')
+      || (parts[0] === 'pilots' && parts[1] === 'apply')
+      || (parts[0] === 'pilots' && parts[1] === 'invitations' && parts[2] === 'preview')
+      || (parts[0] === 'webhooks' && parts[1] === 'cloudflare');
+  }
+
+  return false;
+}
+
+const publicPostWindows = new Map<string, { startedAt: number; count: number }>();
+
+function allowPublicPreproductionPost(req: { ip?: string }, parts: string[]): boolean {
+  const now = Date.now();
+  const pilotApplication = parts[0] === 'pilots' && parts[1] === 'apply';
+  const windowMs = pilotApplication ? 60 * 60 * 1000 : 60 * 1000;
+  const limit = pilotApplication ? 5 : 30;
+  const key = `${req.ip || 'unknown'}:${pilotApplication ? 'pilot-application' : 'public-post'}`;
+  const current = publicPostWindows.get(key);
+  if (!current || now - current.startedAt >= windowMs) {
+    publicPostWindows.set(key, { startedAt: now, count: 1 });
+    if (publicPostWindows.size > 5000) {
+      for (const [entryKey, entry] of publicPostWindows) {
+        if (now - entry.startedAt >= windowMs) publicPostWindows.delete(entryKey);
+      }
+    }
+    return true;
+  }
+  if (current.count >= limit) return false;
+  current.count += 1;
+  return true;
 }
 
 const isPreproduction = process.env.VUVIO_PREPRODUCTION === 'true';
@@ -95,24 +143,22 @@ export const api = onRequest({
 
   try {
     const parts = pathParts(req.path);
-    if (isPreproduction && !(parts[0] === 'webhooks' && parts[1] === 'cloudflare')) {
-      const allowedEmails = new Set((process.env.VUVIO_STAGING_ALLOWED_EMAILS || '')
-        .split(',')
-        .map((email) => email.trim().toLowerCase())
-        .filter(Boolean));
+    if (isPreproduction && !isPublicPreproductionRequest(req.method, parts)) {
       const authorization = req.header('authorization') || '';
       const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
-      if (!tokenMatch) throw new ApiError('unauthenticated', 'Preproduction access requires an authorized account');
+      if (!tokenMatch) throw new ApiError('unauthenticated', 'Authentication required');
 
       try {
-        const token = await adminAuth.verifyIdToken(tokenMatch[1]);
-        if (!token.email_verified || !token.email || !allowedEmails.has(token.email.toLowerCase())) {
-          throw new ApiError('forbidden', 'This account is not authorized for preproduction');
-        }
+        await adminAuth.verifyIdToken(tokenMatch[1]);
       } catch (error) {
         if (error instanceof ApiError) throw error;
-        throw new ApiError('unauthenticated', 'Preproduction access requires an authorized account');
+        throw new ApiError('unauthenticated', 'Invalid authentication token');
       }
+    }
+    if (isPreproduction && req.method === 'POST' && isPublicPreproductionRequest(req.method, parts)
+      && !allowPublicPreproductionPost(req, parts)) {
+      res.status(429).json({ error: 'rate_limited', message: 'Please try again later.' });
+      return;
     }
     if (req.path.includes('output') || req.path.includes('live-input')) {
       console.log(`[router] method=${req.method} path=${req.path} parts=${JSON.stringify(parts)}`);
@@ -166,7 +212,10 @@ export const api = onRequest({
     if (req.method === 'POST' && parts[0] === 'analytics' && parts[1] === 'events') return await ingestEvents(req, res);
     if (req.method === 'POST' && parts[0] === 'video-processing-jobs' && parts[2] === 'start') return await processVideoAnalysisJob(req, res, parts[1]);
     if (req.method === 'POST' && parts[0] === 'webhooks' && parts[1] === 'cloudflare') return await cloudflareWebhook(req, res);
-    if (req.method === 'POST' && parts[0] === 'products' && parts[1] === 'process-image') return await processProductImage(req, res);
+    if (req.method === 'POST' && parts[0] === 'products' && parts[1] === 'process-image') {
+      await requireAdmin(req);
+      return await processProductImage(req, res);
+    }
     if (req.method === 'GET' && parts[0] === 'products' && parts[1] === 'search') return await searchProductsHandler(req, res);
     if (req.method === 'GET' && parts[0] === 'products' && parts.length === 2 && parts[1] !== 'search') return await getProductHandler(req, res, parts[1]);
     if (req.method === 'POST' && parts[0] === 'products' && parts[1] === 'import') return await importProductHandler(req, res);
