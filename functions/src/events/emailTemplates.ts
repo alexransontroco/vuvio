@@ -1,4 +1,4 @@
-const APP_URL = 'https://vuvio.app';
+const APP_URL = process.env.VUVIO_PUBLIC_URL?.trim().replace(/\/$/, '') || 'https://vuvio.app';
 
 function base(content: string, appUrl = APP_URL): string {
   return `<!DOCTYPE html>

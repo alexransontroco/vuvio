@@ -12,7 +12,7 @@ import { sendEmail } from '../events/emailService.js';
 import { liveStartedEmail } from '../events/emailTemplates.js';
 import type { StreamDocument } from '../types/stream.js';
 
-const APP_URL = 'https://vuvio.app';
+const APP_URL = process.env.VUVIO_PUBLIC_URL?.trim().replace(/\/$/, '') || 'https://vuvio.app';
 
 const eventMap: Record<string, string> = {
   'live_input.connected': 'input_connected',

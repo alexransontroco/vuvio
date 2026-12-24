@@ -4,9 +4,9 @@ import { db, collections } from '../shared/firestore.js';
 import { cloudflareCustomerCode } from '../config/env.js';
 import type { StreamDocument } from '../types/stream.js';
 
-const APP_URL = 'https://vuvio.app';
-const DEFAULT_IMAGE = 'https://storage.googleapis.com/vuvio-bf328.firebasestorage.app/mock-videos/live-mockups/mockup-dubai-thumb.jpg';
+const APP_URL = process.env.VUVIO_PUBLIC_URL?.trim().replace(/\/$/, '') || 'https://vuvio.app';
 const LOGO_IMAGE = `${APP_URL}/assets/logo/vuvio-logo.png`;
+const DEFAULT_IMAGE = LOGO_IMAGE;
 const STORAGE_BASE = 'https://storage.googleapis.com/vuvio-bf328.firebasestorage.app/';
 const SHARE_IMAGE_WIDTH = 1200;
 const SHARE_IMAGE_HEIGHT = 630;

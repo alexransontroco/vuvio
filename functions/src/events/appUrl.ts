@@ -16,11 +16,13 @@ function isLocalHost(hostname: string): boolean {
 export function appUrlForEnvironment(): string {
   const isEmulator = process.env.FUNCTIONS_EMULATOR === 'true'
     || Boolean(process.env.FIREBASE_EMULATOR_HUB);
-  return isEmulator ? LOCAL_APP_URL : PRODUCTION_APP_URL;
+  if (isEmulator) return LOCAL_APP_URL;
+  return process.env.VUVIO_PUBLIC_URL?.trim().replace(/\/$/, '') || PRODUCTION_APP_URL;
 }
 
 export function appUrlForRequest(req: Request): string {
-  if (appUrlForEnvironment() === PRODUCTION_APP_URL) return PRODUCTION_APP_URL;
+  const appUrl = appUrlForEnvironment();
+  if (!isLocalHost(new URL(appUrl).hostname)) return appUrl;
 
   const origin = req.header('origin');
   if (origin) {
@@ -29,5 +31,5 @@ export function appUrlForRequest(req: Request): string {
       if ((url.protocol === 'http:' || url.protocol === 'https:') && isLocalHost(url.hostname)) return url.origin;
     } catch {}
   }
-  return appUrlForEnvironment();
+  return appUrl;
 }

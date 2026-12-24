@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 
-const SITE_URL = 'https://vuvio.app';
+const SITE_URL = import.meta.env?.VITE_PUBLIC_URL || 'https://vuvio.app';
 const DEFAULT_TITLE = 'Vuvio - Metiers, passions et experiences en direct';
 const DEFAULT_DESCRIPTION = 'Decouvrez le monde en direct a travers le regard de ceux qui le vivent. Metiers, passions, voyages, artisanat, sport, musique et experiences reelles en POV.';
 const DEFAULT_IMAGE = import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true'
   ? '/assets/videos/biking-cover.jpg'
-  : 'https://storage.googleapis.com/vuvio-bf328.firebasestorage.app/mock-videos/live-mockups/mockup-dubai-thumb.jpg';
+  : (import.meta.env?.VITE_PUBLIC_URL ? `${import.meta.env.VITE_PUBLIC_URL}/assets/logo/vuvio-logo.png` : 'https://storage.googleapis.com/vuvio-bf328.firebasestorage.app/mock-videos/live-mockups/mockup-dubai-thumb.jpg');
 
 function absoluteUrl(value) {
   if (!value) return null;

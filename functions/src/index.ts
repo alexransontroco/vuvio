@@ -72,13 +72,19 @@ function sendCors(res: { set: (key: string, value: string) => void }) {
   res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
 }
 
+const isPreproduction = process.env.VUVIO_PREPRODUCTION === 'true';
+const productionApiSecrets = [cloudflareAccountId, cloudflareApiToken, cloudflareWebhookSecret, cloudflareCustomerCode, openaiApiKey, icecatUsername, icecatPassword];
+const preproductionApiSecrets = [cloudflareAccountId, cloudflareApiToken, cloudflareWebhookSecret, cloudflareCustomerCode];
+
 export const api = onRequest({
   region: 'europe-west1',
-  timeoutSeconds: 540,
-  memory: '2GiB',
-  // Secrets alignés sur ce qui est bindé au `api` déployé (9 secrets).
+  timeoutSeconds: isPreproduction ? 300 : 540,
+  memory: isPreproduction ? '1GiB' : '2GiB',
+  maxInstances: isPreproduction ? 2 : 20,
+  concurrency: isPreproduction ? 10 : 80,
+  // Les secrets coûteux ou non nécessaires restent hors de l'API de préproduction.
   // Metered/Amazon-PA/Awin sont déclarés dans env.ts mais pas provisionnés : les handlers (turnCredentialsHandler, affiliateRoutes) tombent sur un fallback "not configured" via sv() + undefined-guards.
-  secrets: [cloudflareAccountId, cloudflareApiToken, cloudflareWebhookSecret, cloudflareCustomerCode, openaiApiKey, icecatUsername, icecatPassword],
+  secrets: isPreproduction ? preproductionApiSecrets : productionApiSecrets,
 }, async (req, res) => {
   sendCors(res);
   if (req.method === 'OPTIONS') {

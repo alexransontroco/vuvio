@@ -1,7 +1,7 @@
 import { App as CapacitorApp } from '@capacitor/app';
-import { isNativePlatform } from './platform.js';
+import { isNativePlatform, VUVIO_WEB_ORIGIN } from './platform.js';
 
-const PUBLIC_HOSTS = new Set(['vuvio.app', 'www.vuvio.app']);
+const PUBLIC_HOSTS = new Set(['vuvio.app', 'www.vuvio.app', new URL(VUVIO_WEB_ORIGIN).hostname]);
 
 export function routeFromVuvioUrl(rawUrl) {
   try {

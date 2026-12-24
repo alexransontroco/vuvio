@@ -37,7 +37,8 @@ const isLocalDev = import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(ty
  */
 function assertNotProduction() {
   const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
-  if (projectId && !projectId.startsWith('demo-') && import.meta.env.VITE_USE_FIREBASE_EMULATORS !== 'true') {
+  const isIsolatedPreproduction = projectId === 'vuvio-staging-2026' && import.meta.env.VITE_FIREBASE_PREPRODUCTION === 'true';
+  if (projectId && !projectId.startsWith('demo-') && !isIsolatedPreproduction && import.meta.env.VITE_USE_FIREBASE_EMULATORS !== 'true') {
     throw new Error(
       'SAFETY: Refusing to write to production Firebase from the browser.\n' +
       'Set VITE_USE_FIREBASE_EMULATORS=true in .env.local and start the emulators,\n' +

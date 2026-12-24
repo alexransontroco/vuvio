@@ -4,7 +4,9 @@ import { isNativePlatform, VUVIO_WEB_ORIGIN } from './platform.js';
 export function isInternalVuvioUrl(url) {
   try {
     const parsed = new URL(url, VUVIO_WEB_ORIGIN);
-    return parsed.hostname === 'vuvio.app' || parsed.hostname === 'www.vuvio.app';
+    return parsed.hostname === new URL(VUVIO_WEB_ORIGIN).hostname
+      || parsed.hostname === 'vuvio.app'
+      || parsed.hostname === 'www.vuvio.app';
   } catch {
     return false;
   }

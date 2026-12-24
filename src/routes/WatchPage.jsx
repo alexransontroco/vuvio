@@ -8,6 +8,7 @@ import { useScheduledStreams } from '../hooks/useScheduledStreams.ts';
 import { analyticsService } from '../services/analytics';
 import BrandMark from '../components/BrandMark.jsx';
 import SEO, { SITE_URL } from '../components/SEO.jsx';
+import { toVuvioShareUrl } from '../platform/platform.js';
 import CreatorLink from '../components/CreatorLink.jsx';
 import { EquipmentViewerSheet } from '../components/equipment/EquipmentKit.jsx';
 import ShareLiveSheet from '../components/ShareLiveSheet.jsx';
@@ -1202,7 +1203,7 @@ function LiveLocationGlobe({ live, onOpen }) {
 
 function LiveUserSheet({ live, onClose, onViewProfile, onViewGear, onMessage }) {
   const { t } = useTranslation();
-  const liveUrl = `https://vuvio.app/watch?live=${encodeURIComponent(live.id)}`;
+  const liveUrl = toVuvioShareUrl(`/watch?live=${encodeURIComponent(live.id)}`);
   const reportUrl = `mailto:hello@vuvio.app?subject=${encodeURIComponent(`Report live ${live.id}`)}&body=${encodeURIComponent(`Live: ${liveUrl}\nReason: `)}`;
 
   return (

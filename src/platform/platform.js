@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 
-export const VUVIO_WEB_ORIGIN = 'https://vuvio.app';
+export const VUVIO_WEB_ORIGIN = import.meta.env?.VITE_PUBLIC_URL || 'https://vuvio.app';
 
 export function getPlatform() {
   return Capacitor.getPlatform();

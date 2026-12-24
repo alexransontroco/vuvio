@@ -125,7 +125,7 @@ export default function CloudflareTestPage() {
     fetchLiveInputs();
   }, []);
 
-  const API_BASE = 'https://api-4clo52m3sq-ew.a.run.app';
+  const API_BASE = '/api';
 
   const fetchConfig = async () => {
     try {
