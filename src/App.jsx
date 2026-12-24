@@ -134,6 +134,29 @@ function AdminRoute({ children }) {
   return children;
 }
 
+function PreproductionAccessDenied({ onLogout }) {
+  const { i18n } = useTranslation();
+  const isEnglish = i18n.language?.startsWith('en');
+
+  return (
+    <main className="auth-screen">
+      <section className="auth-panel">
+        <div className="auth-card">
+          <h1 className="auth-card__title">{isEnglish ? 'Access restricted' : 'Accès restreint'}</h1>
+          <p className="auth-card__subtitle">
+            {isEnglish
+              ? 'This preproduction account is not on the tester list.'
+              : 'Ce compte ne figure pas sur la liste des testeurs autorisés.'}
+          </p>
+          <button type="button" className="auth-submit" onClick={onLogout}>
+            {isEnglish ? 'Sign out' : 'Se déconnecter'}
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('load', () => {
     import('./routes/WatchPage.jsx');
@@ -147,12 +170,26 @@ function PageTracker() {
 
 export default function App() {
   const navigate = useNavigate();
+  const { user, authLoading, logout } = useAuth();
+  const isPreproduction = import.meta.env.VITE_FIREBASE_PREPRODUCTION === 'true';
+  const allowedEmails = (import.meta.env.VITE_STAGING_ALLOWED_EMAILS || '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
 
   useEffect(() => initDeepLinks(navigate), [navigate]);
   useEffect(() => initPushNotificationRouting(navigate), [navigate]);
   useEffect(() => initAndroidBackButton({ navigate, getPath: () => window.location.pathname }), [navigate]);
   useEffect(() => initAppLifecycle(), []);
   useEffect(() => initNetworkStatus(), []);
+
+  if (isPreproduction) {
+    if (authLoading) return <RouteFallback />;
+    if (!user) return <Lazy component={LoginPage} />;
+    if (!user.email || !allowedEmails.includes(user.email.toLowerCase())) {
+      return <PreproductionAccessDenied onLogout={logout} />;
+    }
+  }
 
   return (
     <>

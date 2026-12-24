@@ -22,7 +22,9 @@ export default function LoginPage() {
   const navigate   = useNavigate();
   const location   = useLocation();
   const { user, authLoading, signIn, signInWithGoogle } = useAuth();
-  const returnTo   = location.state?.returnTo || '/watch';
+  const isPreproduction = import.meta.env.VITE_FIREBASE_PREPRODUCTION === 'true';
+  const returnTo   = location.state?.returnTo
+    || (isPreproduction && location.pathname !== '/login' ? `${location.pathname}${location.search}${location.hash}` : '/watch');
 
   const [email,       setEmail]       = useState('');
   const [password,    setPassword]    = useState('');
@@ -140,22 +142,27 @@ export default function LoginPage() {
               {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
             </button>
 
-            <div className="auth-divider">{t('auth.login.or')}</div>
-
-            <button type="button" className="auth-google" onClick={handleGoogle} disabled={busy}>
-              {googleBusy
-                ? <span className="auth-submit__spinner" aria-hidden="true" />
-                : <GoogleIcon />
-              }
-              {t('auth.login.continueWithGoogle')}
-            </button>
+            {!isPreproduction ? (
+              <>
+                <div className="auth-divider">{t('auth.login.or')}</div>
+                <button type="button" className="auth-google" onClick={handleGoogle} disabled={busy}>
+                  {googleBusy
+                    ? <span className="auth-submit__spinner" aria-hidden="true" />
+                    : <GoogleIcon />
+                  }
+                  {t('auth.login.continueWithGoogle')}
+                </button>
+              </>
+            ) : null}
           </form>
         </div>
 
-        <p className="auth-footer">
-          {t('auth.login.noAccount')}{' '}
-          <Link to="/signup" state={{ returnTo }}>{t('auth.login.createOne')}</Link>
-        </p>
+        {!isPreproduction ? (
+          <p className="auth-footer">
+            {t('auth.login.noAccount')}{' '}
+            <Link to="/signup" state={{ returnTo }}>{t('auth.login.createOne')}</Link>
+          </p>
+        ) : null}
       </div>
     </div>
   );

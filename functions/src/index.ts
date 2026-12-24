@@ -1,7 +1,8 @@
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { sendError, ApiError } from './shared/errors.js';
-import { cloudflareAccountId, cloudflareApiToken, cloudflareCustomerCode, cloudflareWebhookSecret, openaiApiKey, icecatUsername, icecatPassword } from './config/env.js';
+import { cloudflareAccountId, cloudflareApiToken, cloudflareCustomerCode, cloudflareWebhookSecret, openaiApiKey, icecatUsername, icecatPassword, resendApiKey } from './config/env.js';
+import { adminAuth } from './shared/firestore.js';
 import { createStream } from './streams/createStream.js';
 import { createScheduledStream, updateScheduledStream } from './streams/createScheduledStream.js';
 import { startStream } from './streams/startStream.js';
@@ -74,7 +75,7 @@ function sendCors(res: { set: (key: string, value: string) => void }) {
 
 const isPreproduction = process.env.VUVIO_PREPRODUCTION === 'true';
 const productionApiSecrets = [cloudflareAccountId, cloudflareApiToken, cloudflareWebhookSecret, cloudflareCustomerCode, openaiApiKey, icecatUsername, icecatPassword];
-const preproductionApiSecrets = [cloudflareAccountId, cloudflareApiToken, cloudflareWebhookSecret, cloudflareCustomerCode];
+const preproductionApiSecrets = [cloudflareAccountId, cloudflareApiToken, cloudflareWebhookSecret, cloudflareCustomerCode, resendApiKey];
 
 export const api = onRequest({
   region: 'europe-west1',
@@ -94,6 +95,25 @@ export const api = onRequest({
 
   try {
     const parts = pathParts(req.path);
+    if (isPreproduction && !(parts[0] === 'webhooks' && parts[1] === 'cloudflare')) {
+      const allowedEmails = new Set((process.env.VUVIO_STAGING_ALLOWED_EMAILS || '')
+        .split(',')
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean));
+      const authorization = req.header('authorization') || '';
+      const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+      if (!tokenMatch) throw new ApiError('unauthenticated', 'Preproduction access requires an authorized account');
+
+      try {
+        const token = await adminAuth.verifyIdToken(tokenMatch[1]);
+        if (!token.email_verified || !token.email || !allowedEmails.has(token.email.toLowerCase())) {
+          throw new ApiError('forbidden', 'This account is not authorized for preproduction');
+        }
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
+        throw new ApiError('unauthenticated', 'Preproduction access requires an authorized account');
+      }
+    }
     if (req.path.includes('output') || req.path.includes('live-input')) {
       console.log(`[router] method=${req.method} path=${req.path} parts=${JSON.stringify(parts)}`);
     }
