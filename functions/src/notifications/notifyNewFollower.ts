@@ -7,6 +7,8 @@ const DEDUP_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const notifyNewFollower = onDocumentUpdated({
   document: 'users/{uid}',
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 2,
 }, async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();

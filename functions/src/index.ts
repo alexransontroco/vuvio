@@ -232,6 +232,8 @@ export const api = onRequest({
 
 export const checkStreamHeartbeats = onSchedule({
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 1,
   schedule: 'every 1 minutes',
 }, async () => {
   await monitorStreamHeartbeats();
@@ -244,6 +246,8 @@ export const checkStreamHeartbeats = onSchedule({
 
 export const aggregateStatsScheduled = onSchedule({
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 1,
   schedule: 'every 5 minutes',
 }, async () => {
   try {
@@ -268,6 +272,8 @@ export const aggregateUserAnalyticsScheduled = onSchedule({
 
 export const processHighlightsScheduled = onSchedule({
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 1,
   schedule: '* * * * *', // Every minute
 }, async () => {
   await processHighlights();
@@ -275,6 +281,8 @@ export const processHighlightsScheduled = onSchedule({
 
 export const remindScheduledStreamsScheduled = onSchedule({
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 1,
   schedule: 'every 1 minutes',
 }, async () => {
   await remindScheduledStreams();
@@ -293,6 +301,8 @@ export const updateTrustScoresScheduled = onSchedule({
 
 export const retryPendingReplayDeletionsScheduled = onSchedule({
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 1,
   schedule: 'every 1 hours',
 }, async () => {
   try {

@@ -7,6 +7,8 @@ const PAGE_SIZE = 500;
 export const fanOutCreatorLive = onDocumentCreated({
   document: 'activeLives/{liveId}',
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 2,
 }, async (event) => {
   const live = event.data?.data();
   if (!live) return;

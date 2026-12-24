@@ -5,6 +5,8 @@ import { db } from '../shared/firestore.js';
 export const notifyNewMessage = onDocumentCreated({
   document: 'conversations/{conversationId}/messages/{messageId}',
   region: 'europe-west1',
+  memory: '512MiB',
+  maxInstances: 2,
 }, async (event) => {
   const message = event.data?.data();
   if (!message) return;

@@ -7,8 +7,12 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret } from 'firebase-functions/params';
 import { adminAuth, db } from './shared/firestore.js';
 
-const turnstileSecret = defineSecret('WAITLIST_TURNSTILE_SECRET');
-const hashSecret = defineSecret('WAITLIST_HASH_SECRET');
+const isPreproduction = process.env.VUVIO_PREPRODUCTION === 'true'
+  || process.env.GCLOUD_PROJECT === 'vuvio-staging-2026'
+  || process.env.GOOGLE_CLOUD_PROJECT === 'vuvio-staging-2026';
+const disabledSecret = { value: () => '' } as ReturnType<typeof defineSecret>;
+const turnstileSecret = isPreproduction ? disabledSecret : defineSecret('WAITLIST_TURNSTILE_SECRET');
+const hashSecret = isPreproduction ? disabledSecret : defineSecret('WAITLIST_HASH_SECRET');
 const resendApiKey = defineSecret('RESEND_API_KEY');
 const emailPattern = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const adminEmails = new Set([

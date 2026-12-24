@@ -4,6 +4,13 @@ Status: Current
 
 Historique des sessions de travail, du plus récent au plus ancien.
 
+## 2026-12-24 — Déploiement de la préproduction isolée
+
+- Application publiée sur `https://vuvio-staging-2026.web.app`; Auth, Firestore, Storage et Functions restent isolés dans `vuvio-staging-2026`. L’API refuse les requêtes sans identité autorisée; l’inscription Auth publique reste désactivée.
+- Accès initial validé pour `alexandre.ranson@gmail.com` : authentification réelle et Creator Pilots Performance (HTTP 200). Les URLs Hosting répondent en HTTPS; `/api` répond 401 sans jeton.
+- Fonctions de lifecycle, statistiques, rappels, replay et notifications déployées avec limites d’instances. OpenAI, Icecat et Waitlist restent hors des secrets de staging. Politique Artifact Registry : conservation de 3 jours.
+- Alertes budget staging configurées à 1 €, 5 € et 10 €. Elles notifient les dépassements mais ne constituent pas un plafond dur. Aucun Live Input Cloudflare ni changement DNS n’a été créé; aucun email externe n’a été envoyé pendant la validation.
+
 ## 2026-12-24 — Port isolé Globe MapLibre
 
 - Intégration de MapLibre sur `/globe` avec le dataset et le service live existants de C008. `/globe-classic` et `/globe-test-2` conservent le globe précédent. Aucun changement de Firebase, scheduled ingest, replay ou données. Checkpoint `4800e213`.
